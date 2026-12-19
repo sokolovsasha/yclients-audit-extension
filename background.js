@@ -1,19 +1,15 @@
+// background.js
+
 function getYclientsData() {
   const labels = document.querySelectorAll('.linked-form__field__label');
-  const data = {
-    id: null,
-    active: null,
-    sleeping: null,
-    licenseEnd: null,
-    registrationDate: null,
-    dealName: null,
-    ownerName: null,
-    ownerPhone: null,
-    city: null,
-    timezone: null,
-    category: null
+  const data = { 
+    id: null, active: null, sleeping: null, licenseEnd: null, 
+    registrationDate: null, dealName: null, ownerName: null, 
+    ownerPhone: null, city: null, timezone: null, category: null, 
+    implResume: null 
   };
 
+  // 1. Получаем название сделки
   const dealTextarea = document.querySelector('#person_n');
   if (dealTextarea) {
     data.dealName = dealTextarea.value.trim();
@@ -22,30 +18,71 @@ function getYclientsData() {
     if (hiddenVal) data.dealName = hiddenVal.textContent.trim();
   }
 
+  // 2. Получаем "Резюме внедрения" (пробуем все возможные способы)
+  // Способ А: по name="CFV[460385]"
+  let implTa = document.querySelector('textarea[name="CFV[460385]"]');
+  if (implTa && implTa.value.trim()) {
+    data.implResume = implTa.value.trim();
+  }
+  
+  // Способ Б: по data-id="460385"
+  if (!data.implResume) {
+    const implField = document.querySelector('.linked-form__field[data-id="460385"]');
+    if (implField) {
+      const ta = implField.querySelector('textarea');
+      if (ta && ta.value.trim()) {
+        data.implResume = ta.value.trim();
+      } else {
+        const hidden = implField.querySelector('.js-text-input-textarea-value');
+        if (hidden && hidden.textContent.trim()) {
+          data.implResume = hidden.textContent.trim();
+        }
+      }
+    }
+  }
+
+  // Способ В: по тексту заголовка "Резюме внедрения"
+  if (!data.implResume) {
+    for (const label of labels) {
+      if (label.textContent.trim().toLowerCase().includes('резюме внедрения')) {
+        const field = label.closest('.linked-form__field');
+        if (field) {
+          const ta = field.querySelector('textarea');
+          if (ta && ta.value.trim()) {
+            data.implResume = ta.value.trim();
+            break;
+          }
+          const hidden = field.querySelector('.js-text-input-textarea-value');
+          if (hidden && hidden.textContent.trim()) {
+            data.implResume = hidden.textContent.trim();
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Проходимся по остальным полям
   for (const label of labels) {
     const text = label.textContent.trim().toLowerCase();
-
     let valueDiv = label.nextElementSibling;
     if (!valueDiv || !valueDiv.classList.contains('linked-form__field__value')) {
       const parent = label.parentElement;
       if (parent) valueDiv = parent.querySelector('.linked-form__field__value');
     }
-
     if (!valueDiv) continue;
 
-    if (text.includes('id yclients') || text.includes('id усlients')) {
+    if (text.includes('id yclients')) {
       const input = valueDiv.querySelector('input.linked-form__cf');
       if (input && input.value) {
         const val = input.value.trim();
         if (/^\d+$/.test(val) && val !== '0') data.id = val;
       }
     } else if (text.includes('активен')) {
-      const button = valueDiv.querySelector('.control--select--button');
-      const span = button?.querySelector('span.control--select--button-inner');
+      const span = valueDiv.querySelector('.control--select--button-inner');
       if (span) data.active = span.textContent.trim();
     } else if (text.includes('спящий')) {
-      const button = valueDiv.querySelector('.control--select--button');
-      const span = button?.querySelector('span.control--select--button-inner');
+      const span = valueDiv.querySelector('.control--select--button-inner');
       if (span) data.sleeping = span.textContent.trim();
     } else if (text.includes('дата окончания лицензии')) {
       const input = valueDiv.querySelector('input.date_field');
@@ -57,8 +94,7 @@ function getYclientsData() {
       const input = valueDiv.querySelector('input.linked-form__cf');
       if (input && input.value) data.city = input.value.trim();
     } else if (text.includes('часовой пояс')) {
-      const button = valueDiv.querySelector('.control--select--button');
-      const span = button?.querySelector('span.control--select--button-inner');
+      const span = valueDiv.querySelector('.control--select--button-inner');
       if (span) data.timezone = span.textContent.trim();
     } else if (text === 'категория') {
       const input = valueDiv.querySelector('input.linked-form__cf');
@@ -68,12 +104,27 @@ function getYclientsData() {
 
   const nameInput = document.querySelector('input.linked-form__cf.js-linked-name-view');
   if (nameInput && nameInput.value) data.ownerName = nameInput.value.trim();
-
+  
   const phoneInput = document.querySelector('input.control-phone__formatted.linked-form__cf.js-linked-pei');
   if (phoneInput && phoneInput.value) data.ownerPhone = phoneInput.value.trim();
-
-  console.log('YCLIENTS Audit — собранные данные:', data);
+  
   return data;
+}
+
+function buildAuditUrl(data) {
+  let url = chrome.runtime.getURL(`audit.html?id=${data.id}`);
+  if (data.active) url += `&active=${encodeURIComponent(data.active)}`;
+  if (data.sleeping) url += `&sleeping=${encodeURIComponent(data.sleeping)}`;
+  if (data.licenseEnd) url += `&license=${encodeURIComponent(data.licenseEnd)}`;
+  if (data.registrationDate) url += `&regdate=${encodeURIComponent(data.registrationDate)}`;
+  if (data.dealName) url += `&deal=${encodeURIComponent(data.dealName)}`;
+  if (data.ownerName) url += `&owner=${encodeURIComponent(data.ownerName)}`;
+  if (data.ownerPhone) url += `&phone=${encodeURIComponent(data.ownerPhone)}`;
+  if (data.city) url += `&city=${encodeURIComponent(data.city)}`;
+  if (data.timezone) url += `&tz=${encodeURIComponent(data.timezone)}`;
+  if (data.category) url += `&category=${encodeURIComponent(data.category)}`;
+  if (data.implResume) url += `&implResume=${encodeURIComponent(data.implResume)}`;
+  return url;
 }
 
 function setBadge(text, color) {
@@ -81,62 +132,303 @@ function setBadge(text, color) {
     chrome.action.setBadgeBackgroundColor({ color });
     chrome.action.setBadgeText({ text });
     setTimeout(() => chrome.action.setBadgeText({ text: '' }), 2500);
+  } catch (e) {}
+}
+
+async function parseAddressWithRetry() {
+  function parseAddressInternal() {
+    const labels = Array.from(document.querySelectorAll('label, .control-label, .yc-common-field-header__label'));
+    const addressLabels = labels.filter(el => {
+      const text = el.textContent.trim().toLowerCase();
+      return text === 'адрес' || text.includes('фактический адрес') || text.includes('адрес филиала');
+    });
+
+    for (const label of addressLabels) {
+      const forId = label.getAttribute('for');
+      if (forId) {
+        const input = document.getElementById(forId);
+        if (input && input.value && input.value.trim()) return input.value.trim();
+      }
+      const container = label.closest('.yc-autocomplete-field') || label.closest('.yc-common-field') || label.closest('.form-group') || label.parentElement;
+      if (container) {
+        const input = container.querySelector('input[type="text"], textarea');
+        if (input && input.value && input.value.trim()) return input.value.trim();
+      }
+    }
+
+    const inputs = Array.from(document.querySelectorAll('input[type="text"], textarea'));
+    for (const input of inputs) {
+      const name = (input.name || '').toLowerCase();
+      const placeholder = (input.placeholder || '').toLowerCase();
+      if (
+        name.includes('address') ||
+        placeholder.includes('адрес') ||
+        placeholder.includes('ул.') ||
+        placeholder.includes('город') ||
+        placeholder.includes('улица')
+      ) {
+        if (input.value && input.value.trim()) return input.value.trim();
+      }
+    }
+    return '';
+  }
+
+  for (let i = 0; i < 30; i++) {
+    const address = parseAddressInternal();
+    if (address) return address;
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return '';
+}
+
+async function parseImplementationWithRetry() {
+  function parseImplementationInternal() {
+    const labels = Array.from(document.querySelectorAll('.control-label'));
+    const statusLabel = labels.find(el => el.textContent.replace(/\s+/g, ' ').trim().startsWith('Статус внедрения'));
+    if (!statusLabel) return null;
+
+    const statusGroup = statusLabel.closest('.form-group');
+    if (!statusGroup) return null;
+
+    const groups = [];
+    let curr = statusGroup;
+    while (curr && groups.length < 4) {
+      if (curr.classList.contains('form-group')) {
+        groups.push(curr);
+      }
+      curr = curr.nextElementSibling;
+    }
+
+    if (groups.length < 4) return null;
+
+    function getValueFromGroup(group, labelStart) {
+      const lbl = Array.from(group.querySelectorAll('.control-label')).find(el =>
+        el.textContent.replace(/\s+/g, ' ').trim().startsWith(labelStart)
+      );
+      if (!lbl) return '';
+      const select = group.querySelector('select');
+      if (select) {
+        const opt = select.options[select.selectedIndex];
+        return opt ? opt.textContent.trim() : '';
+      }
+      const valDiv = lbl.nextElementSibling;
+      return valDiv ? valDiv.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    return {
+      status: getValueFromGroup(groups[0], 'Статус внедрения'),
+      manager: getValueFromGroup(groups[1], 'Куратор внедрения'),
+      startDate: getValueFromGroup(groups[2], 'Идет внедрение'),
+      endDate: getValueFromGroup(groups[3], 'Завершено внедрение')
+    };
+  }
+
+  for (let i = 0; i < 30; i++) {
+    const data = parseImplementationInternal();
+    if (data) return data;
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return null;
+}
+
+function openHiddenTab(url) {
+  return new Promise((resolve, reject) => {
+    chrome.windows.getCurrent(win => {
+      chrome.tabs.create({ url, active: false, windowId: win.id }, tab => {
+        if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+        else resolve(tab);
+      });
+    });
+  });
+}
+
+function waitForTabAndRun(tabId, func, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    let resolved = false;
+    const listener = (id, info) => {
+      if (id === tabId && info.status === 'complete') {
+        chrome.tabs.onUpdated.removeListener(listener);
+        setTimeout(async () => {
+          try {
+            const results = await chrome.scripting.executeScript({
+              target: { tabId },
+              func
+            });
+
+            let finalResult = results?.[0]?.result;
+
+            if (finalResult instanceof Promise) {
+              finalResult = await finalResult;
+            }
+
+            resolved = true;
+            resolve(finalResult);
+          } catch (e) { reject(e); }
+        }, 1000);
+      }
+    };
+    chrome.tabs.onUpdated.addListener(listener);
+    setTimeout(() => {
+      if (!resolved) {
+        chrome.tabs.onUpdated.removeListener(listener);
+        reject(new Error('Таймаут загрузки страницы'));
+      }
+    }, timeoutMs);
+  });
+}
+
+async function shortenUrl(url) {
+  try {
+    const resp = await fetch(`https://clck.ru/--?url=${encodeURIComponent(url)}`);
+    const text = (await resp.text()).trim();
+    if (text.startsWith('http')) return text;
+    return url;
   } catch (e) {
-    console.warn('Не удалось установить badge', e);
+    return url;
   }
 }
 
 chrome.action.onClicked.addListener((tab) => {
   if (!tab.url || !tab.url.includes('yclients.amocrm.ru/leads/detail/')) {
-    console.warn('Расширение работает только на страницах сделок AMO CRM');
-    setBadge('AMO', '#c0392b');
-    return;
+    setBadge('AMO', '#c0392b'); return;
   }
-
-  chrome.scripting.executeScript(
-    {
-      target: { tabId: tab.id },
-      func: getYclientsData
-    },
-    (results) => {
-      if (chrome.runtime.lastError) {
-        console.error(chrome.runtime.lastError);
-        setBadge('ERR', '#c0392b');
-        return;
-      }
-
-      const data = results?.[0]?.result;
-
-      if (!data || !data.id) {
-        console.warn('ID YCLIENTS не найден на этой странице');
-        setBadge('ID', '#c0392b');
-        return;
-      }
-
-      let url = chrome.runtime.getURL(`audit.html?id=${data.id}`);
-      if (data.active) url += `&active=${encodeURIComponent(data.active)}`;
-      if (data.sleeping) url += `&sleeping=${encodeURIComponent(data.sleeping)}`;
-      if (data.licenseEnd) url += `&license=${encodeURIComponent(data.licenseEnd)}`;
-      if (data.registrationDate) url += `&regdate=${encodeURIComponent(data.registrationDate)}`;
-      if (data.dealName) url += `&deal=${encodeURIComponent(data.dealName)}`;
-      if (data.ownerName) url += `&owner=${encodeURIComponent(data.ownerName)}`;
-      if (data.ownerPhone) url += `&phone=${encodeURIComponent(data.ownerPhone)}`;
-      if (data.city) url += `&city=${encodeURIComponent(data.city)}`;
-      if (data.timezone) url += `&tz=${encodeURIComponent(data.timezone)}`;
-      if (data.category) url += `&category=${encodeURIComponent(data.category)}`;
-
-      console.log('Открываю URL:', url);
-      chrome.tabs.create({ url });
-    }
-  );
+  chrome.scripting.executeScript({ target: { tabId: tab.id }, func: getYclientsData }, (results) => {
+    if (chrome.runtime.lastError) { setBadge('ERR', '#c0392b'); return; }
+    const data = results?.[0]?.result;
+    if (!data || !data.id) { setBadge('ID', '#c0392b'); return; }
+    chrome.tabs.create({ url: buildAuditUrl(data) });
+  });
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.action === 'openTabs' && Array.isArray(msg.urls)) {
-    msg.urls.forEach((u) => {
-      chrome.tabs.create({ url: u, active: false });
+    msg.urls.forEach((u) => chrome.tabs.create({ url: u, active: false }));
+    sendResponse({ ok: true });
+    return true;
+  }
+
+  if (msg && msg.type === 'fetch-implementation' && msg.id) {
+    (async () => {
+      let tab = null;
+      try {
+        const url = `https://yclients.ru/settings/salon/plan/${msg.id}`;
+        tab = await openHiddenTab(url);
+        const data = await waitForTabAndRun(tab.id, parseImplementationWithRetry);
+        sendResponse({ ok: true, data });
+      } catch (e) {
+        sendResponse({ ok: false, error: e.message });
+      } finally {
+        if (tab && tab.id) chrome.tabs.remove(tab.id).catch(() => {});
+      }
+    })();
+    return true;
+  }
+
+  if (msg && msg.type === 'fetch-address' && msg.id) {
+    (async () => {
+      let tab = null;
+      try {
+        const url = `https://yclients.ru/settings/info/${msg.id}`;
+        tab = await openHiddenTab(url);
+        const address = await waitForTabAndRun(tab.id, parseAddressWithRetry);
+        console.log('[Yandex] address из вкладки:', JSON.stringify(address));
+        sendResponse({ ok: true, address: address || '' });
+      } catch (e) {
+        console.error('[Yandex] fetch-address error:', e);
+        sendResponse({ ok: false, error: e.message });
+      } finally {
+        if (tab && tab.id) chrome.tabs.remove(tab.id).catch(() => {});
+      }
+    })();
+    return true;
+  }
+
+  if (msg && msg.type === 'fetch-record-sources' && msg.url) {
+    (async () => {
+      let tab = null;
+      try {
+        tab = await openHiddenTab(msg.url);
+        
+        const parseSourcesFunc = () => {
+          const rows = document.querySelectorAll('table[data-fixed-table] tbody tr');
+          const counts = {};
+          let total = 0;
+
+          rows.forEach(row => {
+            const td = row.querySelector('td:nth-child(9)');
+            if (!td) return;
+
+            let source = td.innerText.trim().split('\n')[0].trim();
+            source = source.replace(/\s+/g, ' ');
+
+            if (!source) source = 'Неизвестно / Удалено';
+
+            counts[source] = (counts[source] || 0) + 1;
+            total++;
+          });
+
+          return { counts, total };
+        };
+
+        const data = await waitForTabAndRun(tab.id, parseSourcesFunc);
+        sendResponse({ ok: true, data });
+      } catch (e) {
+        sendResponse({ ok: false, error: e.message });
+      } finally {
+        if (tab && tab.id) chrome.tabs.remove(tab.id).catch(() => {});
+      }
+    })();
+    return true;
+  }
+
+  if (msg && msg.type === 'open-audit') {
+    const tab = sender && sender.tab;
+    if (!tab || !tab.id) {
+      sendResponse({ ok: false, error: 'no tab' });
+      return true;
+    }
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, func: getYclientsData }, (results) => {
+      if (chrome.runtime.lastError) {
+        sendResponse({ ok: false, error: chrome.runtime.lastError.message });
+        return;
+      }
+      const data = results?.[0]?.result;
+      if (!data || !data.id) {
+        sendResponse({ ok: false, error: 'ID YCLIENTS не найден на странице' });
+        return;
+      }
+      chrome.tabs.create({ url: buildAuditUrl(data) });
+      sendResponse({ ok: true });
+    });
+    return true;
+  }
+
+  if (msg && msg.type === 'suna-hotkey' && msg.command === 'copy-short-url') {
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+      const tab = tabs[0];
+      if (!tab || !tab.url) return;
+      const shortUrl = await shortenUrl(tab.url);
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: (text) => {
+          navigator.clipboard.writeText(text).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta); ta.select();
+            document.execCommand('copy'); document.body.removeChild(ta);
+          });
+          const existing = document.getElementById('suna-clck-toast');
+          if (existing) existing.remove();
+          const t = document.createElement('div');
+          t.id = 'suna-clck-toast';
+          t.textContent = 'Скопировано: ' + text;
+          t.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:2147483647;background:#1a7f37;color:#fff;padding:9px 16px;border-radius:8px;font-family:-apple-system,sans-serif;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.25);pointer-events:none;';
+          document.body.appendChild(t);
+          setTimeout(() => t.remove(), 3000);
+        },
+        args: [shortUrl]
+      });
     });
     sendResponse({ ok: true });
+    return true;
   }
-  return true;
 });

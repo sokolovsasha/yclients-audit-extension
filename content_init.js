@@ -1,0 +1,147 @@
+// content_init.js — запуск, главный observer, мост банвордов → MAIN world
+
+(function () {
+  if (window._sunaInitLoaded) return;
+  window._sunaInitLoaded = true;
+
+  // Флаг "не трогать Эдди". Устанавливается асинхронно при старте.
+  // null = ещё не известно, true = отключено, false = работает.
+  window.__sunaEddyDisabled = null;
+
+  let sunaInitTimer = null;
+  let sunaMainObserver = null;
+  let banSyncStarted = false;
+
+  function startEddyUI() {
+    makeLinksClickable();
+    makeBranchIdClickable();
+    injectFillButton();
+
+    sunaMainObserver = new MutationObserver(() => {
+      clearTimeout(sunaInitTimer);
+      sunaInitTimer = setTimeout(() => {
+        if (window.__sunaEddyDisabled) return;
+        makeLinksClickable();
+        makeBranchIdClickable();
+        if (!document.getElementById('suna-fill-btn')) {
+          const mgr = document.getElementById('suna-card-mgr');
+          if (mgr) mgr.remove();
+          injectFillButton();
+        }
+      }, 250);
+    });
+    sunaMainObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function sendCustomBanWords() {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    chrome.storage.local.get({ customBanWords: [], banExclusions: [] }, (r) => {
+      if (chrome.runtime?.lastError) return;
+      window.dispatchEvent(new CustomEvent('suna-custom-words', {
+        detail: r.customBanWords || []
+      }));
+      window.dispatchEvent(new CustomEvent('suna-ban-exclusions', {
+        detail: r.banExclusions || []
+      }));
+    });
+  }
+
+  function sendHlSettings() {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    const HL_DEFAULTS = { none: 0, solid: 2, double: 1.5, wavy: 1, dashed: 1.5, dotted: 1 };
+    chrome.storage.local.get({
+      banHlStyle: 'wavy', banHlColor: '#ff9400', banHlThickness: {},
+      banHlOffset: 2, banHlGlow: 0, banHlBg: 0, banHlTextColor: 'inherit',
+      banShowReplace: false,
+      themePref: 'auto',
+    }, r => {
+      if (chrome.runtime?.lastError) return;
+      const style = r.banHlStyle || 'wavy';
+      const thickness = (r.banHlThickness || {})[style] ?? HL_DEFAULTS[style] ?? 1;
+      window.dispatchEvent(new CustomEvent('suna-hl-settings', {
+        detail: {
+          style, color: r.banHlColor || '#ff9400', thickness,
+          offset: r.banHlOffset ?? 2,
+          glow:   r.banHlGlow   ?? 0,
+          bg:     r.banHlBg     ?? 0,
+          textColor: r.banHlTextColor || 'inherit',
+          showReplace: !!r.banShowReplace,
+          themePref: r.themePref || 'auto',
+        }
+      }));
+    });
+  }
+
+  function startBanBridge() {
+    if (banSyncStarted) return;
+    banSyncStarted = true;
+
+    sendCustomBanWords();
+    setTimeout(sendCustomBanWords, 1500);
+
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      chrome.storage.local.get({ banEnabled: true }, r => {
+        if (chrome.runtime?.lastError) return;
+        window.dispatchEvent(new CustomEvent('suna-toggle-ban', { detail: r.banEnabled }));
+      });
+    }
+
+    sendHlSettings();
+
+    chrome.storage.onChanged.addListener(changes => {
+      const keys = ['banHlStyle','banHlColor','banHlThickness','banHlOffset','banHlGlow','banHlBg','banHlTextColor','banShowReplace','themePref'];
+      if (keys.some(k => k in changes)) sendHlSettings();
+      if ('customBanWords' in changes || 'banExclusions' in changes) sendCustomBanWords();
+    });
+  }
+
+  // Основной запуск после чтения настройки "не трогать Эдди"
+  chrome.storage.local.get({ sunaDisableEddy: false }, (r) => {
+    if (chrome.runtime?.lastError) return;
+    window.__sunaEddyDisabled = !!r.sunaDisableEddy;
+
+    if (window.__sunaEddyDisabled) {
+      // Сообщаем всем, включая MAIN world, что Эдди отключён
+      window.dispatchEvent(new CustomEvent('suna-eddy-disabled', { detail: true }));
+      // На случай, если что-то успело создаться — чистим
+      document.querySelectorAll('#suna-fill-btn, #suna-card-mgr, #suna-add-servisnik-tag').forEach(el => el.remove());
+      return;
+    }
+
+    startEddyUI();
+    startBanBridge();
+  });
+
+  // Поддержка сообщений от бэкграунда и опций
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (window.__sunaEddyDisabled) {
+      // Пока не знаем настройку — тоже не делаем ничего, кроме ответа
+      if (msg && (msg.type === 'toggle-ban' || msg.type === 'add-to-note')) {
+        sendResponse({ ok: false, error: 'eddy disabled' });
+        return;
+      }
+    }
+
+    if (msg && msg.type === 'toggle-ban') {
+      window.dispatchEvent(new CustomEvent('suna-toggle-ban', { detail: msg.enabled }));
+    }
+
+    if (msg && msg.type === 'add-to-note') {
+      const links = msg.links || [];
+      if (typeof fillClientCardOnPage === 'function') {
+        fillClientCardOnPage(links);
+        sendResponse({ ok: true });
+      } else {
+        sendResponse({ ok: false, error: 'fillClientCardOnPage not found' });
+      }
+    }
+  });
+
+  // При включении/выключении настройки — перезагружаем страницу
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if ('sunaDisableEddy' in changes) {
+      location.reload();
+    }
+  });
+})();
