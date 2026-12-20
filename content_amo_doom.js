@@ -12,6 +12,8 @@
   let currentDealId = null;
   let health = 100;
   let lastTick = Date.now();
+  let healthLoaded = false;
+  let healthLoadToken = 0;
   let overlayHost = null;
   let overlayRoot = null;
   let avatarNode = null;
@@ -28,9 +30,12 @@
 
   function loadHealth(id) {
     currentDealId = id;
+    healthLoaded = false;
+    const token = ++healthLoadToken;
     const key = storageKey(id);
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+
+    const applySaved = (saved) => {
+      if (token !== healthLoadToken || currentDealId !== id) return;
       if (saved && Number.isFinite(saved.health) && Number.isFinite(saved.lastTick)) {
         health = Math.max(0, Math.min(100, saved.health));
         lastTick = saved.lastTick;
@@ -38,17 +43,45 @@
         health = 100;
         lastTick = Date.now();
       }
+      healthLoaded = true;
+      saveHealth();
+      updateHealth();
+    };
+
+    const readLegacySession = () => {
+      try {
+        const legacy = JSON.parse(sessionStorage.getItem(key) || 'null');
+        applySaved(legacy);
+      } catch (_) {
+        applySaved(null);
+      }
+    };
+
+    try {
+      chrome.storage.local.get({ [key]: null }, (result) => {
+        if (chrome.runtime?.lastError) {
+          readLegacySession();
+          return;
+        }
+        const saved = result?.[key];
+        if (saved) {
+          applySaved(saved);
+        } else {
+          // Однократно переносим старый прогресс из sessionStorage.
+          readLegacySession();
+        }
+      });
     } catch (_) {
-      health = 100;
-      lastTick = Date.now();
+      readLegacySession();
     }
-    updateHealth();
   }
 
   function saveHealth() {
-    if (!currentDealId) return;
+    if (!currentDealId || !healthLoaded) return;
     try {
-      sessionStorage.setItem(storageKey(currentDealId), JSON.stringify({ health, lastTick }));
+      chrome.storage.local.set({
+        [storageKey(currentDealId)]: { health, lastTick }
+      });
     } catch (_) {}
   }
 
@@ -67,7 +100,7 @@
   }
 
   function tickHealth() {
-    if (!currentDealId) return;
+    if (!currentDealId || !healthLoaded) return;
     const now = Date.now();
     const elapsedSteps = Math.floor((now - lastTick) / HEALTH_STEP_MS);
     if (elapsedSteps > 0) {
@@ -240,6 +273,8 @@
     if (!id) {
       closeOverlay();
       currentDealId = null;
+      healthLoaded = false;
+      healthLoadToken++;
       return;
     }
     if (id !== currentDealId) loadHealth(id);
