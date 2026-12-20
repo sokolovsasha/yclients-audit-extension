@@ -15,6 +15,8 @@
   let overlayHost = null;
   let overlayRoot = null;
   let avatarNode = null;
+  let showAmma = true;
+  const originalAvatarState = new WeakMap();
 
   function dealId() {
     return location.pathname.match(DEAL_RE)?.[1] || null;
@@ -58,6 +60,7 @@
     if (visualHealth <= 40) y = '75%';
     else if (visualHealth <= 60) y = '50%';
     else if (visualHealth <= 80) y = '25%';
+    if (!avatarNode.classList.contains('suna-doom-avatar')) return;
     avatarNode.style.setProperty('--doom-health-y', y);
     avatarNode.dataset.health = String(health);
     avatarNode.title = `Думгай: ${health}% здоровья`;
@@ -78,20 +81,41 @@
   function ensureAvatar(button) {
     const image = button.querySelector('img.a95a9648e');
     if (!image) return;
-    if (image.dataset.sunaDoomReplaced === '1') {
-      avatarNode = image;
+
+    let original = originalAvatarState.get(image);
+    if (!original) {
+      const magnifier = image.parentElement?.querySelector(':scope > svg') || null;
+      original = {
+        src: image.getAttribute('src'),
+        alt: image.getAttribute('alt'),
+        style: image.getAttribute('style'),
+        magnifier,
+        magnifierStyle: magnifier?.getAttribute('style') ?? null
+      };
+      originalAvatarState.set(image, original);
+    }
+
+    const restoreAttribute = (node, name, value) => {
+      if (!node) return;
+      if (value === null) node.removeAttribute(name);
+      else node.setAttribute(name, value);
+    };
+
+    if (showAmma) {
+      restoreAttribute(image, 'src', original.src);
+      restoreAttribute(image, 'alt', original.alt);
+      restoreAttribute(image, 'style', original.style);
+      image.classList.remove('suna-doom-avatar');
+      restoreAttribute(original.magnifier, 'style', original.magnifierStyle);
+      if (avatarNode === image) avatarNode = null;
       return;
     }
 
-    image.dataset.sunaDoomReplaced = '1';
-    image.alt = '';
-    // Прозрачный пиксель оставляет img валидным: без src браузер показывает alt/иконку битого изображения поверх спрайта.
-    image.src = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
-    image.style.cssText += `;display:block;color:transparent;font-size:0;object-fit:contain;background-image:url("${SPRITE_URL}");background-repeat:no-repeat;background-size:404% 505%;background-position-x:66.6%;background-position-y:var(--doom-health-y,0%);animation:sunaDoomExpression 2.5s infinite step-end;`;
+    image.setAttribute('alt', '');
+    image.setAttribute('src', 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=');
+    image.style.cssText = `${original.style || ''};display:block;color:transparent;font-size:0;object-fit:contain;background-image:url("${SPRITE_URL}");background-repeat:no-repeat;background-size:404% 505%;background-position-x:66.6%;background-position-y:var(--doom-health-y,0%);animation:sunaDoomExpression 5s infinite step-end;`;
     image.classList.add('suna-doom-avatar');
-    // Убираем штатную лупу Аммы, чтобы она не лежала поверх лица Думгая.
-    const ammaMagnifier = image.parentElement?.querySelector(':scope > svg');
-    if (ammaMagnifier) ammaMagnifier.style.display = 'none';
+    if (original.magnifier) original.magnifier.style.display = 'none';
     avatarNode = image;
 
     if (!document.getElementById('suna-doom-avatar-style')) {
@@ -110,6 +134,29 @@
       (document.head || document.documentElement).appendChild(style);
     }
     updateHealth();
+  }
+
+  function applyMode() {
+    const button = document.querySelector(BUTTON_SELECTOR);
+    if (button) ensureAvatar(button);
+    if (showAmma) closeOverlay();
+  }
+
+  function loadModeSetting() {
+    try {
+      chrome.storage.local.get({ showAmma: true }, (result) => {
+        if (chrome.runtime?.lastError) return;
+        showAmma = result.showAmma !== false;
+        applyMode();
+      });
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local' || !changes.showAmma) return;
+        showAmma = changes.showAmma.newValue !== false;
+        applyMode();
+      });
+    } catch (_) {
+      showAmma = true;
+    }
   }
 
   function createOverlay() {
@@ -181,7 +228,7 @@
   // Перехватываем только штатную кнопку Аммы; кнопка кота остаётся независимой.
   document.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
-    if (!button || !dealId()) return;
+    if (showAmma || !button || !dealId()) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
@@ -200,6 +247,7 @@
     if (button) ensureAvatar(button);
   }
 
+  loadModeSetting();
   setInterval(tickHealth, 1000);
   setInterval(scan, 700);
   document.addEventListener('visibilitychange', tickHealth);
