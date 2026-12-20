@@ -92,7 +92,7 @@
 
     image.setAttribute('alt', '');
     image.setAttribute('src', 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=');
-    image.style.cssText = `${original.style || ''};display:block;color:transparent;font-size:0;object-fit:contain;background-image:url("${SPRITE_URL}");background-repeat:no-repeat;background-size:404% 505%;background-position-x:66.6%;background-position-y:var(--doom-health-y,0%);animation:sunaDoomExpression 10s infinite step-end;`;
+    image.style.cssText = `${original.style || ''};display:block;color:transparent;font-size:0;object-fit:contain;background-image:url("${SPRITE_URL}");background-repeat:no-repeat;background-size:404% 505%;background-position-x:66.6%;background-position-y:var(--doom-health-y,0%);animation:sunaDoomExpression 5s infinite step-end;`;
     image.classList.add('suna-doom-avatar');
     if (original.magnifier) original.magnifier.style.display = 'none';
     avatarNode = image;

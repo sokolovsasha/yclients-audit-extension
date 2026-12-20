@@ -195,6 +195,10 @@
         a.classList.add('suna-panel-link-btn');
       }
 
+      if (href.includes('/group_settings/')) {
+        a.textContent = 'Сеть филиала';
+      }
+
       if (href.includes('amocrm.ru/leads/') && a.textContent.trim() === 'Ссылка') {
         a.textContent = 'Ссылка на AMO';
       }
