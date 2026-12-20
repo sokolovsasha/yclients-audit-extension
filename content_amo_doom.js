@@ -1,0 +1,217 @@
+// content_amo_doom.js — Думгай вместо кнопки Аммы и пустое окно-заглушка DOOM
+(function () {
+  if (window.__sunaAmoDoomLoaded) return;
+  window.__sunaAmoDoomLoaded = true;
+
+  const SPRITE_URL = 'https://i.postimg.cc/RhR3hrW6/sprite.png';
+  const HEALTH_STEP_MS = 15000;
+  const HEALTH_PREFIX = 'suna_amo_doom_health_v1_';
+  const DEAL_RE = /\/leads\/detail\/(\d+)/;
+  const BUTTON_SELECTOR = '#aside.aside--amma button[aria-label="Открыть чат с Аммой"]';
+
+  let currentDealId = null;
+  let health = 100;
+  let lastTick = Date.now();
+  let overlayHost = null;
+  let overlayRoot = null;
+  let avatarNode = null;
+
+  function dealId() {
+    return location.pathname.match(DEAL_RE)?.[1] || null;
+  }
+
+  function storageKey(id) {
+    return HEALTH_PREFIX + id;
+  }
+
+  function loadHealth(id) {
+    currentDealId = id;
+    const key = storageKey(id);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (saved && Number.isFinite(saved.health) && Number.isFinite(saved.lastTick)) {
+        health = Math.max(0, Math.min(100, saved.health));
+        lastTick = saved.lastTick;
+      } else {
+        health = 100;
+        lastTick = Date.now();
+      }
+    } catch (_) {
+      health = 100;
+      lastTick = Date.now();
+    }
+    updateHealth();
+  }
+
+  function saveHealth() {
+    if (!currentDealId) return;
+    try {
+      sessionStorage.setItem(storageKey(currentDealId), JSON.stringify({ health, lastTick }));
+    } catch (_) {}
+  }
+
+  function updateHealth() {
+    if (!avatarNode) return;
+    // В спрайте нет отдельных кадров ниже 30% — показываем самый повреждённый доступный.
+    const visualHealth = Math.max(30, Math.min(100, Math.floor(health / 10) * 10));
+    let y = '0%';
+    if (visualHealth <= 40) y = '75%';
+    else if (visualHealth <= 60) y = '50%';
+    else if (visualHealth <= 80) y = '25%';
+    avatarNode.style.setProperty('--doom-health-y', y);
+    avatarNode.dataset.health = String(health);
+    avatarNode.title = `Думгай: ${health}% здоровья`;
+  }
+
+  function tickHealth() {
+    if (!currentDealId) return;
+    const now = Date.now();
+    const elapsedSteps = Math.floor((now - lastTick) / HEALTH_STEP_MS);
+    if (elapsedSteps > 0) {
+      health = Math.max(0, health - elapsedSteps);
+      lastTick += elapsedSteps * HEALTH_STEP_MS;
+      saveHealth();
+      updateHealth();
+    }
+  }
+
+  function ensureAvatar(button) {
+    const image = button.querySelector('img.a95a9648e');
+    if (!image) return;
+    if (image.dataset.sunaDoomReplaced === '1') {
+      avatarNode = image;
+      return;
+    }
+
+    image.dataset.sunaDoomReplaced = '1';
+    image.alt = '';
+    // Прозрачный пиксель оставляет img валидным: без src браузер показывает alt/иконку битого изображения поверх спрайта.
+    image.src = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+    image.style.cssText += `;display:block;color:transparent;font-size:0;object-fit:contain;background-image:url("${SPRITE_URL}");background-repeat:no-repeat;background-size:404% 505%;background-position-x:66.6%;background-position-y:var(--doom-health-y,0%);animation:sunaDoomExpression 2.5s infinite step-end;`;
+    image.classList.add('suna-doom-avatar');
+    // Убираем штатную лупу Аммы, чтобы она не лежала поверх лица Думгая.
+    const ammaMagnifier = image.parentElement?.querySelector(':scope > svg');
+    if (ammaMagnifier) ammaMagnifier.style.display = 'none';
+    avatarNode = image;
+
+    if (!document.getElementById('suna-doom-avatar-style')) {
+      const style = document.createElement('style');
+      style.id = 'suna-doom-avatar-style';
+      style.textContent = `
+        @keyframes sunaDoomExpression {
+          0% { background-position-x:66.6%; }
+          50% { background-position-x:33.3%; }
+          70% { background-position-x:66.6%; }
+          80% { background-position-x:100%; }
+        }
+        img.suna-doom-avatar { cursor:pointer; }
+        img.suna-doom-avatar:hover { transform:scale(1.1); animation:none !important; }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    updateHealth();
+  }
+
+  function createOverlay() {
+    if (overlayHost) return;
+    overlayHost = document.createElement('div');
+    overlayHost.id = 'suna-amo-doom-overlay-host';
+    overlayHost.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:none;pointer-events:none;';
+    overlayRoot = overlayHost.attachShadow({ mode: 'open' });
+    overlayRoot.innerHTML = `
+      <style>
+        * { box-sizing:border-box; }
+        .backdrop { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:auto; background:rgba(0,0,0,.24); }
+        .window { position:relative; width:min(760px, calc(100vw - 32px)); height:min(500px, calc(100vh - 32px)); min-width:280px; min-height:180px; display:flex; flex-direction:column; overflow:hidden; resize:both; background:#101318; border:1px solid #46505e; border-radius:9px; box-shadow:0 20px 70px rgba(0,0,0,.55); color:#e8edf5; font:13px/1.4 Arial,sans-serif; }
+        .titlebar { height:38px; flex:0 0 38px; display:flex; align-items:center; justify-content:space-between; padding:0 10px 0 14px; background:linear-gradient(180deg,#303945,#202731); border-bottom:1px solid #46505e; cursor:move; user-select:none; }
+        .caption { font-weight:700; letter-spacing:.08em; color:#dce5ef; }
+        .close { width:27px;height:25px;border:0;border-radius:4px;background:transparent;color:#dce5ef;font-size:21px;line-height:20px;cursor:pointer; }
+        .close:hover { background:#a52c35;color:white; }
+        .content { flex:1; min-height:0; background:#080a0d; }
+      </style>
+      <div class="backdrop">
+        <section class="window" role="dialog" aria-label="DOOM">
+          <header class="titlebar"><span class="caption">DOOM</span><button class="close" type="button" aria-label="Закрыть">×</button></header>
+          <div class="content"></div>
+        </section>
+      </div>`;
+    document.documentElement.appendChild(overlayHost);
+
+    const backdrop = overlayRoot.querySelector('.backdrop');
+    const win = overlayRoot.querySelector('.window');
+    const titlebar = overlayRoot.querySelector('.titlebar');
+    overlayRoot.querySelector('.close').addEventListener('click', closeOverlay);
+    backdrop.addEventListener('mousedown', (event) => {
+      if (event.target === backdrop) closeOverlay();
+    });
+
+    let drag = null;
+    titlebar.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('button')) return;
+      const rect = win.getBoundingClientRect();
+      drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+      win.style.position = 'fixed';
+      win.style.margin = '0';
+      win.style.left = rect.left + 'px';
+      win.style.top = rect.top + 'px';
+      win.style.width = rect.width + 'px';
+      win.style.height = rect.height + 'px';
+      titlebar.setPointerCapture(event.pointerId);
+    });
+    titlebar.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const left = Math.max(0, Math.min(window.innerWidth - 120, drag.left + event.clientX - drag.x));
+      const top = Math.max(0, Math.min(window.innerHeight - 60, drag.top + event.clientY - drag.y));
+      win.style.left = left + 'px';
+      win.style.top = top + 'px';
+    });
+    titlebar.addEventListener('pointerup', () => { drag = null; });
+    titlebar.addEventListener('pointercancel', () => { drag = null; });
+  }
+
+  function openOverlay() {
+    createOverlay();
+    overlayHost.style.display = 'block';
+  }
+
+  function closeOverlay() {
+    if (overlayHost) overlayHost.style.display = 'none';
+  }
+
+  // Перехватываем только штатную кнопку Аммы; кнопка кота остаётся независимой.
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
+    if (!button || !dealId()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    openOverlay();
+  }, true);
+
+  function scan() {
+    const id = dealId();
+    if (!id) {
+      closeOverlay();
+      currentDealId = null;
+      return;
+    }
+    if (id !== currentDealId) loadHealth(id);
+    const button = document.querySelector(BUTTON_SELECTOR);
+    if (button) ensureAvatar(button);
+  }
+
+  setInterval(tickHealth, 1000);
+  setInterval(scan, 700);
+  document.addEventListener('visibilitychange', tickHealth);
+  window.addEventListener('focus', tickHealth);
+  window.addEventListener('pageshow', tickHealth);
+  window.addEventListener('beforeunload', saveHealth);
+
+  const observer = new MutationObserver(scan);
+  const startObserver = () => {
+    if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true });
+    scan();
+  };
+  if (document.documentElement) startObserver();
+  else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+})();

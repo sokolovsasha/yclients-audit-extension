@@ -33,6 +33,123 @@
     }
   }
 
+
+  // Получает ID сети из суперпанели филиала и открывает четыре раздела «Лояльность».
+  async function openNetworkLoyaltyTabs() {
+    if (!yclientsId) {
+      alert('ID YCLIENTS не найден — не удалось определить сеть филиала.');
+      return;
+    }
+
+    if (typeof chrome === 'undefined' || !chrome.tabs?.create || !chrome.scripting?.executeScript) {
+      alert('Не удалось запустить автоматическое открытие разделов «Лояльность».');
+      return;
+    }
+
+    let tempTab = null;
+    try {
+      tempTab = await chrome.tabs.create({
+        url: `https://yclients.com/dashboard/${yclientsId}`,
+        active: false
+      });
+
+      await new Promise((resolve, reject) => {
+        let finished = false;
+        const timer = setTimeout(() => {
+          if (finished) return;
+          finished = true;
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          reject(new Error('Страница филиала не загрузилась за отведённое время.'));
+        }, 25000);
+
+        const onUpdated = (tabId, changeInfo) => {
+          if (tabId !== tempTab.id || changeInfo.status !== 'complete' || finished) return;
+          finished = true;
+          clearTimeout(timer);
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          resolve();
+        };
+
+        chrome.tabs.onUpdated.addListener(onUpdated);
+        chrome.tabs.get(tempTab.id).then(tab => {
+          if (tab.status === 'complete' && !finished) {
+            finished = true;
+            clearTimeout(timer);
+            chrome.tabs.onUpdated.removeListener(onUpdated);
+            resolve();
+          }
+        }).catch(err => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          chrome.tabs.onUpdated.removeListener(onUpdated);
+          reject(err);
+        });
+      });
+
+      // Алгоритм поиска ID сети перенесён из content.js версии 3.7.
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tempTab.id },
+        func: async () => {
+          const findGroupId = () => {
+            const panel = document.querySelector('.super-panel');
+            if (panel) {
+              const link = panel.querySelector('a[href*="/group_settings/"]');
+              if (link) {
+                const match = (link.getAttribute('href') || '').match(/\/group_settings\/(\d+)/);
+                if (match) return match[1];
+              }
+            }
+            const anyLink = document.querySelector('a[href*="/group_settings/"]');
+            if (anyLink) {
+              const match = (anyLink.getAttribute('href') || '').match(/\/group_settings\/(\d+)/);
+              if (match) return match[1];
+            }
+            const pathMatch = location.pathname.match(/\/group_settings\/(\d+)/);
+            if (pathMatch) return pathMatch[1];
+            if (panel) {
+              const attrs = ['data-group-id', 'data-groupid', 'data-company-id', 'data-companyid', 'data-id'];
+              for (const attr of attrs) {
+                if (panel.hasAttribute(attr)) {
+                  const value = panel.getAttribute(attr);
+                  if (/^\d+$/.test(value || '')) return value;
+                }
+              }
+            }
+            return null;
+          };
+          const deadline = Date.now() + 20000;
+          while (Date.now() < deadline) {
+            const groupId = findGroupId();
+            if (groupId) return groupId;
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+          return null;
+        }
+      });
+
+      const groupId = results?.[0]?.result;
+      if (!groupId || !/^\d+$/.test(String(groupId))) {
+        throw new Error('Не удалось найти ссылку на сеть филиала в панели суперюзера.');
+      }
+
+      const urls = [
+        `https://yclients.com/group_loyalty_card_types/${groupId}`,
+        `https://yclients.com/group_loyalty_certificate_types/${groupId}`,
+        `https://yclients.com/group_loyalty_abonement_types/${groupId}`,
+        `https://yclients.com/group_loyalty_transactions/${groupId}?start_date=01.01.2000`
+      ];
+      await Promise.all(urls.map(url => chrome.tabs.create({ url, active: false })));
+    } catch (error) {
+      console.error('[Loyalty] Не удалось открыть разделы сети:', error);
+      alert(`Не удалось открыть разделы «Лояльность»: ${error.message || 'неизвестная ошибка'}`);
+    } finally {
+      if (tempTab?.id) {
+        try { await chrome.tabs.remove(tempTab.id); } catch (_) {}
+      }
+    }
+  }
+
   function applyOwnerName(root) {
     if (!root) return;
 
@@ -393,6 +510,23 @@
       }
     });
   }
+
+  // Перехватываем «Лояльность» делегированно в capture-фазе.
+  // Так обработчик срабатывает даже если разметка ссылки была перестроена
+  // или на label/ссылку добавлены другие обработчики.
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const link = target?.closest('a');
+    if (!link) return;
+
+    const label = link.closest('label');
+    if (!label?.querySelector('input[name="mod_loyal"]')) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    openNetworkLoyaltyTabs();
+  }, true);
 
   const faqLink = document.getElementById('faqLink');
   if (faqLink) {
@@ -962,6 +1096,8 @@
         }
       }
       
+      if (typeof window.__renderRecordSources === 'function') window.__renderRecordSources();
+
       if (implResumeParam) {
         const q4 = document.querySelector('textarea[name="q4"]');
         if (q4 && !q4.value.trim()) {
@@ -1296,18 +1432,57 @@
 
   (function initSourcesChart() {
     const btn = document.getElementById('checkSourcesBtn');
-    const modal = document.getElementById('recordsModal');
-    const modalClose = document.getElementById('recordsModalClose');
-    const modalBody = document.getElementById('recordsModalBody');
-    const modalFooter = document.getElementById('recordsModalFooter');
-    if (!btn || !modal) return;
+    const resultBox = document.getElementById('recordsResult');
+    const savedResult = document.getElementById('q5_sources_result');
+    if (!btn || !resultBox || !savedResult) return;
 
-    function closeModal() { modal.classList.remove('active'); }
+    const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
 
-    modalClose.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function renderResult(data) {
+      if (!data || typeof data !== 'object') {
+        resultBox.hidden = true;
+        resultBox.innerHTML = '';
+        return;
+      }
+
+      const counts = data.counts && typeof data.counts === 'object' ? data.counts : {};
+      const total = Number(data.total) || 0;
+      if (!total) {
+        resultBox.innerHTML = '<div class="records-result-title">Источники записей</div><div class="records-result-empty">Нет данных для отображения</div><div class="records-result-total">Всего проанализировано записей: 0</div>';
+        resultBox.hidden = false;
+        return;
+      }
+
+      const sorted = Object.entries(counts).sort((a, b) => Number(b[1]) - Number(a[1]));
+      let html = '<div class="records-result-title">Источники записей</div>';
+      sorted.forEach(([source, rawCount], index) => {
+        const count = Number(rawCount) || 0;
+        const percent = Math.max(0, Math.min(100, (count / total) * 100));
+        const color = colors[index % colors.length];
+        html += `<div class="records-result-row"><div class="records-result-label"><span>${escapeHtml(source)}</span><span>${count} шт. (${percent.toFixed(1)}%)</span></div><div class="records-result-bar-wrap"><div class="records-result-bar" style="width:${percent}%;background:${color};"></div></div></div>`;
+      });
+      html += `<div class="records-result-total">Всего проанализировано записей: ${total}</div>`;
+      resultBox.innerHTML = html;
+      resultBox.hidden = false;
+    }
+
+    window.__renderRecordSources = () => {
+      try {
+        const data = JSON.parse(savedResult.value || 'null');
+        renderResult(data);
+      } catch (e) {
+        renderResult(null);
+      }
+    };
+
+    // Восстановление на случай, если черновик уже успел загрузиться.
+    window.__renderRecordSources();
 
     btn.addEventListener('click', () => {
       if (!yclientsId) {
@@ -1328,59 +1503,39 @@
         `&service_category_id=0&online=0&paid_full=0&service_in_record=0` +
         `&page=1&editable_length=100`;
 
-      modal.classList.add('active');
-      modalBody.innerHTML = '<div class="records-loading">Загружаем и анализируем записи...</div>';
-      modalFooter.textContent = '';
+      const originalText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Анализ...';
 
       chrome.runtime.sendMessage({ type: 'fetch-record-sources', url }, (resp) => {
         btn.disabled = false;
-        btn.textContent = 'Проверить источники записей';
+        btn.textContent = originalText;
 
         if (chrome.runtime.lastError || !resp || !resp.ok) {
-          modalBody.innerHTML = `<div style="color:#ef4444;text-align:center;">Ошибка: ${resp?.error || 'Не удалось загрузить данные'}</div>`;
+          // Ошибка не должна стирать ранее сохранённый результат.
+          alert(`Не удалось проверить источники записей: ${resp?.error || chrome.runtime.lastError?.message || 'ошибка загрузки данных'}`);
           return;
         }
 
-        const { counts, total } = resp.data;
+        const data = resp.data || { counts: {}, total: 0 };
+        const normalized = {
+          counts: data.counts && typeof data.counts === 'object' ? data.counts : {},
+          total: Number(data.total) || 0,
+          checkedAt: new Date().toISOString()
+        };
 
-        if (!total || total === 0) {
-          modalBody.innerHTML = '<div style="text-align:center;color:#64748b;">Нет данных для отображения</div>';
-          return;
-        }
-
-        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
-
-        let html = '<div class="records-chart">';
-        sorted.forEach(([source, count], index) => {
-          const percent = ((count / total) * 100).toFixed(1);
-          const color = colors[index % colors.length];
-          html += `
-            <div class="records-chart-row">
-              <div class="records-chart-label">
-                <span title="${source}">${source}</span>
-                <span>${count} шт. (${percent}%)</span>
-              </div>
-              <div class="records-chart-bar-wrap">
-                <div class="records-chart-bar" style="width: ${percent}%; background: ${color};"></div>
-              </div>
-            </div>
-          `;
-        });
-        html += '</div>';
-
-        modalBody.innerHTML = html;
-        modalFooter.textContent = `Всего проанализировано записей: ${total}`;
+        savedResult.value = JSON.stringify(normalized);
+        renderResult(normalized);
+        savedResult.dispatchEvent(new Event('input', { bubbles: true }));
+        if (typeof window.__auditSaveDraft === 'function') window.__auditSaveDraft();
       });
     });
   })();
-
   (function initPricingTab() {
     const container = document.getElementById('pricing-container');
     const promoBtns = document.querySelectorAll('.pricing-promo-btn');
     const customInput = document.getElementById('custom-promo-input');
+    const paidKkmCheckbox = document.getElementById('paidKkmCheckbox');
     if (!container || !promoBtns.length) return;
 
     const DATA = [
@@ -1401,7 +1556,6 @@
       else if (val === 'CARE25%') currentPromo = 'CARE25';
       else if (val === 'CARE35') currentPromo = 'CARE35';
       else currentPromo = 'none';
-      
       if (customInput) customInput.value = '';
       renderPricing();
     }
@@ -1411,23 +1565,27 @@
     }
 
     function calculateDiscount(basePrice, duration, tierKey) {
-      if (currentPromo === 'none') return { final: basePrice, savings: 0, monthly: basePrice / duration, discountPercent: 0 };
-      
       let discountPercent = 0;
       if (currentPromo === 'CARE25') discountPercent = 25;
       else if (currentPromo === 'CARE35') discountPercent = 35;
-      else if (currentPromo === 'START_AKK') {
-        if (tierKey !== '1-2') {
-          if (duration === 4) discountPercent = 8;
-          if (duration === 8) discountPercent = 12;
-          if (duration === 12) discountPercent = 20;
-        }
-      } else if (currentPromo === 'custom') {
-        discountPercent = customPercent;
-      }
+      else if (currentPromo === 'START_AKK' && tierKey !== '1-2') {
+        if (duration === 4) discountPercent = 8;
+        if (duration === 8) discountPercent = 12;
+        if (duration === 12) discountPercent = 20;
+      } else if (currentPromo === 'custom') discountPercent = customPercent;
+
       const savings = basePrice * (discountPercent / 100);
-      const final = basePrice - savings;
-      return { final, savings, monthly: final / duration, discountPercent };
+      const licenseTotal = basePrice - savings;
+      const kkmTotal = paidKkmCheckbox?.checked ? 1000 * duration : 0;
+      const total = licenseTotal + kkmTotal;
+      return {
+        final: licenseTotal,
+        savings,
+        kkm: kkmTotal,
+        total,
+        monthly: total / duration,
+        discountPercent
+      };
     }
 
     function copyPricingToClipboard(text, btn) {
@@ -1442,42 +1600,46 @@
       });
     }
 
+    function buildCopyText(tier, duration, calc, base) {
+      const licenseStr = formatNumber(calc.final) + ' руб.';
+      const totalStr = formatNumber(calc.total) + ' руб.';
+      const monthlyStr = formatNumber(calc.monthly) + ' руб./мес.';
+      const baseStr = formatNumber(base) + ' руб.';
+      let text = `Тариф ${tier.name} на ${duration} мес. Стоимость лицензии: ${licenseStr}`;
+      if (calc.savings > 0) {
+        text += ` вместо ${baseStr}. Скидка: ${formatNumber(calc.savings)} руб. (${calc.discountPercent}%).`;
+      } else {
+        text += '.';
+      }
+      if (calc.kkm > 0) {
+        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr}.`;
+      } else {
+        text += `\nИтого: ${totalStr}.`;
+      }
+      text += ` Цена в месяц: ${monthlyStr}`;
+      return text;
+    }
+
     function renderPricing() {
       container.innerHTML = '';
-      
-      promoBtns.forEach(b => {
-        if (currentPromo === 'custom') {
-            b.classList.remove('active');
-        } else {
-            b.classList.toggle('active', b.dataset.promo === currentPromo);
-        }
-      });
-
-      if (customInput) {
-        if (currentPromo === 'custom') {
-            customInput.classList.add('active');
-        } else {
-            customInput.classList.remove('active');
-        }
-      }
+      promoBtns.forEach(b => b.classList.toggle('active', currentPromo !== 'custom' && b.dataset.promo === currentPromo));
+      if (customInput) customInput.classList.toggle('active', currentPromo === 'custom');
 
       DATA.forEach(tier => {
         const isPromoActiveForTier = currentPromo !== 'none' && !(currentPromo === 'START_AKK' && tier.key === '1-2');
-        
         let displayPromoName = currentPromo;
         if (currentPromo === 'custom') displayPromoName = customPercent + '%';
         else if (currentPromo === 'CARE25') displayPromoName = 'CARE25%';
         else if (currentPromo === 'CARE35') displayPromoName = 'CARE35%';
 
-        let tierCopyText = isPromoActiveForTier ? `Тариф ${tier.name} (с учетом промокода ${displayPromoName}):\n` : `Тариф ${tier.name}:\n`;
+        let tierCopyText = isPromoActiveForTier
+          ? `Тариф ${tier.name} (с учетом промокода ${displayPromoName}):\n`
+          : `Тариф ${tier.name}:\n`;
 
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
           const calc = calculateDiscount(base, d, tier.key);
-          const finalStr = formatNumber(calc.final) + ' ₽';
-          const monthlyStr = formatNumber(calc.monthly) + ' ₽/мес';
-          const baseStr = formatNumber(base) + ' ₽';
-          tierCopyText += calc.savings > 0 ? `— ${d} мес.: ${finalStr} (${monthlyStr}) вместо ${baseStr}\n` : `— ${d} мес.: ${finalStr} (${monthlyStr})\n`;
+          tierCopyText += buildCopyText(tier, d, calc, base) + '\n';
         });
 
         let html = `
@@ -1488,43 +1650,42 @@
             </div>
             <div style="overflow-x:auto;">
               <table class="pricing-table">
-                <thead>
-                  <tr><th>Срок</th><th>Цена без скидки</th><th>Цена со скидкой</th><th>В месяц</th><th>Выгода</th><th></th></tr>
-                </thead>
-                <tbody>
+                <thead><tr>
+                  <th>Срок</th><th>Лицензия без скидки</th><th>Лицензия со скидкой</th>
+                  ${paidKkmCheckbox?.checked ? '<th>ККМ</th><th>Итого</th>' : '<th>Итого</th>'}
+                  <th>В месяц</th><th>Выгода</th><th></th>
+                </tr></thead><tbody>
         `;
 
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
           const calc = calculateDiscount(base, d, tier.key);
           const baseStr = formatNumber(base) + ' ₽';
-          const finalStr = formatNumber(calc.final) + ' ₽';
+          const licenseStr = formatNumber(calc.final) + ' ₽';
+          const kkmStr = formatNumber(calc.kkm) + ' ₽';
+          const totalStr = formatNumber(calc.total) + ' ₽';
           const monthlyStr = formatNumber(calc.monthly) + ' ₽/мес';
-          const savingsStr = calc.savings > 0 ? `Экономия: ${formatNumber(calc.savings)} ₽` : '-';
-          
-          let copyText = calc.savings > 0 
-            ? `Тариф ${tier.name} на ${d} мес. Стоимость по промокоду ${displayPromoName}: ${finalStr} (${monthlyStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽!`
-            : `Тариф ${tier.name} на ${d} мес. Стоимость: ${finalStr} (${monthlyStr}).`;
+          const savingsStr = calc.savings > 0 ? `Экономия: ${formatNumber(calc.savings)} ₽` : '—';
 
-          let colFinalPrice = '';
-          if (currentPromo !== 'none' && calc.discountPercent > 0) {
-             colFinalPrice = `<span class="pricing-old">${baseStr}</span><span class="pricing-new discounted">${finalStr}</span>`;
+          let colLicensePrice = '';
+          if (calc.discountPercent > 0) {
+            colLicensePrice = `<span class="pricing-old">${baseStr}</span><span class="pricing-new discounted">${licenseStr}</span>`;
           } else if (currentPromo === 'START_AKK' && tier.key === '1-2') {
-             colFinalPrice = `<span class="pricing-new">${finalStr}</span><br><span class="pricing-no-promo">промокод не действует</span>`;
+            colLicensePrice = `<span class="pricing-new">${licenseStr}</span><br><span class="pricing-no-promo">промокод не действует</span>`;
           } else {
-             colFinalPrice = `<span class="pricing-new">${finalStr}</span>`;
+            colLicensePrice = `<span class="pricing-new">${licenseStr}</span>`;
           }
 
+          const copyText = buildCopyText(tier, d, calc, base);
           html += `
             <tr>
               <td><strong>${d} мес.</strong></td>
               <td><span class="pricing-new">${baseStr}</span></td>
-              <td>${colFinalPrice}</td>
+              <td>${colLicensePrice}</td>
+              ${paidKkmCheckbox?.checked ? `<td><span class="pricing-new">${kkmStr}</span><span class="pricing-monthly">1 000 ₽/мес.</span></td><td><span class="pricing-new">${totalStr}</span></td>` : `<td><span class="pricing-new">${totalStr}</span></td>`}
               <td><span class="pricing-monthly">${monthlyStr}</span></td>
-              <td>${calc.savings > 0 ? `<span class="pricing-savings">${savingsStr}</span>` : `<span style="color:#cbd5e1">—</span>`}</td>
-              <td>
-                <button class="copy-btn btn-copy-row" data-copy="${encodeURIComponent(copyText)}">Копировать</button>
-              </td>
+              <td>${calc.savings > 0 ? `<span class="pricing-savings">${savingsStr}</span>` : '<span style="color:#cbd5e1">—</span>'}</td>
+              <td><button class="copy-btn btn-copy-row" data-copy="${encodeURIComponent(copyText)}">Копировать</button></td>
             </tr>
           `;
         });
@@ -1534,8 +1695,7 @@
 
       container.querySelectorAll('.btn-copy-all, .btn-copy-row').forEach(btn => {
         btn.addEventListener('click', function() {
-          const text = decodeURIComponent(this.dataset.copy);
-          copyPricingToClipboard(text, this);
+          copyPricingToClipboard(decodeURIComponent(this.dataset.copy), this);
         });
       });
     }
@@ -1553,22 +1713,20 @@
         let val = parseInt(e.target.value, 10);
         if (isNaN(val) || val < 0) val = 0;
         if (val > 99) val = 99;
-        
         if (e.target.value !== '') {
-            e.target.value = val;
-            customPercent = val;
-            currentPromo = 'custom';
-            renderPricing();
+          e.target.value = val;
+          customPercent = val;
+          currentPromo = 'custom';
+          renderPricing();
         } else {
-            currentPromo = 'none';
-            renderPricing();
+          currentPromo = 'none';
+          renderPricing();
         }
       });
     }
 
-    if (discountSelect) {
-        discountSelect.addEventListener('change', syncFromSidebar);
-    }
+    if (paidKkmCheckbox) paidKkmCheckbox.addEventListener('change', renderPricing);
+    if (discountSelect) discountSelect.addEventListener('change', syncFromSidebar);
 
     window.__syncPricingFromSidebar = syncFromSidebar;
     syncFromSidebar();

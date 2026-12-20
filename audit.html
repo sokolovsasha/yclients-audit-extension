@@ -20,7 +20,7 @@
   --accent: #2a8aa0;
   --accent-hover: #1f6f82;
   --yandex-red: #fc3f1d;
-  --sidebar-w: 320px;
+  --sidebar-w: 340px;
 }
 
 body{
@@ -40,7 +40,7 @@ body{
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   gap: 32px;
   width: 100%;
-  max-width: 1480px;
+  max-width: 1760px;
   align-items: flex-start;
 }
 
@@ -144,6 +144,15 @@ body{
 #discount-select[data-color="orange"] { color: #ea580c; }
 #discount-select[data-color="red"] { color: #dc2626; }
 #discount-select[data-color="dark-red"] { color: #991b1b; }
+/* Цвет скидки сохраняется и при автономном просмотре макета без audit.js. */
+#discount-select:has(option[value="START_AKK"]:checked) { color: #16a34a; }
+#discount-select:has(option[value="CARE25%"]:checked) { color: #ea580c; }
+#discount-select:has(option[value="CARE35"]:checked) { color: #dc2626; }
+#discount-select:has(option[value="AKK_FIRST40"]:checked) { color: #991b1b; }
+#discount-select option[value="START_AKK"] { color: #16a34a; }
+#discount-select option[value="CARE25%"] { color: #ea580c; }
+#discount-select option[value="CARE35"] { color: #dc2626; }
+#discount-select option[value="AKK_FIRST40"] { color: #991b1b; }
 .discount-link {
   font-size: 13px;
   color: var(--accent);
@@ -239,10 +248,10 @@ body{
 
 .container {
   width: 100%;
-  max-width: 920px;
+  max-width: 1320px;
   background: var(--bg-white);
   border-radius: 20px;
-  padding: 32px 48px 48px;
+  padding: 36px 44px 48px;
   border: 1px solid var(--border-color);
   box-shadow: 0 4px 20px rgba(0,0,0,0.02);
   position: relative;
@@ -304,9 +313,9 @@ body{
 #yclients-id-display { min-width: 190px; } 
 
 .question-block {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
   position: relative;
-  max-width: 820px;
+  max-width: 960px;
 }
 .question-block label {
   display: block;
@@ -445,6 +454,7 @@ body{
 }
 .btn:hover { background: var(--accent-hover); }
 .btn:active { transform: scale(0.98); }
+#summaryBtn { width: auto; min-width: 190px; padding: 12px 28px; font-size: 17px; margin-top: 8px; }
 
 .result-box {
   margin-top: 32px;
@@ -457,7 +467,7 @@ body{
 .result-box h3 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
 .result-box textarea {
   width: 100%;
-  min-height: 360px;
+  min-height: 280px;
   padding: 16px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -496,8 +506,7 @@ body{
   font-weight: 400;
   font-size: 16px;
   color: var(--text-main);
-  white-space: nowrap;
-}
+  white-space: nowrap;}
 .checkbox-group input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 .checkbox-group a { white-space: nowrap; }
 .checkbox-group a, .question-block label a, .pitch-link {
@@ -797,8 +806,7 @@ body{
 }
 .script-content .tips-sms-row input[type="tel"]:focus {
   border-color: var(--accent);
-  outline: none;
-  background: var(--bg-white);
+  outline: none;background: var(--bg-white);
   box-shadow: 0 0 0 3px rgba(42,138,160,0.12);
 }
 .script-content .tips-sms-row button {
@@ -917,6 +925,8 @@ body{
 .records-loading { text-align: center; color: var(--text-muted); font-size: 16px; padding: 40px 0; }
 
 .pricing-promo-bar { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+.pricing-kkm-toggle { display: inline-flex; align-items: center; gap: 10px; margin: -8px 0 22px; font-size: 16px; color: var(--text-main); cursor: pointer; }
+.pricing-kkm-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .pricing-promo-btn { padding: 10px 18px; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-white); font-size: 15px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
 .pricing-promo-btn:hover { background: var(--bg-body); border-color: #cbd5e1; }
 .pricing-promo-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -954,6 +964,17 @@ body{
 .pricing-savings { display: inline-block; background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .pricing-no-promo { font-size: 13px; color: #94a3b8; font-style: italic; }
 
+@media (max-width: 1500px) {
+  .layout { grid-template-columns: 300px minmax(0, 1fr); gap: 24px; }
+  :root { --sidebar-w: 300px; }
+  .container { padding: 30px 32px 40px; }
+  .question-block { max-width: 100%; }
+  .open-all-wrap, .side-action-wrap { position: static; left: auto; top: auto; margin-bottom: 12px; }
+  .question-block > .side-action-wrap { display: flex; justify-content: flex-start; }
+  .question-block > .open-all-wrap { display: flex; justify-content: flex-start; }
+  .question-block > div[style*="position:relative"] > .side-action-wrap { position: static; margin-top: 12px; }
+}
+
 @media (max-width: 1200px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { position: static; padding: 0; max-height: none; overflow-y: visible; margin-bottom: 24px; }
@@ -980,14 +1001,25 @@ body{
   .q8-right label.q8-label-spacer { display: none; }
   .side-action-wrap, .open-all-wrap { position: relative; left: 0; top: 0; margin-bottom: 12px; }
 }
+
+    .records-result { margin-top: 18px; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+    .records-result[hidden] { display: none !important; }
+    .records-result-title { margin: 0 0 14px; color: #334155; font-size: 16px; font-weight: 650; }
+    .records-result-row { margin: 0 0 12px; }
+    .records-result-label { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; color: #334155; font-size: 15px; line-height: 1.4; }
+    .records-result-label span:first-child { overflow-wrap: anywhere; }
+    .records-result-label span:last-child { flex: 0 0 auto; color: #64748b; font-variant-numeric: tabular-nums; }
+    .records-result-bar-wrap { height: 9px; overflow: hidden; border-radius: 999px; background: #eef2f7; }
+    .records-result-bar { height: 100%; border-radius: inherit; }
+    .records-result-total { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #475569; font-size: 14px; font-weight: 600; }
+    .records-result-empty { color: #64748b; font-size: 15px; }
 </style>
 </head>
 <body>
 
 <div class="layout">
 
-  <aside class="sidebar">
-    <div class="sidebar-scroll">
+  <aside class="sidebar"><div class="sidebar-scroll">
       <div class="sidebar-card">
         <div class="sidebar-deal-header" data-tab="audit" id="nav-audit">
           <div class="sidebar-audit-title">Чек-лист аудита</div>
@@ -1143,12 +1175,12 @@ body{
             <div class="checkbox-group" id="module-links">
               <label><input type="checkbox" name="mod_graph"> <a href="https://yclients.com/work_schedule/[ID]" target="_blank" rel="noopener" data-yclients-link>График работы</a></label>
               <label><input type="checkbox" name="mod_jz"> <a href="https://yclients.com/timetable/[ID]#main_date=[today]&mode=1" target="_blank" rel="noopener" data-yclients-link>ЖЗ</a></label>
-              <label><input type="checkbox" name="mod_kb"> <a href="https://yclients.com/clients/[ID]/base" target="_blank" rel="noopener" data-yclients-link>КБ</a></label>
+              <label><input type="checkbox" name="mod_kb"> <a href="https://yclients.ru/clients/[ID]" target="_blank" rel="noopener" data-yclients-link>КБ</a></label>
               <label><input type="checkbox" name="mod_analitika"> <a href="https://yclients.com/analytics/report/[ID]" target="_blank" rel="noopener" data-yclients-link>Аналитика</a> <a href="https://yclients.com/dashboard/export_report/[ID]?start_date=01.01.2000" target="_blank" rel="noopener" data-yclients-link data-bg-tab="true">(Отчёты)</a></label>
               <label><input type="checkbox" name="mod_finansy"> <a href="https://yclients.com/finances/transactions/list/[ID]?start_date=01.01.2000" target="_blank" rel="noopener" data-yclients-link data-bg-tab="true">Финансы</a></label>
               <label><input type="checkbox" name="mod_rzp"> <a href="https://yclients.com/salary_params/list/[ID]" target="_blank" rel="noopener" data-yclients-link>РЗП</a></label>
               <label><input type="checkbox" name="mod_sklad"> <a href="https://yclients.com/goods/list/[ID]" target="_blank" rel="noopener" data-yclients-link>Склад</a></label>
-              <label><input type="checkbox" name="mod_loyal"> <a href="https://yclients.com/dashboard/[ID]" target="_blank" rel="noopener" data-yclients-link title="Открой вручную Сеть - Лояльность - Типы карт">Лояльность</a></label>
+              <label><input type="checkbox" name="mod_loyal"> <a href="https://yclients.com/dashboard/[ID]" target="_blank" rel="noopener" data-yclients-link title="Откроет четыре раздела Лояльности сети филиала">Лояльность</a></label>
               <label><input type="checkbox" name="mod_integrations"> <a href="https://yclients.com/appstore/[ID]/applications/installed" target="_blank" rel="noopener" data-yclients-link>Установленные интеграции</a></label>
             </div>
             
@@ -1158,6 +1190,8 @@ body{
                 <button type="button" class="side-action-btn heavy-action has-tooltip" id="checkSourcesBtn" data-tooltip="Анализ записей. Займёт время.">Проверить источники записей</button>
               </div>
             </div>
+            <input type="hidden" name="q5_sources_result" id="q5_sources_result" value="">
+            <div id="recordsResult" class="records-result" hidden aria-live="polite"></div>
 
             <div class="pitch-grid">
               <div class="pitch-col">
@@ -1486,8 +1520,7 @@ body{
             <div class="client-says">Админ перегружен рутиной</div>
             <div class="manager-says">
               <strong>Решение:</strong> Нейроадмин (ИИ-админ) отвечает 24/7, записывает и переносит записи, понимает живую речь. Сложные вопросы передаёт живому админу.
-              <br><br><strong>Выгода:</strong> админ занимается гостями, а не переписками. Записи идут даже ночью.
-              <br><br><strong>Вопрос:</strong> Если бы админ утром видел готовые записи, а не 15 непрочитанных сообщений — насколько проще была бы смена?
+              <br><br><strong>Выгода:</strong> админ занимается гостями, а не переписками. Записи идут даже ночью.<br><br><strong>Вопрос:</strong> Если бы админ утром видел готовые записи, а не 15 непрочитанных сообщений — насколько проще была бы смена?
             </div>
           </div>
         </div>
@@ -1597,8 +1630,7 @@ body{
           <button type="button" class="btn" id="requestBtn" style="background:#3b82f6;margin-top:16px;">Комментарий для передачи лида в ББ</button>
           <div class="result-box" id="reqResultBox" style="margin-top:20px;background:#fff;">
             <textarea id="reqResultText" placeholder="Можно отредактировать текст перед копированием"></textarea>
-            <div class="result-actions">
-              <button type="button" class="copy-btn" id="reqCopyBtn" title="Скопировать">Копировать</button>
+            <div class="result-actions"><button type="button" class="copy-btn" id="reqCopyBtn" title="Скопировать">Копировать</button>
             </div>
           </div>
         </div>
@@ -1987,8 +2019,7 @@ body{
                 <td class="col-module">Бьюти Бот</td>
                 <td>Нейроадмин 24/7 (ИИ понимает живую речь). Каскадные напоминания и подтверждения. Возврат «потеряшек». Сбор отзывов с перехватом негатива. Задачи, чек-листы, телефония. Контроль пропущенных звонков.</td>
                 <td>Меньше неявок, больше записей в нерабочее время. Админ разгружен. Клиенты возвращаются. Рейтинг растёт.</td>
-                <td>Клиенты пишут ночью и уходят к конкурентам. Админ в рутине. Рейтинг на картах не растёт. «Спящие» не возвращаются.</td>
-                <td>Тест 4 дня; 20 ответов Нейроадмина бесплатно; от 999 ₽/мес.</td>
+                <td>Клиенты пишут ночью и уходят к конкурентам. Админ в рутине. Рейтинг на картах не растёт. «Спящие» не возвращаются.</td><td>Тест 4 дня; 20 ответов Нейроадмина бесплатно; от 999 ₽/мес.</td>
                 <td>Если бы админ утром видел готовые записи, а не 15 пропущенных — насколько проще?</td>
               </tr>
               <tr>
@@ -2358,6 +2389,10 @@ body{
           <button type="button" class="pricing-promo-btn" data-promo="CARE35">CARE35%</button>
           <input type="number" id="custom-promo-input" class="pricing-custom-input" placeholder="Свой %" min="0" max="99">
         </div>
+        <label class="pricing-kkm-toggle" for="paidKkmCheckbox">
+          <input type="checkbox" id="paidKkmCheckbox">
+          <span>Платный ККМ сервер</span>
+        </label>
         <div id="pricing-container"></div>
       </div>
     </section>

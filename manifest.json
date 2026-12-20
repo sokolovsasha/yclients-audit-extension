@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YCLIENTS Audit Helper",
-  "version": "3.7",
+  "version": "3.8.7",
   "description": "Чек-лист аудита для AMO CRM + быстрые ссылки, банворды и хоткеи",
   "permissions": [
     "activeTab",
@@ -16,7 +16,8 @@
     "https://yclients.ru/*",
     "https://*.yclients.ru/*",
     "https://*.yclients.com/*",
-    "https://*.helpdeskeddy.com/*"
+    "https://*.helpdeskeddy.com/*",
+    "https://clck.ru/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -27,18 +28,37 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://yclients.com/*", "https://yclients.ru/*", "https://*.yclients.ru/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://yclients.com/*",
+        "https://yclients.ru/*",
+        "https://*.yclients.ru/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://yclients.com/*",
+        "https://yclients.ru/*",
+        "https://*.yclients.ru/*"
+      ],
+      "js": [
+        "content_manager.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://yclients.com/*", "https://yclients.ru/*", "https://*.yclients.ru/*"],
-      "js": ["content_manager.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://yclients.com/*", "https://yclients.ru/*", "https://*.yclients.ru/*"],
-      "js": ["content_requisites_copy.js"],
+      "matches": [
+        "https://yclients.com/*",
+        "https://yclients.ru/*",
+        "https://*.yclients.ru/*"
+      ],
+      "js": [
+        "content_requisites_copy.js"
+      ],
       "run_at": "document_idle"
     },
     {
@@ -48,16 +68,26 @@
         "https://yclients.com/*",
         "https://*.yclients.com/*"
       ],
-      "js": ["content_timezone.js"],
+      "js": [
+        "content_timezone.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://yclients.amocrm.ru/*"],
-      "js": ["content_amo_copy.js", "content_amo_cat.js"],
+      "matches": [
+        "https://yclients.amocrm.ru/*"
+      ],
+      "js": [
+        "content_amo_copy.js",
+        "content_amo_cat.js",
+        "content_amo_doom.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://*.helpdeskeddy.com/*"],
+      "matches": [
+        "https://*.helpdeskeddy.com/*"
+      ],
       "js": [
         "content_card_io.js",
         "content_links.js",
@@ -68,14 +98,29 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://*.helpdeskeddy.com/*"],
-      "js": ["content_ban.js"],
+      "matches": [
+        "https://*.helpdeskeddy.com/*"
+      ],
+      "js": [
+        "content_ban.js"
+      ],
       "run_at": "document_idle",
       "world": "MAIN"
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["content_clck.js"],
+      "matches": [
+        "https://yclients.ru/*",
+        "https://*.yclients.ru/*",
+        "https://yclients.com/*",
+        "https://*.yclients.com/*",
+        "https://amocrm.ru/*",
+        "https://*.amocrm.ru/*",
+        "https://helpdeskeddy.com/*",
+        "https://*.helpdeskeddy.com/*"
+      ],
+      "js": [
+        "content_clck.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -88,8 +133,14 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["options.html", "options.js", "cats/*"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "options.html",
+        "options.js",
+        "cats/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "content_security_policy": {

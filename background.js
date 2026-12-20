@@ -278,15 +278,35 @@ function waitForTabAndRun(tabId, func, timeoutMs = 15000) {
 }
 
 async function shortenUrl(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const resp = await fetch(`https://clck.ru/--?url=${encodeURIComponent(url)}`);
-    const text = (await resp.text()).trim();
-    if (text.startsWith('http')) return text;
-    return url;
+    const resp = await fetch(`https://clck.ru/--?url=${encodeURIComponent(url)}`, {
+      method: 'GET',
+      signal: controller.signal,
+      redirect: 'follow'
+    });
+    if (!resp.ok) throw new Error(`Сервис clck.ru ответил с ошибкой HTTP ${resp.status}`);
+
+    const result = (await resp.text()).trim();
+    let parsed;
+    try {
+      parsed = new URL(result);
+    } catch (_) {
+      throw new Error('Сервис clck.ru вернул некорректную ссылку');
+    }
+    if (parsed.protocol !== 'https:' || !['clck.ru', 'www.clck.ru'].includes(parsed.hostname)) {
+      throw new Error('Сервис clck.ru вернул неожиданный адрес');
+    }
+    return parsed.href;
   } catch (e) {
-    return url;
+    if (e.name === 'AbortError') throw new Error('Превышено время ожидания ответа clck.ru');
+    throw new Error(e.message || 'Не удалось обратиться к clck.ru');
+  } finally {
+    clearTimeout(timeout);
   }
 }
+
 
 chrome.action.onClicked.addListener((tab) => {
   if (!tab.url || !tab.url.includes('yclients.amocrm.ru/leads/detail/')) {
@@ -404,31 +424,67 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg && msg.type === 'suna-hotkey' && msg.command === 'copy-short-url') {
-    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-      const tab = tabs[0];
-      if (!tab || !tab.url) return;
-      const shortUrl = await shortenUrl(tab.url);
-      chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: (text) => {
-          navigator.clipboard.writeText(text).catch(() => {
-            const ta = document.createElement('textarea');
-            ta.value = text; document.body.appendChild(ta); ta.select();
-            document.execCommand('copy'); document.body.removeChild(ta);
-          });
-          const existing = document.getElementById('suna-clck-toast');
-          if (existing) existing.remove();
-          const t = document.createElement('div');
-          t.id = 'suna-clck-toast';
-          t.textContent = 'Скопировано: ' + text;
-          t.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:2147483647;background:#1a7f37;color:#fff;padding:9px 16px;border-radius:8px;font-family:-apple-system,sans-serif;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.25);pointer-events:none;';
-          document.body.appendChild(t);
-          setTimeout(() => t.remove(), 3000);
-        },
-        args: [shortUrl]
-      });
-    });
-    sendResponse({ ok: true });
+    (async () => {
+      try {
+        const tab = sender && sender.tab;
+        if (!tab || !tab.id || !tab.url) {
+          throw new Error('Не удалось определить вкладку с исходной страницей');
+        }
+
+        const pageUrl = new URL(tab.url);
+        const allowedDomains = ['yclients.ru', 'yclients.com', 'amocrm.ru', 'helpdeskeddy.com'];
+        const allowed = allowedDomains.some(
+          domain => pageUrl.hostname === domain || pageUrl.hostname.endsWith('.' + domain)
+        );
+        if (!allowed || !['https:', 'http:'].includes(pageUrl.protocol)) {
+          throw new Error('Сокращение ссылок на этом сайте не разрешено');
+        }
+
+        const shortUrl = await shortenUrl(tab.url);
+        const results = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: async (text) => {
+            async function copyText(value) {
+              try {
+                await navigator.clipboard.writeText(value);
+                return true;
+              } catch (_) {
+                const ta = document.createElement('textarea');
+                ta.value = value;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+                (document.body || document.documentElement).appendChild(ta);
+                ta.focus();
+                ta.select();
+                let copied = false;
+                try { copied = document.execCommand('copy'); } catch (_) {}
+                ta.remove();
+                return copied;
+              }
+            }
+
+            const copied = await copyText(text);
+            const id = 'suna-clck-toast';
+            document.getElementById(id)?.remove();
+            const toast = document.createElement('div');
+            toast.id = id;
+            toast.textContent = copied ? 'Скопировано: ' + text : 'Не удалось скопировать ссылку';
+            toast.style.cssText = `position:fixed;bottom:20px;right:20px;z-index:2147483647;background:${copied ? '#1a7f37' : '#b42318'};color:#fff;padding:9px 16px;border-radius:8px;font-family:-apple-system,sans-serif;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;max-width:min(520px,calc(100vw - 40px));`;
+            (document.body || document.documentElement).appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+            return { copied };
+          },
+          args: [shortUrl]
+        });
+
+        if (!results || !results[0] || !results[0].result || !results[0].result.copied) {
+          throw new Error('Браузер не подтвердил копирование ссылки');
+        }
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: e.message || 'Не удалось сократить или скопировать ссылку' });
+      }
+    })();
     return true;
   }
 });
