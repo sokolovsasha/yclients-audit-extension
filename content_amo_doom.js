@@ -5,7 +5,6 @@
 
   const SPRITE_URL = 'https://i.postimg.cc/RhR3hrW6/sprite.png';
   const HEALTH_STEP_MS = 15000;
-  const HEALTH_PREFIX = 'suna_amo_doom_health_v1_';
   const DEAL_RE = /\/leads\/detail\/(\d+)/;
   const BUTTON_SELECTOR = '#aside.aside--amma button[aria-label="Открыть чат с Аммой"]';
 
@@ -13,7 +12,6 @@
   let health = 100;
   let lastTick = Date.now();
   let healthLoaded = false;
-  let healthLoadToken = 0;
   let overlayHost = null;
   let overlayRoot = null;
   let avatarNode = null;
@@ -24,65 +22,14 @@
     return location.pathname.match(DEAL_RE)?.[1] || null;
   }
 
-  function storageKey(id) {
-    return HEALTH_PREFIX + id;
-  }
-
   function loadHealth(id) {
+    // Каждый запуск content script (в том числе после перезагрузки вкладки)
+    // начинает новую жизнь Думгая со 100% здоровья.
     currentDealId = id;
-    healthLoaded = false;
-    const token = ++healthLoadToken;
-    const key = storageKey(id);
-
-    const applySaved = (saved) => {
-      if (token !== healthLoadToken || currentDealId !== id) return;
-      if (saved && Number.isFinite(saved.health) && Number.isFinite(saved.lastTick)) {
-        health = Math.max(0, Math.min(100, saved.health));
-        lastTick = saved.lastTick;
-      } else {
-        health = 100;
-        lastTick = Date.now();
-      }
-      healthLoaded = true;
-      saveHealth();
-      updateHealth();
-    };
-
-    const readLegacySession = () => {
-      try {
-        const legacy = JSON.parse(sessionStorage.getItem(key) || 'null');
-        applySaved(legacy);
-      } catch (_) {
-        applySaved(null);
-      }
-    };
-
-    try {
-      chrome.storage.local.get({ [key]: null }, (result) => {
-        if (chrome.runtime?.lastError) {
-          readLegacySession();
-          return;
-        }
-        const saved = result?.[key];
-        if (saved) {
-          applySaved(saved);
-        } else {
-          // Однократно переносим старый прогресс из sessionStorage.
-          readLegacySession();
-        }
-      });
-    } catch (_) {
-      readLegacySession();
-    }
-  }
-
-  function saveHealth() {
-    if (!currentDealId || !healthLoaded) return;
-    try {
-      chrome.storage.local.set({
-        [storageKey(currentDealId)]: { health, lastTick }
-      });
-    } catch (_) {}
+    health = 100;
+    lastTick = Date.now();
+    healthLoaded = true;
+    updateHealth();
   }
 
   function updateHealth() {
@@ -106,7 +53,6 @@
     if (elapsedSteps > 0) {
       health = Math.max(0, health - elapsedSteps);
       lastTick += elapsedSteps * HEALTH_STEP_MS;
-      saveHealth();
       updateHealth();
     }
   }
@@ -274,7 +220,6 @@
       closeOverlay();
       currentDealId = null;
       healthLoaded = false;
-      healthLoadToken++;
       return;
     }
     if (id !== currentDealId) loadHealth(id);
@@ -288,7 +233,6 @@
   document.addEventListener('visibilitychange', tickHealth);
   window.addEventListener('focus', tickHealth);
   window.addEventListener('pageshow', tickHealth);
-  window.addEventListener('beforeunload', saveHealth);
 
   const observer = new MutationObserver(scan);
   const startObserver = () => {
