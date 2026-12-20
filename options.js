@@ -3,6 +3,7 @@
 const DEFAULTS = {
   sunaDisableEddy: false,
   amoCatEnabled: true,
+  showAmma: true,
   amoCatImage: '1.png',
   banEnabled: true,
   customBanWords: [],
@@ -44,6 +45,7 @@ function saveSettings() {
 function renderUI() {
   document.getElementById('set-disable-eddy').checked = !!state.sunaDisableEddy;
   document.getElementById('set-amo-cat-enabled').checked = !!state.amoCatEnabled;
+  document.getElementById('set-amo-show-amma').checked = state.showAmma !== false;
   document.getElementById('set-amo-cat-image').value = state.amoCatImage || '1.png';
   
   document.getElementById('set-ban-enabled').checked = state.banEnabled;
@@ -129,6 +131,10 @@ function updatePreview() {
 
 document.getElementById('set-disable-eddy').addEventListener('change', (e) => {
   state.sunaDisableEddy = e.target.checked;
+  saveSettings();
+});
+document.getElementById('set-amo-show-amma').addEventListener('change', (e) => {
+  state.showAmma = e.target.checked;
   saveSettings();
 });
 document.getElementById('set-amo-cat-enabled').addEventListener('change', (e) => {
