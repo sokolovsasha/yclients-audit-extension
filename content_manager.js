@@ -1,6 +1,14 @@
 // content_manager.js — иконка копирования ФИО менеджера сопровождения (dashboard YCLIENTS)
 
 (function () {
+  const host = location.hostname;
+  const isYclientsHost =
+    host === 'yclients.ru' ||
+    host === 'yclients.com' ||
+    host.endsWith('.yclients.ru');
+
+  // Скрипт нужен только на страницах /dashboard/{id}.
+  if (!isYclientsHost || !/^\/dashboard\/\d+\/?$/.test(location.pathname)) return;
   if (window._sunaManagerLoaded) return;
   window._sunaManagerLoaded = true;
 
@@ -57,19 +65,9 @@
   }
 
   function injectManagerCopy() {
-    const titles = document.querySelectorAll('h5');
-    let managerBlock = null;
-    for (const t of titles) {
-      if (t.textContent.trim() === 'Менеджер сопровождения') {
-        managerBlock = t.closest('.ibox');
-        break;
-      }
-    }
-    if (!managerBlock) return;
+    const nameEl = document.querySelector('#manager_block .col-xs-8 h3');
+    if (!nameEl || nameEl.dataset.sunaCopyDone) return false;
 
-    const nameEl = managerBlock.querySelector('.col-xs-8 h3');
-    if (!nameEl) return;
-    if (nameEl.dataset.sunaCopyDone) return;
     nameEl.dataset.sunaCopyDone = '1';
 
     const btn = document.createElement('button');
@@ -94,10 +92,16 @@
     });
 
     nameEl.appendChild(btn);
+    return true;
   }
 
-  injectManagerCopy();
-
-  const obs = new MutationObserver(() => injectManagerCopy());
-  obs.observe(document.body, { childList: true, subtree: true });
+  // Обычно блок уже есть к document_idle. Если он загружается позже,
+  // наблюдаем за DOM только до появления имени менеджера.
+  if (!injectManagerCopy()) {
+    const root = document.body || document.documentElement;
+    const observer = new MutationObserver(() => {
+      if (injectManagerCopy()) observer.disconnect();
+    });
+    observer.observe(root, { childList: true, subtree: true });
+  }
 })();
