@@ -1,0 +1,34 @@
+define(['underscore'], function(_) {
+	'use strict';
+
+	return function(App) {
+		this.account_id = App.Library.getAccount().id;
+		this.user_id = App.Library.getUser().id;
+
+		this.get = function(action, args = {}, custom_options = {}) {
+			return this.action('GET', action, args, custom_options);
+		};
+
+		this.post = function(action, args = {}, custom_options = {}) {
+			return this.action('POST', action, args, custom_options);
+		};
+
+		this.action = function(method, action, args = {}, custom_options = {}) {
+			let options = {
+				method: method,
+				url: this.actionUrl(action),
+				dataType: 'json',
+				data: args
+			};
+			return App.Widget.$authorizedAjax(_.extend({}, options, custom_options));
+		};
+
+		this.actionUrl = function(action) {
+			return App.Widget.url + '/crm/' + this.account_id + '/' + this.user_id + '/' + App.Widget.name + '/v' + App.Widget.version + '/' + App.id + action;
+		};
+
+		this.configUrl = function(version = App.Widget.version) {
+			return App.Widget.url + '/crm/widget/' + App.Widget.name + '/v' + version;
+		};
+	};
+});

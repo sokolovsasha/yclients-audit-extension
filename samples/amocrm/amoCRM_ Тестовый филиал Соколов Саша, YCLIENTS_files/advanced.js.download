@@ -1,0 +1,167 @@
+define(
+    ['jquery', 'lib/components/base/modal'],
+    function ($, Modal) {
+        return function (widget) {
+            const self = this;
+
+            /**
+             * Отрисовка виджета во вкладке Nopaper
+             *
+             * @returns {Promise<void>}
+             */
+            this.render = async function () {
+                const $tabNopaper = $('section.getdoc-slide.tab-nopaper');
+
+                if ($tabNopaper.css('display') === 'block') {
+                    return;
+                }
+
+                widget.advancedSettingsLoader(true);
+
+                if ($tabNopaper.length > 0) {
+                    widget.advancedSettingsLoader(false);
+
+                    return;
+                }
+
+                const [nopaperTemplate, settings] = await Promise.all([
+                    widget.utils.getTemplatePromise('advanced_settings/tab_nopaper/tab'),
+                    widget.utils.get(widget.utils.getUrl('nopaper', 'list_settings')),
+                ]);
+
+                const templateSettings = widget.prepareDataForAdvancedSettings(
+                    {
+                        placeholders : {},
+                        tariffs      : {},
+                        settings     : {
+                            manager_view_documents : settings.manager_view_documents,
+                            manager_send_documents : settings.manager_send_documents,
+                        },
+                    },
+                );
+                const $nopaperTemplate = $((nopaperTemplate).render({
+                    api_key                : settings.api_key,
+                    manager_view_documents : templateSettings.tab_nopaper.manager_view_documents,
+                    manager_send_documents : templateSettings.tab_nopaper.manager_send_documents,
+                    agreement              : settings.agreement,
+                }));
+
+                $('main#tab-control').append($nopaperTemplate);
+
+                if (settings.agreement === false) {
+                    $('#nopaper_settings-save').trigger('button:save:disable');
+                }
+
+                self.bindEvents();
+                widget.advancedSettingsLoader(false);
+            };
+
+            /**
+             * События на странице Nopaper в расширенных настройках.
+             */
+            this.bindEvents = function () {
+                const $nopaperBody        = $('.nopaper-body-block');
+                const $settingsAgreement  = $nopaperBody.find('#nopaper-agreement');
+                const $settingsSaveButton = $nopaperBody.find('#nopaper_settings-save');
+                const $buttonNotice       = $settingsSaveButton.siblings('span');
+
+                $nopaperBody
+                    // Сворачивает/разворачивает заголовок в разделе "Описание"
+                    .on(APP.click_event, ' .nopaper-advanced_title', function () {
+                        if ($(this).attr('disable')) {
+                            return true;
+                        } else {
+                            $(this).attr('disable', true);
+                        }
+
+                        const toggleData = $(this).data('block_class');
+                        const $triangle  = $(this).find('.nopaper-icon_triangle');
+                        const $toggleDiv = $nopaperBody.find('.' + toggleData);
+
+                        if ($triangle.hasClass('rotate')) {
+                            $triangle.removeClass('rotate');
+                        } else {
+                            $triangle.addClass('rotate');
+                        }
+
+                        $toggleDiv.slideToggle(600, 'linear', () => {
+                            $(this).removeAttr('disable');
+                        });
+                    });
+
+                // Клик по чекбоксу "Согласие..."
+                $settingsAgreement.on('change', function () {
+                    if ($(this).is(':checked')) {
+                        $(this).addClass('is_checked');
+                        $(this).siblings('label').css('color', '');
+                        $settingsSaveButton.trigger('button:save:enable');
+                        $buttonNotice.fadeOut(200);
+                    } else {
+                        $settingsSaveButton.trigger('button:save:disable');
+                    }
+                });
+
+                // Сохранение настроек Nopaper
+                $settingsSaveButton.on(APP.click_event, async function () {
+                    const $settings          = $settingsSaveButton.closest('.nopaper-settings');
+                    const $inputApiKey       = $settings.find('.nopaper-api_key input');
+                    const apiKey             = $inputApiKey.val();
+                    const $labelsManagers    = $settings.find(
+                        '.manager-select-item label.control-checkbox.is-checked');
+                    const $agreement         = $settings.find('.nopaper-agreement');
+                    const $agreementCheckbox = $agreement.find('input');
+                    const $readSettings      = $settings.find('.nopaper-read_description');
+                    let managerViewDocuments = [];
+                    let managerSendDocuments = [];
+
+                    if ($agreementCheckbox.length > 0 && $agreementCheckbox.is(':checked') === false) {
+                        $agreement.find('label').css('color', 'red');
+                        $settingsSaveButton.trigger('button:save:error');
+                        $buttonNotice.fadeIn(200);
+
+                        return false;
+                    }
+
+                    $labelsManagers.each((index, element) => {
+                        let $checkbox  = $(element).find(':checkbox');
+                        let $rightType = $checkbox.closest('.manager-select').data('right_type');
+                        if ($rightType === 'view') {
+                            managerViewDocuments.push($checkbox.data('value'));
+                        } else {
+                            managerSendDocuments.push($checkbox.data('value'));
+                        }
+                    });
+
+                    $settingsSaveButton.trigger('button:load:start');
+
+                    await widget.utils.post(
+                        widget.utils.getUrl('nopaper', 'save_settings'),
+                        {
+                            api_key                : apiKey,
+                            manager_view_documents : managerViewDocuments,
+                            manager_send_documents : managerSendDocuments,
+                        },
+                    ).then(function () {
+                        $settingsSaveButton.trigger('button:load:stop')
+                            .trigger('button:saved', [
+                                () => {
+                                    $settingsSaveButton.trigger('button:save:enable');
+                                }, 'Сохранено',
+                            ]);
+
+                        $inputApiKey.removeClass('get8-error').addClass('get8-enable');
+                        $agreement.remove();
+                        $readSettings.remove();
+                    }).catch((error) => {
+                        $settingsSaveButton.trigger('button:load:stop')
+                            .trigger('button:save:enable')
+                            .trigger('button:save:error');
+
+                        $inputApiKey.removeClass('get8-enable').addClass('get8-error');
+                        self.utils.customErrorModal(self.i18n('error.error'), error.error, 'Nopaper. ');
+                    });
+                });
+            };
+        };
+    },
+);

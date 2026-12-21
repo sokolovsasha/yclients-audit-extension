@@ -1,0 +1,137 @@
+define(['underscore', './../utils/container.js',
+    './../collections/FieldCollection.js', './../utils/router.js',
+    './../views/advanced_settings/uploader/list.js',
+    './../views/advanced_settings/uploader/edit.js',
+    './../views/advanced_settings/filter/list.js',
+    './../views/advanced_settings/statistic/list.js',
+],
+    function (_, Container, FieldCollection, Router, UploaderListView, UploaderEditView, FilterListView, StatisticView) {
+        /**
+         * @function AdvancedSettingsViews
+         * @param {JQuery} $work_area
+         * @return {AdvancedSettingsClass}
+         */
+        return Router.extend({
+
+            _el: null,
+
+            /**
+             * @member {Object}
+             */
+            routes: function () {
+                var routes = {};
+                return routes;
+            },
+
+            initialize: function (widget) {
+                Router.prototype.initialize.apply(this, arguments);
+                this.path = 'settings/widgets/' + widget.get_settings().widget_code + '/';
+                this._el = $('#work_area.' + this.widget_class + '-advanced-settings');
+                this.views = {};
+                this.view = null;
+
+                if (!Container.has('custom_fields')) {
+                    var collection = new FieldCollection();
+                    _.each(Container.get('account').get('custom_fields').models, (field) => collection.push(field.toJSON()));
+                    Container.set('custom_fields', collection);
+                }
+
+                if (this.checkAvailabilityWidget()) {
+                    this.route(this.path + "?:querystring", "query", this.mapper);
+                    this.execute(this.mapper, [window.location.search.slice(1)]);
+                } else {
+                    $('.js-content-loader').fadeOut();
+                    return;
+                }
+            },
+
+            execute: function (callback, args) {
+                _.isFunction(callback) ? callback.apply(this, args) : _.noop;
+            },
+
+            mapper: function (querystring) 
+            {
+                var params = this.parseQueryString();
+
+                if (_.has(params, 'section') && params.section == 'uploaders') 
+                {
+                    this.uploaderRoutes(params);
+                } 
+                else if (_.has(params, 'section') && params.section == 'statistic') 
+                {
+                    this.statisticView(params);
+                } 
+                else if (_.has(params, 'section') && params.section == 'filters') 
+                {
+                    this.filterList(params);
+                } 
+                else 
+                {
+                    this.uploaderRoutes(params);
+                }
+            },
+
+            checkAvailabilityWidget: function () {
+                if(!Container.get('model_config').widgetInstalledCorrect()) {
+                    Container.get('notify').showErrorModal(Container.get('i18n').get('errors.init.resave'));
+                    return false;
+                }
+
+                if (!Container.get('model_config').get('active')) {
+                    Container.get('notify').showErrorModal(Container.get('i18n').get('errors.widget.deactivated'));
+                    return false;
+                }
+                if (Container.get('model_config').get('status_expired')) {
+                    Container.get('notify').showErrorModal(Container.get('i18n').get('errors.payment.expired'));
+                    return false;
+                }
+                return true;
+            },
+
+            uploaderRoutes: function (params) {
+                if (_.has(params, 'view') && ((params.view == 'edit' && _.has(params, 'id')) || params.view == 'create')) {
+                    if (this.views.uploader_edit instanceof UploaderEditView) {
+                        this.views.uploader_edit.remove();
+                        delete this.views.uploader_edit;
+                    }
+                    this.view = this.views.uploader_edit = this.views.uploader_edit || new UploaderEditView({ id: _.has(params, 'id') ? params.id : null });
+                    this.view.off('back').on('back', _.bind(() => {
+                        if (_.has(this.views, 'uploader_list')) {
+                            this.views.uploader_list.remove();
+                            delete this.views.uploader_list;
+                        }
+                        this.navigate(this.path + '?section=uploaders', { trigger: true });
+                    }));
+                } else {
+                    this.navigate(this.path + '?section=uploaders', { trigger: false });
+                    this.view = this.views.uploader_list = this.views.uploader_list || new UploaderListView();
+                    this.view.off('uploader:edit').on('uploader:edit', _.bind((id) => {
+                        this.navigate(this.path + '?section=uploaders&view=edit&id=' + id, { trigger: true });
+                    }));
+                    this.view.off('uploader:create').on('uploader:create', _.bind((id) => {
+                        this.navigate(this.path + '?section=uploaders&view=create', { trigger: true });
+                    }));
+                }
+
+                this.view.render();
+            },
+
+            filterList: function () {
+                this.view = this.views.filter_list = this.views.filter_list || new FilterListView();
+                this.view.render();
+            },
+
+            statisticView: function () {
+                this.view = this.views.statistic_view = this.views.statistic_view || new StatisticView();
+                this.view.render();
+            },
+
+            remove: function () {
+                _.each(this.views, (view) => {
+                    if (view && _.isFunction(view.remove)) view.remove();
+                });
+                this.views = {};
+                return Router.prototype.remove.apply(this, arguments);
+            }
+        });
+    });

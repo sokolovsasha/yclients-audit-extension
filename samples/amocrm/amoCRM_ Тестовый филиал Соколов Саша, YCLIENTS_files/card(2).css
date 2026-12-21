@@ -1,0 +1,454 @@
+@keyframes destroyButton {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0);
+    }
+}
+
+/* Стили для карточки виджета в правой колонке */
+.f5_superbuttons-drop-area {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--palette-background-primary);
+}
+
+.f5_superbuttons-drop-area__row {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 8px;
+    border-bottom: 1px solid var(--palette-border-primary);
+    padding: 13px 10px;
+}
+
+.f5_superbuttons-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.f5_superbuttons-dropdown--inactive
+.f5_superbuttons-dropdown__content {
+    display: none;
+}
+
+.f5_superbuttons-dropdown--inactive
+.f5_superbuttons-dropdown__icon {
+    transform: rotate(-90deg);
+}
+
+.f5_superbuttons-dropdown__icon {
+    transform: rotate(0deg);
+    transition: transform 0.2s ease;
+}
+
+.f5_superbuttons-dropdown__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+}
+
+.f5_superbuttons-dropdown__content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.js-aci-caption-superbuttons {
+    background-color: var(--f5_superbuttons-side-card-head-background);
+}
+
+#superbuttons_widget_side .card-widgets__widget__caption__arrow {
+    filter: invert(1);
+}
+
+:root[data-color-scheme="dark"] #superbuttons_widget_side .card-widgets__widget__caption__arrow {
+    filter: invert(0);
+}
+
+:root.theme-dark .js-aci-caption-superbuttons {
+    background-color: var(--palette-background-primary, #ffffff);
+}
+
+.f5_superbuttons-buttons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.js-aci-caption-superbuttons .card-widgets__widget__caption__arrow {
+    opacity: 0.3;
+    display: block;
+}
+
+.js-aci-caption-superbuttons .card-widgets__widget__caption__logo {
+    height: 100%;
+    padding: 0px;
+    margin-left: 13px;
+}
+
+.f5_superbuttons-buttons-list .f5_superbuttons-button {
+    margin: 0 !important;
+}
+
+/* Стили для вкладки виджета в карточке сущности */
+.f5_superbuttons-tab-area {
+    padding: 0 29px 0;
+}
+
+.f5_superbuttons-tab-buttons-list {
+    display: flex;
+    gap: 13px;
+    flex-wrap: wrap;
+}
+
+.f5_superbuttons-tab-buttons-list .f5_superbuttons-button {
+    text-decoration: none;
+    margin-left: 0;
+}
+
+.f5_superbuttons-buttons-list .f5_superbuttons-button {
+    text-decoration: none;
+    margin-left: 0;
+}
+
+.f5_superbuttons-tab-buttons-list
+.f5_superbuttons-button
+.button-input-inner__text::after {
+    width: 17px;
+    height: 17px;
+    margin-left: 10px;
+    float: right;
+    background-image: url(https://freewidgets.comf5.ru/widget/SuperButtons/vendor/img/external-link.svg);
+    background-size: contain;
+    background-repeat: no-repeat;
+    content: "";
+}
+
+/* Стили для листа кнопок в cписке примечаний  */
+.f5_superbuttons-notes_feed-wrapper {
+    position: absolute;
+    padding: 0 14px;
+    display: flex;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    transition: transform 0.15s;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.f5_superbuttons-notes_feed-wrapper .f5_superbuttons-button {
+    display: flex;
+    align-items: center;
+    margin-left: 0 !important;
+    box-shadow: 1px 1px 3px 0px #00000012;
+    max-width: 100%;
+    min-width: 50px;
+    text-decoration: none;
+}
+
+.f5_superbuttons-button {
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+    padding: 6px 9px;
+    font-size: 14px;
+    border-radius: 3px;
+    transition: 0.05s cubic-bezier(0.55, 0.09, 0.68, 0.53);
+}
+
+:root.theme-dark .f5_superbuttons-button {
+    color: var(--palette-text-primary, #363b44);
+    background-color: var(--palette-background-primary, #ffffff);
+    border: 1px solid var(--palette-border-primary, #e8eaeb);
+}
+
+.f5_superbuttons-button:active {
+    box-shadow: inset 1px 1px 4px #0000001a;
+    transform: translate(1px, 1px);
+}
+
+:root.theme-dark .f5_superbuttons-button:disabled {
+    color: var(--palette-text-secondary-disabled-dark);
+    background-color: var(--palette-background-primary-disabled, #f1f1f1);
+    border: 1px solid var(--palette-border-default, #c5c5c5);
+}
+
+.f5_superbuttons-button.destroy {
+    animation: destroyButton 1s forwards;
+}
+
+.f5_superbuttons-button:disabled {
+    background-color: #fff;
+    color: #c7c9ce;
+    border-color: #c7c9ce;
+    cursor: wait;
+}
+
+.f5_superbuttons-button--default {
+    border: 1px solid #547abb85;
+    color: #3168c7;
+    background-color: #fff;
+}
+
+.f5_superbuttons-button--default:hover {
+    background-color: #4c8bf7;
+    border: 1px solid #4279d7;
+    color: #fff;
+}
+
+:root.theme-dark .f5_superbuttons-button--default:hover {
+    background-color: #4c8bf7;
+    border: 1px solid #4279d7;
+}
+
+.f5_superbuttons-button--colored {
+    position: relative;
+    color: #000;
+    border: 1px solid rgba(0, 0, 0, 0.10);
+}
+
+.f5_superbuttons-button--colored:hover::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #0000001A;
+    transition: opacity 0.15s;
+}
+
+.f5_superbuttons-button--colored-default:hover::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff0a;
+    transition: opacity 0.15s;
+}
+
+.f5_superbuttons-button--colored-default {
+    color: #fff;
+    background-color: #0000001A;
+}
+
+.f5_superbuttons-button-input-inner {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.f5_superbuttons-button-input-inner__text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: normal;
+}
+
+.f5_superbuttons-button-input-inner__icon {
+    flex-shrink: 0;
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    opacity: 0.6;
+}
+
+.f5_superbuttons-button--default:hover
+.f5_superbuttons-button-input-inner__icon svg > path {
+    stroke: #fff;
+}
+
+
+/* Quill styles in Card modal */
+.f5_superbuttons-modal-body__content ul,
+.f5_superbuttons-modal-body__content ol {
+    display: block;
+    margin: 1em 0;
+    padding: 0 0 0 40px;
+}
+
+.f5_superbuttons-modal-body__content ol {
+    list-style-type: decimal !important;
+}
+
+.f5_superbuttons-modal-body__content li {
+    display: list-item;
+}
+
+.f5_superbuttons-modal-body__content ul {
+    list-style-type: disc;
+    margin-left: 10px;
+}
+
+.f5_superbuttons-modal-body__content ol {
+    list-style-type: lower-latin;
+    margin-left: 10px;
+}
+
+.f5_superbuttons-modal-body__content strong {
+    font-weight: bolder;
+}
+
+.f5_superbuttons-modal-body__content em {
+    font-style: italic;
+}
+
+.f5_superbuttons-modal-body__content img {
+    width: auto;
+}
+
+.f5_superbuttons-modal-body__content .ql-font-arial {
+    font-family: Arial;
+}
+
+.f5_superbuttons-modal-body__content .ql-font-arial_black {
+    font-family: 'Arial Black';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-times_new_roman {
+    font-family: 'Times New Roman';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-verdana {
+    font-family: 'Verdana';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-impact {
+    font-family: 'Impact';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-comic_sans_ms {
+    font-family: 'Comic Sans MS';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-courier_new {
+    font-family: 'Courier New';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-georgia {
+    font-family: Georgia;
+}
+
+.f5_superbuttons-modal-body__content .ql-font-tahoma {
+    font-family: 'Tahoma';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-ubuntu {
+    font-family: 'Ubuntu';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-roboto {
+    font-family: 'Roboto';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-pt_sans {
+    font-family: 'PT Sans';
+}
+
+.f5_superbuttons-modal-body__content .ql-font-open_sans {
+    font-family: 'Open Sans';
+}
+
+.f5_superbuttons-modal-body__content .ql-size-8px {
+    font-size: 8px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-9px {
+    font-size: 9px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-10px {
+    font-size: 10px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-11px {
+    font-size: 11px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-12px {
+    font-size: 12px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-14px {
+    font-size: 14px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-16px {
+    font-size: 16px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-18px {
+    font-size: 18px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-20px {
+    font-size: 20px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-22px {
+    font-size: 22px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-24px {
+    font-size: 24px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-26px {
+    font-size: 26px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-28px {
+    font-size: 28px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-36px {
+    font-size: 36px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-48px {
+    font-size: 48px;
+}
+
+.f5_superbuttons-modal-body__content .ql-size-72px {
+    font-size: 72px;
+}
+
+.f5_superbuttons-modal-body__content p {
+    word-break: break-word;
+}
+
+.f5_superbuttons-modal-body__content .ql-video {
+    height: 220px;
+    width: 100%;
+}
+
+.f5_superbuttons-modal-body__content .ql-align-center {
+    text-align: center;
+}
+
+.f5_superbuttons-modal-body__content .ql-align-justify {
+    text-align: justify;
+}
+
+.f5_superbuttons-modal-body__content .ql-align-left {
+    text-align: left;
+}
+
+.f5_superbuttons-modal-body__content .ql-align-right {
+    text-align: right;
+}

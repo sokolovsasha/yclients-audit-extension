@@ -1,0 +1,44 @@
+define(
+  [],
+  function () {
+    return class Cache {
+      constructor () {
+        window.Roydis.cache = window.Roydis.cache || {}
+      }
+
+      getItem (key) {
+        let result
+        if (window.Roydis.cache[key]) {
+          result = window.Roydis.cache[key]
+        } else {
+          let cache = JSON.parse(window.sessionStorage.getItem(key) || null)
+          if (cache !== null && cache.expires <=
+            Math.floor(Date.now() / 1000)) {
+            window.sessionStorage.removeItem(key)
+          }
+
+          result = (cache || {}).payload || null
+        }
+        return result
+      }
+
+      setItem (key, value, expires, local) {
+        if (local) {
+          window.Roydis.cache[key] = value
+        } else {
+          window.sessionStorage.setItem(
+            key,
+            JSON.stringify({
+              payload: value,
+              expires: Math.floor(Date.now() / 1000) + expires,
+            }),
+          )
+        }
+      }
+
+      removeItem (key) {
+        window.sessionStorage.removeItem(key)
+      }
+    }
+  }
+)

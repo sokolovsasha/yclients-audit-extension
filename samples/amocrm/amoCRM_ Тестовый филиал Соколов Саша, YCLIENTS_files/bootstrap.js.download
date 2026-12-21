@@ -1,0 +1,84 @@
+define([
+  './utils/container.js',
+  './utils/render.js',
+  './utils/requester.js',
+  './utils/i18n.js',
+  './utils/notify.js',
+  './utils/fn.js',
+  './utils/router.js',
+  './models/Account.js',
+  './models/Widget.js',
+  './views/settings/settings.js',
+  './factories/advanced_settings.js',
+  './factories/everywhere.js',
+],
+  /**
+   * @param Container
+   * @param Render
+   * @param Requester
+   * @param I18n
+   * @param Notify
+   * @param Fn
+   * @param Router
+   * @param Account
+   * @param Widget
+   * @param SettingsView
+   * @param AdvancedSettingsView
+   * @param EverywhereFactory
+   * @return {Function}
+   */
+  function (Container, Render, Requester, I18n, Notify, Fn, Router, Account, Widget, SettingsView, FactoryAdvancedView, EverywhereFactory) {
+    return function (_widget) {
+      // Custom widget
+      Container.set('model_config', () => new Widget());
+      Container.set('account', () => new Account(_widget.account));
+      Container.set('widget', () => _widget);
+
+      // Helpers
+      Container.set('i18n', (c) => new I18n(c.getWidget()));
+      Container.set('render', (c) => new Render(c.getWidget(), c.get('i18n')));
+      Container.set('fn', () => new Fn());
+      Container.set('requester', (c) => new Requester(c.getWidget()));
+      Container.set('notify', (c) => new Notify(c.getWidget()));
+      Container.set('router', (c) => new Router(c.getWidget()));
+
+      // Views
+      if (_widget.locations.includes('settings')) {
+        Container.factory('settings', function (c, $modal_body) {
+          return new SettingsView({
+            el: $modal_body,
+            ns: c.getWidget().ns,
+            wc: c.getWidget().code
+          });
+        });
+      }
+
+      if (_widget.locations.includes('advanced_settings')) {
+        Container.factory('advanced_settings', function (c) {
+          return new FactoryAdvancedView(c.getWidget());
+        });
+      }
+
+      if (_widget.locations.includes('everywhere')) {
+        Container.factory('everywhere', function (c, area) {
+          return new EverywhereFactory(c.getWidget(), area);
+        });
+      }
+
+      Container.factory('modal', function (c, params) {
+        var Modal = c.getWidget().helpers.Modal;
+        params = _.extend({
+          class_name: c.getWidget().code.toLowerCase() + '-modal ' + c.getWidget().widget_class + '-modal',
+          init: _.noop,
+          destroy: _.noop
+        }, params);
+        return new Modal(params);
+      });
+
+      if (window.COMF5_WIDGETS === undefined) window.COMF5_WIDGETS = {};
+      window.COMF5_WIDGETS[_widget.code] = { 'widget': _widget, 'container': Container };
+
+      return Container;
+    };
+  }
+);

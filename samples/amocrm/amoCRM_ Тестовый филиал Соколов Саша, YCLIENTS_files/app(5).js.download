@@ -1,0 +1,382 @@
+define([
+  'json!./env.json',
+  'jquery',
+  'underscore',
+  './lang/ru.js',
+
+  './lib/library.js',
+  './lib/api.js',
+  './lib/notify.js',
+
+  './support/Collection.js',
+
+  './models/Tooltip.js',
+  './models/StatusesTooltip.js',
+], function (
+    env,
+    $,
+    _,
+    LangJS,
+    LibraryJS,
+    ApiJS,
+    NotifyJS,
+    Collection,
+    TooltipModel,
+    StatusesModel,
+) {
+  'use strict';
+
+  let $this,
+      Widget,
+      Lang,
+      Library,
+      Api,
+      Card,
+      dpSettings,
+      Pipeline,
+      StatusesCollection;
+
+  function App(WidgetObj) {
+    $this = this;
+
+    this.env = env;
+    this.Widget = Widget = WidgetObj;
+    this.Settings = null;
+    this.Collection = Collection;
+    this.pipelines = null;
+
+    StatusesCollection = this.StatusesCollection = new Collection();
+    // Объявляем коллекцию с подсказками полей
+    this.TooltipCollection = new Collection();
+    // Объявляем коллекцию с подсказками статусов
+    this.StatusesCollection = new Collection();
+
+    this.isInitialized = false;
+  }
+
+  App.prototype.init = function () {
+    Widget.name = env.widget.name;
+    Widget.version = env.widget.version;
+    Widget.host = env.widget.host;
+    Widget.url = `https://${Widget.host}`;
+
+    $this.script_url =
+        (localStorage['f5_tooltip:host'] || Widget.params.path) + '/vendor';
+
+    Widget.script_url = $this.script_url;
+    Widget.locale = APP.lang_id;
+
+    Widget.set_settings({ script_path: $this.script_url });
+
+    this.id = Widget.get_settings().widget_id;
+    this.token = Widget.get_settings().token;
+    this.w_code = Widget.get_settings().widget_code;
+    this.w_version = Widget.get_version();
+    this.active_users = Widget.get_settings().active_users
+        ? JSON.parse(Widget.get_settings().active_users)
+        : {};
+    this.Lang = Lang = LangJS;
+    this.Library = Library = new LibraryJS(this);
+
+    this.Library.setLangPack(LangJS);
+    this.Library.linkCSS('settings');
+    this.Library.linkCSS('app');
+
+    this.Api = Api = new ApiJS(this);
+    this.Notify = new NotifyJS(this);
+
+    this.Areas = ['contacts_card', 'leads_card', 'companies_card'];
+
+    if (
+        Widget.get_install_status() != 'installed' ||
+        !+this.active_users[APP.constant('user').id]
+    ) {
+      return false;
+    }
+
+    window.Tooltip = this;
+    return new Promise((resolve, reject) => {
+      $this
+          .loadTooltips()
+          .then(() => {
+            $this.isInitialized = true;
+            $this.render();
+            resolve();
+          })
+          .catch((error) => {
+            reject(error);
+          });
+    });
+  };
+
+  App.prototype.render = function () {
+    if (!$this.isInitialized) return true;
+    switch (APP.getV3WidgetsArea()) {
+      case 'leads.pipeline':
+        $this.Pipeline();
+        break;
+      case 'dp.settings':
+        $this.dpSettings();
+        break;
+      case 'leads.card':
+        $this.Card();
+        break;
+      case 'contacts.card':
+        $this.Card();
+        break;
+      case 'companies.card':
+        $this.Card();
+        break;
+      default:
+        break;
+    }
+  };
+
+  App.prototype.Pipeline = function () {
+    $this.initPipeline().then((Pipeline) => {
+      Pipeline.render().then((_) => {
+        Pipeline.rendered();
+      });
+    });
+  };
+
+  App.prototype.dpSettings = function () {
+    $this.initDpSettings().then((dpSettings) => {
+      dpSettings.render().then((_) => {
+        dpSettings.rendered();
+      });
+    });
+  };
+
+  App.prototype.Card = function () {
+    $this.loadPipeline().then((_) => {
+      $this.initCard().then((Card) => {
+        Card.render().then((_) => {
+          Card.rendered();
+        });
+      });
+    });
+  };
+
+  App.prototype.initPipeline = function () {
+    return new Promise((resolve) => {
+      if (Pipeline) {
+        resolve(Pipeline);
+        return true;
+      }
+
+      require([$this.script_url + '/controller/Pipeline.js'], function (
+          PipelineClass,
+      ) {
+        Pipeline = new PipelineClass($this);
+        Pipeline._boot()
+            .then(() => {
+              resolve(Pipeline);
+            })
+            .catch((data) => {
+              if (data.error) {
+                if (data.error.message) {
+                  Library.showErrorModal(data.error.message);
+                } else {
+                  Library.showErrorModal(data.error.code);
+                }
+              } else {
+                Library.showErrorModal('Unexpected error');
+              }
+            });
+      });
+    });
+  };
+
+  App.prototype.initDpSettings = function () {
+    return new Promise((resolve) => {
+      if (dpSettings) {
+        resolve(dpSettings);
+        return true;
+      }
+      require([$this.script_url + '/controller/DpSettings.js'], function (
+          dpSettingsClass,
+      ) {
+        dpSettings = new dpSettingsClass($this);
+        dpSettings
+            ._boot()
+            .then(() => {
+              resolve(dpSettings);
+            })
+            .catch((data) => {
+              if (data.error) {
+                if (data.error.message) {
+                  Library.showErrorModal(data.error.message);
+                } else {
+                  Library.showErrorModal(data.error.code);
+                }
+              } else {
+                Library.showErrorModal('Unexpected error');
+              }
+            });
+      });
+    });
+  };
+
+  App.prototype.initCard = function () {
+    return new Promise((resolve) => {
+      if (Card) {
+        resolve(Card);
+        return true;
+      }
+      require([$this.script_url  + '/controller/Card.js'], function (CardClass) {
+        Card = new CardClass($this);
+        Card._boot()
+            .then(() => {
+              resolve(Card);
+            })
+            .catch((data) => {
+              if (data.error) {
+                if (data.error.message) {
+                  Library.showErrorModal(data.error.message);
+                } else {
+                  Library.showErrorModal(data.error.code);
+                }
+              } else {
+                Library.showErrorModal('Unexpected error');
+              }
+            });
+      });
+    });
+  };
+
+  App.prototype.settings = function ($settings_modal) {
+    $settings_modal.parents('.modal-body').addClass('hidden');
+    $settings_modal.parent().addClass(`${this.w_code}_settings`);
+
+    require([$this.script_url + '/controller/Settings.js'], function (
+        Settings,
+    ) {
+      $this._bootConfig().then(() => {
+        $this.Settings = new Settings($this);
+      });
+    });
+  };
+
+  App.prototype._bootConfig = function () {
+    return new Promise((resolve, reject) => {
+      require([
+        $this.script_url + '/models/User.js',
+        $this.script_url + '/models/Config.js',
+      ], function (User, Config) {
+        $this.config = new Config([], $this, Widget, $this.Library, Lang);
+
+        if (
+            (Widget.get_settings().widget_id == undefined &&
+                Widget.get_settings().token == undefined) ||
+            Widget.get_install_status() == 'not_configured' ||
+            Widget.get_install_status() == 'install'
+        ) {
+          return resolve();
+        }
+
+        $this.loadConfig(function (data) {
+          $this.config = new Config(data, $this, Widget, $this.Library, Lang);
+
+          $this.active = data.active;
+          $this.status = data.status;
+          $this.expired = data.status_expired;
+
+          return resolve();
+        });
+      });
+    });
+  };
+
+  App.prototype.loadConfig = function (callback) {
+    Api.get('/loadConfig')
+        .done(function (data) {
+          if (data.status !== true || !data.response) {
+            Library.showErrorModal($this.getErrorMessage(data));
+            callback([]);
+          } else {
+            callback(data.response);
+          }
+        })
+        .fail(function () {
+          Library.showErrorModal(Lang('errors.response.error.config'));
+          callback([]);
+        });
+  };
+
+  App.prototype.getErrorMessage = function (data = '') {
+    if (data.error) {
+      if (data.error.message) {
+        switch (typeof data.error.message) {
+          case 'string':
+            if (Lang(data.error.message)) {
+              return Lang(data.error.message);
+            }
+            return data.error.message;
+          case 'object':
+            break;
+        }
+      } else if (data.error.code && Lang(`errors.${data.error.code}`)) {
+        if (Lang(`errors.${data.error.code}`)) {
+          return Lang(`errors.${data.error.code}`);
+        }
+        return Lang(`errors.error`);
+      }
+    }
+    return Lang('Unexpected error');
+  };
+
+  App.prototype.loadTooltips = function () {
+    return new Promise((resolve, reject) => {
+      $this.TooltipCollection = new Collection();
+      Api.get('/load').then((response) => {
+        if (!response.status || !response.response.statuses) {
+          reject(response);
+        }
+        Object.entries(response.response).forEach((element) => {
+          const id = !isNaN(element[0]) ? +element[0] : element[0];
+          $this.TooltipCollection.push(
+              new TooltipModel(
+                  {
+                    id: id,
+                    text: element[1],
+                    pipelinesSelected: response.response.pipelines
+                        ? response.response.pipelines[id]
+                        : null,
+                  },
+                  $this,
+              ),
+          );
+        });
+
+        Object.entries(response.response.statuses).forEach((element) => {
+          $this.StatusesCollection.push(
+              new StatusesModel(
+                  {
+                    id: element[0],
+                    text: element[1],
+                  },
+                  $this,
+              ),
+          );
+        });
+        resolve();
+      });
+    });
+  };
+
+  App.prototype.loadPipeline = function () {
+    return new Promise((resolve, reject) => {
+      if ($this.pipelines) {
+        return resolve();
+      }
+      let LeadsAPI = require('lib/network/leads/api');
+      LeadsAPI.getPipelines().then(function (res) {
+        $this.pipelines = res.pipelines;
+        resolve();
+      });
+    });
+  };
+
+  return App;
+});

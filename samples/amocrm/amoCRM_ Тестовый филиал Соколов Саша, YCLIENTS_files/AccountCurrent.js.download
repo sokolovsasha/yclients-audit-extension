@@ -1,0 +1,346 @@
+define([
+	'underscore'
+], function(_) {
+	"use strict";
+
+    let Widget,
+        F5,
+        Lang,
+		Collection;
+
+    function AccountCurrent(data, WidgetObj, F5Obj, LangPack, CollectionObj) {
+        Widget = WidgetObj;
+        F5 = F5Obj;
+        Lang = LangPack;
+		Collection = CollectionObj;
+
+        let $this = this;
+        this.fields = new Collection();
+        this.pipelines = new Collection();
+		this.leadCfieldsV2 = new Collection();
+		this.contactCfieldsV2 = new Collection();
+		this.companyCfieldsV2 = new Collection();
+		this.leadCfieldsV4 = new Collection();
+		this.contactCfieldsV4 = new Collection();
+		this.companyCfieldsV4 = new Collection();
+		this.taskTypes = new Collection();
+		this.noteTypes = new Collection();
+		this.lossReasons = new Collection();
+
+        $this.createFieldsCollection(data._embedded.custom_fields.leads, $this.fields, 2, 'lead');
+        $this.createFieldsCollection(data._embedded.custom_fields.contacts, $this.fields, 1, 'contact');
+        $this.createFieldsCollection(data._embedded.custom_fields.companies, $this.fields, 3, 'company');
+		$this.fields.sortBy('element_type', 'asc');
+
+        $.each(data, function(key, val) {
+			$this[key] = val;
+		});
+		$.each(this._embedded.pipelines, function(id, Pipeline) {
+			let Statuses = new Collection();
+			$.each(Pipeline.statuses, function(id, Status) {
+				Statuses.push(Status);
+			});
+			Statuses.sort(function(a, b) {
+				return a.sort > b.sort ? 1 : -1;
+			});
+			Pipeline.statuses = Statuses;
+			$this.pipelines.push(Pipeline);
+		});
+		
+		$.each(this._embedded.task_types, function(id, Type) {
+			$this.taskTypes.push({
+				id: Type.id,
+				name: Type.name
+			});
+		});
+		
+		$.each(this._embedded.note_types, function(id, Type) {
+			$this.noteTypes.push({
+				id: Type.id,
+				code: Type.name,
+				name: Lang('note_type')[Type.id] || Type.code
+			});
+		});
+		$this.noteTypes.push({
+			id: 25,
+			code: 'SYSTEM',
+			name: Lang('note_type')[25]
+		});
+		$this.noteTypes.push({
+			id: 15,
+			code: 'MAIL',
+			name: Lang('note_type')[15]
+		});
+		
+		$this.lossReasons.push({
+			id: 0,
+			name: Lang('rule.condition.side.lead.loss_reason.0'),
+			sort: -1
+		});
+		$.each(this._embedded.custom_fields.leads, function(cf_id, cField) {
+			let enums = null;
+			let sorted_enums = [];
+			if (cField.enums) {
+				enums = {};
+				$.each(cField.enums, function(enum_id, enum_val) {
+					enums[enum_id] = enum_val;
+				})
+
+			}
+
+			if (cField.name == 'CF_NAME_USER_AGREEMENT') {
+				return true;
+			}
+
+			$this.leadCfieldsV2.push({
+				id: cf_id,
+				code: cField.code,
+				name: cField.name,
+				type: cField.field_type,
+				enums: enums
+			});
+		});
+		$this.leadCfieldsV2.sortBy('name', 'asc');
+		
+		$.each(this._embedded.custom_fields.contacts, function(cf_id, cField) {
+			let enums = null;
+			if (cField.enums) {
+				enums = {};
+				$.each(cField.enums, function(enum_id, enum_val) {
+					enums[enum_id] = enum_val;
+				})
+			}
+			if (cField.name == 'CF_NAME_USER_AGREEMENT') {
+				return true;
+			}
+			
+			$this.contactCfieldsV2.push({
+				id: cf_id,
+				code: cField.code,
+				name: cField.name,
+				type: cField.field_type,
+				enums: enums
+			});
+		});
+		$this.contactCfieldsV2.sortBy('name', 'asc');
+		
+		$.each(this._embedded.custom_fields.companies, function(cf_id, cField) {
+
+			let enums = null;
+			if (cField.enums) {
+				enums = {};
+				$.each(cField.enums, function(enum_id, enum_val) {
+					enums[enum_id] = enum_val;
+				})
+			}
+			if (cField.name == 'CF_NAME_USER_AGREEMENT') {
+				return true;
+			}
+			
+			
+			$this.companyCfieldsV2.push({
+				id: cf_id,
+				code: cField.code,
+				name: cField.name,
+				type: cField.field_type,
+				enums: enums
+			});
+		});
+		$this.companyCfieldsV2.sortBy('name', 'asc');
+    };
+
+    AccountCurrent.prototype.createFieldsCollection = function (fields, collection, element_type, entity) {
+
+        $.each(fields, function (cf_id, field) {
+            if ([3, 5, 6, 7, 11, 13, 14, 15, 16, 17, 19].includes(parseInt(field.field_type)) || field.name.match(/[-]{2,3}.*?[-]{2,3}/iu)) {
+                return true;
+            }
+            let enums = null;
+            if (field.enums) {
+                enums = {};
+                $.each(field.enums, function (enum_id, enum_val) {
+                    enums[enum_id] = enum_val;
+                });
+            }
+            var key = entity +'.cf' + field.id;
+
+            collection.push({
+                id: field.id,
+                name: field.name,
+                element_type: element_type,
+                type: field.field_type,
+                entity: entity,
+                enums: enums,
+                sort: field.sort,
+                multiple: field.is_multiple,
+                key: key,
+                class: 'CFV[' + field.id + ']'
+            });
+        });
+    }
+
+	AccountCurrent.prototype.getCfByEntity = (type, id) => {
+        if($.isNumeric(type)) {
+            type = this.getEntityById(parseInt(type));
+        }
+        return this[type + 'Cfields'].find('id', id).first();
+    };
+
+    AccountCurrent.prototype.getCfByKey = (type, key) => {
+        if($.isNumeric(type)) {
+            type = this.getEntityById(parseInt(type));
+        }
+        return this[type + 'Cfields'].find('key', key).first();
+    }
+
+    AccountCurrent.prototype.getEntityById = element_type => {
+        let element_types = {1: 'contact', 2: 'lead', 3: 'company'};
+        return element_types[element_type];
+    }
+	
+	AccountCurrent.prototype.loadLossReasons = function()
+	{
+		let $this = this;
+		return new Promise((resolve, reject) => {
+			if ($this.lossReasons.count() > 1) {
+				return resolve($this.lossReasons);
+			}
+			$.get('/v3/loss_reasons')
+			 .done(function(data) {
+				if (!data._embedded || !data._embedded.items) {
+					return reject();
+				}
+				$.each(data._embedded.items, function(i, item) {
+					$this.lossReasons.push(item);
+				});
+				resolve($this.lossReasons);
+			  })
+			 .fail(function() {
+				reject();
+			 });
+		});
+	}
+
+	AccountCurrent.prototype.loadCf = async function()
+	{
+		let $this = this;
+		return new Promise(async (resolve, reject) => {
+			if ($this.leadCfieldsV4.count() > 1 && $this.contactCfieldsV4.count() > 1 && $this.companyCfieldsV4.count() > 1) {
+				return resolve($this.leadCfieldsV4, $this.contactCfieldsV4, $this.companyCfieldsV4);
+			}
+
+			await $this.loadEntityCf('leads');
+			await $this.loadEntityCf('contacts');
+			await $this.loadEntityCf('companies');
+			resolve($this.leadCfieldsV4, $this.contactCfieldsV4, $this.companyCfieldsV4);
+		});
+	}
+
+	AccountCurrent.prototype.loadEntityCf = async function(entity)
+	{
+		let $this = this;
+		if (!entity || !_(['leads', 'contacts', 'companies']).contains(entity)) return $this.loadCf();
+		return new Promise((resolve, reject) => {
+			let entity_cfs = new Collection();
+			switch (entity) {
+				case 'leads':
+					if ($this.leadCfieldsV4.count() > 1) return resolve($this.leadCfieldsV4);
+					break;
+				case 'contacts':
+					if ($this.contactCfieldsV4.count() > 1) return resolve($this.contactCfieldsV4);
+					break;
+				case 'companies':
+					if ($this.companyCfieldsV4.count() > 1) return resolve($this.companyCfieldsV4);
+					break;
+			}
+			$.get(`/api/v4/${entity}/custom_fields?limit=${F5.query_limit}`)
+			 .done(function(data) {
+				if (!data || !data._embedded || !data._embedded.custom_fields) {
+					return resolve();
+				}
+				switch (entity) {
+					case 'leads':
+						$this.createFieldsCollection(data._embedded.custom_fields, $this.fields, 2, 'lead');
+						$this.leadCfieldsV4 = $this.parseCf(data._embedded.custom_fields);
+						break;
+					case 'contacts':
+						$this.createFieldsCollection(data._embedded.custom_fields, $this.fields, 1, 'contact');
+						$this.contactCfieldsV4 = $this.parseCf(data._embedded.custom_fields);
+						break;
+					case 'companies':
+						$this.createFieldsCollection(data._embedded.custom_fields, $this.fields, 3, 'company');
+						$this.companyCfieldsV4 = $this.parseCf(data._embedded.custom_fields);
+						break;
+				}
+				resolve();
+			  })
+			 .fail(function() {
+				resolve();
+			 });
+		});
+	}
+
+	AccountCurrent.prototype.parseCf = function(cf = []) 
+	{
+		let fields = new Collection();
+
+		$.each(cf, function(cf_id, cField) {
+			let enums = null;
+			if (cField.enums) {
+				enums = {};
+				cField.enums.sort((en1, en2) => {
+
+					if (en1.sort === 500 && en2.sort !== 500) return -1;
+  					if (en1.sort !== 500 && en2.sort === 500) return 1;
+
+					return en1.sort - en2.sort;
+				});
+
+				$.each(cField.enums, function(enum_key, enum_val) {
+					enums[enum_val.id] = enum_val.value;
+				})
+			
+				
+			}
+			if (cField.name == 'CF_NAME_USER_AGREEMENT') {
+				return true;
+			}
+			
+			
+			fields.push({
+				id: cField.id || cf_id,
+				code: cField.code,
+				name: cField.name,
+				type: cField.field_type || cField.type,
+				enums,
+				sorted_enums: cField.enums,
+				chained_lists: cField.chained_lists
+			});
+			
+		});
+		
+		fields.sortBy('name', 'asc');
+
+		return fields;
+	}
+
+	AccountCurrent.prototype.getLeadCfields = function()
+	{
+		let $this = this;
+		return $this.leadCfieldsV4.count() && $this.leadCfieldsV4.count() < 250 ? $this.leadCfieldsV4 : $this.leadCfieldsV2;
+	}
+
+	AccountCurrent.prototype.getCompanyCfields = function()
+	{
+		let $this = this;
+		return $this.leadCfieldsV4.count() && $this.companyCfieldsV4.count() < 250 ? $this.companyCfieldsV4 : $this.companyCfieldsV2;
+	}
+
+	AccountCurrent.prototype.getContactCfields = function()
+	{
+		let $this = this;
+		return $this.contactCfieldsV4.count() && $this.contactCfieldsV4.count() < 250 ? $this.contactCfieldsV4 : $this.contactCfieldsV2;
+	}
+
+    return AccountCurrent;
+});

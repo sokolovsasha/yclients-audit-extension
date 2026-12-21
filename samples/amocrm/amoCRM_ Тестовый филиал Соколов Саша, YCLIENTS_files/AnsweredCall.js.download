@@ -1,0 +1,302 @@
+define([
+  'underscore',
+  'moment',
+  '../DtmfPad.js',
+  '../../assets/icons.js',
+], function(_, moment, DtmfPad, icons) {
+  const template = `
+    <div class="acall">
+      <div v-if="dtmfVisibility" class="acall__dtmf">
+        <DtmfPad
+          @onClick="handleDTMF"
+          @onHangup="handleHangup"
+          @onHide="dtmfVisibility = false"
+        />
+      </div>
+
+      <template v-else>
+        <div class="acall__content">
+          <div class="tlph-full tlph-grow">
+            <div class="acall__card">
+              <div class="acall__wrap tlph-full">
+                <div class="acall__uri">
+                  <template v-if="hidePhone">
+                    ***********
+                  </template>
+                  <template v-else>
+                  {{ call.uri }}
+                  </template>
+                </div>
+                <div
+                  class="acall__name"
+                  :class="[contact && 'entity-link']"
+                  @click="handleContactPage"
+                >
+                  <div v-if="entities && entities.contact_loading" style="display: flex; align-items:center;">
+                    {{ $t('contact') }}: ${icons.loading(16, 16)}
+                  </div>
+                  <template v-else>
+                    {{ $t('contact') }}: {{ contact && contact.name ? contact.name : '-' }}
+                  </template>
+                </div>
+                <div
+                  class="acall__name"
+                  :class="[company && 'entity-link']"
+                  @click="handleCompanyPage"
+                >
+                  <div v-if="entities && entities.company_loading" style="display: flex; align-items:center;">
+                    {{ $t('company') }}: ${icons.loading(16, 16)}
+                  </div>
+                  <template v-else>
+                    {{ $t('company') }}: {{ company && company.name ? company.name : '-' }}
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div class="acall__time">
+              {{ formattedTime }}
+            </div>
+          </div>
+        
+        <div class="acall__control">
+          <button
+            v-if="isSip"
+            class="acall__icon acall__icon--dialpad"
+            @click="dtmfVisibility = true"
+          >
+            ${icons.dialpad}
+          </button>
+          <button
+            v-if="isSip"
+            :class="[call.mute ? 'acall__icon--unmute acall__icon--active' : 'acall__icon--mute']"
+            class="acall__icon"
+            @click="toggleMute"
+            v-html="muteIcon"
+          />
+          <button
+            :class="[call.hold ? 'acall__icon--play acall__icon--active' : 'acall__icon--hold']"
+            class="acall__icon"
+            @click="toggleHold"
+            v-html="holdIcon"
+          />
+          <el-dropdown
+            trigger="click"
+            placement="top"
+            class="actransfer"
+            :popper-options="transferPopperOptions"
+            @visible-change="handleVisible"
+          >
+            <button ref="btnTransfer" class="acall__icon acall__icon--transfer">
+              ${icons.transfer}
+            </button>
+            <template #dropdown>
+              <el-input
+                v-model="searchContact"
+                class="w-50 m-2"
+                size="large"
+                style="padding: 0.5rem 1rem 0 1rem;"
+              >
+                <template #suffix>
+                  ${icons.search}
+                </template>
+              </el-input>
+              <el-dropdown-menu class="actransfer__ul tlph-scrollbar">
+                <el-dropdown-item v-for="c in filteredContacts" :key="c.id" class="actransfer__li" @click="handleTransfer(c)">
+                  <div class="actransfer__icon">
+                    <el-tooltip
+                      :content="getExtStatus(c.call_status_id).name"
+                      effect="light"
+                      raw-content
+                      style="margin-right: 0.375rem;"
+                    >
+                      <div v-html="getSVGIcon(c.call_status_id)"></div>
+                    </el-tooltip>
+                    <span>
+                      {{ c.label }}
+                    </span>
+                  </div>
+                  <span>
+                    {{ c.phone }}
+                  </span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+
+        <div class="acall__actions">
+          <el-button color="#FF8242" style="padding: 1.5em 2.5em;" @click="handleHangup">
+            ${icons.callEnd}
+          </el-button>
+        </div>
+      </template>
+    </div>
+  `;
+
+  return {
+    name: 'AnsweredCall',
+    components: {
+      DtmfPad
+    },
+    props: {
+      call: {
+        type: Object,
+        required: true
+      }
+    },
+    setup(props) {
+      const store = window.TlpVuex.useStore();
+      const { t } = window.TlpVueI18n.useI18n();
+
+      const isSip = window.TelphinWidget.enabled_phone_webrtc;
+      const contacts = window.TlpVue.computed(() => store.getters['contacts/contacts']);
+      const searchContact = window.TlpVue.ref('');
+      const hidePhone = window.TlpVue.computed(() => window.TelphinWidget.hiderSettings.value.hide);
+      const filteredContacts = window.TlpVue.computed(() => {
+        const search = searchContact.value ? searchContact.value.toString().toLowerCase() : '';
+        if (search === "") {
+          return contacts.value;
+        }
+
+        return contacts.value.filter((e) => {
+          const number = e.phone;
+          const label = e.label.toLowerCase();
+          return number.includes(search) || label.includes(search);
+        });
+      });
+
+      const extStatuses = window.TlpVue.computed(() => store.getters['extStatuses/statuses']);
+      const extIcons = window.TlpVue.ref(icons.extStatuses);
+      const call = window.TlpVue.computed(() => props.call);
+      const entities = window.TlpVue.computed(() => {
+        if (call.value.entities) {
+          return call.value.entities;
+        }
+      });
+      const company = window.TlpVue.computed(() => {
+        if (call.value.entities && call.value.entities.company) {
+          return call.value.entities.company;
+        }
+      });
+      const contact = window.TlpVue.computed(() => {
+        if (call.value.entities && call.value.entities.contact) {
+          return call.value.entities.contact;
+        }
+      });
+      const muteIcon = window.TlpVue.computed(() => call.value.mute ? icons.unmute : icons.mute);
+      const holdIcon = window.TlpVue.computed(() => call.value.hold ? icons.play : icons.hold);
+      const btnTransfer = window.TlpVue.ref(null);
+      const dtmfVisibility = window.TlpVue.ref(false);
+      const time = window.TlpVue.ref(0);
+      const timeoutId = window.TlpVue.ref(null);
+      const formattedTime = window.TlpVue.computed(() => {
+        const format = time.value > 3600 ? 'HH:mm:ss' : 'mm:ss';
+        return moment.utc(time.value * 1000).format(format);
+      });
+      const rootElem = window.TlpVue.inject('rootElem');
+      const transferPopperOptions = window.TlpVue.ref({
+        placemebt: 'top',
+        modifiers: [{
+          name: 'preventOverflow',
+          options: { boundary: rootElem, tether: false }
+          }]
+      });
+
+      const startDate = moment.utc(call.value.answer_time_gmt).toDate();
+      const localStartDate = moment(startDate).local();
+      time.value = moment().diff(localStartDate, "seconds");
+
+      const handleContactPage = () => {
+        if (contact.value) {
+          AMOCRM.router.navigate(contact.value.url, { replace: false, trigger: true });
+        }
+      };
+      const handleCompanyPage = () => {
+        if (company.value) {
+          AMOCRM.router.navigate(company.value.url, { replace: false, trigger: true });
+        }
+      };
+      const handleLeadClick = (lead) => AMOCRM.router.navigate(lead.url, { replace: false, trigger: true });
+      const handleDTMF = tone => store.dispatch('phone/dtmf', {call: call.value, tone});
+      const handleTransfer = contact => store.dispatch('phone/transfer', {call: call.value, to: contact.phone});
+      const toggleMute = () => store.dispatch('phone/toggleMute', call.value);
+      const toggleHold = () => store.dispatch('phone/toggleHold', call.value);
+      const handleHangup = _.debounce(() => store.dispatch('phone/hangup', call.value), 500, false);
+      const countTime = () => {
+        timeoutId.value = setTimeout(myTimer, 1000);
+      };
+      const myTimer = () => {
+        time.value += 1;
+        timeoutId.value = setTimeout(myTimer, 1000);
+      };
+      const handleVisible = visible => {
+        searchContact.value = '';
+        btnTransfer.value.classList.toggle('acall__icon--active');
+      };
+      const getSVGIcon = id => {
+        const status = extStatuses.value.find(s => s.id == id);
+        return status ? extIcons.value[status.icon] : extIcons.value.default;
+      };
+      const getExtStatus = id => {
+        return extStatuses.value.find(s => s.id == id) || { name: t('default_status_name') };
+      };
+
+      window.TlpVue.onMounted(() => {
+        countTime();
+        setTimeout(() => {
+          if (call.value.company_loading || call.value.contact_loading) {
+            store.commit('phone/UPDATE_CALL', {
+              ...call.value,
+              entities: {
+                ...call.value.entities,
+                company_loading: false,
+                contact_loading: false
+              }
+            });
+          }
+        }, 5000);
+      });
+      window.TlpVue.onBeforeUnmount(() => {
+        clearTimeout(timeoutId.value);
+      });
+
+      return {
+        extStatuses,
+        extIcons,
+        btnTransfer,
+        contacts,
+        filteredContacts,
+        searchContact,
+        dtmfVisibility,
+        isSip,
+        time,
+        formattedTime,
+        call,
+        entities,
+        contact,
+        company,
+        hidePhone,
+        muteIcon,
+        holdIcon,
+        rootElem,
+        handleContactPage,
+        handleCompanyPage,
+        handleLeadClick,
+        handleDTMF,
+        handleTransfer,
+        toggleMute,
+        toggleHold,
+        handleHangup,
+        myTimer,
+        countTime,
+        handleVisible,
+        getSVGIcon,
+        getExtStatus,
+        transferPopperOptions
+      };
+    },
+    data: () => ({}),
+    methods: {},
+    template: template
+  };
+});

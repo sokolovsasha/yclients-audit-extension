@@ -1,0 +1,253 @@
+define([
+    "./../support/Collection.js",
+    "./../lib/api.js",
+    "./../lib/EmployeesApi.js",
+    "jquery",
+], function (Collection,
+             ApiLib,
+             EmployeesApiLib,
+             $,
+) {
+    "use strict";
+
+    let $this, App, Widget, Library, Lang, Api, EmployeesApi;
+
+    function Card(AppObj) {
+        $this = this;
+        App = AppObj;
+        Widget = App.Widget;
+        Library = App.Library;
+        Lang = App.Lang;
+
+        Api = new ApiLib(App);
+        EmployeesApi = new EmployeesApiLib(App);
+
+        Library.linkCSS("card");
+
+        $this.render();
+    }
+
+    Card.prototype.render = function () {
+        const $mainFieldsResponsibleUserRow = $('.card-entity-form__main-fields')
+            .find('.linked-form__field_reassign');
+
+        const EMPLOYEE_CLASS = 'f5_employees-card-main-fields-responsible-user';
+        const EMPLOYEE_ID_ATTR = 'f5_employee_id';
+
+        let selectedResponsibleUserId = APP.data.current_card.main_user;
+        let selectedResponsibleUserData = null;
+
+        if (!selectedResponsibleUserId || +selectedResponsibleUserId === 0) {
+            return true;
+        }
+
+        /**
+         * Получение статуса сотрудника.
+         *
+         * Сначала пытаемся получить результат из локального кэша App.
+         * В кэше также сохраняется null, если у пользователя нет статуса.
+         *
+         * Запрос к Employees API выполняется только если пользователь
+         * ещё ни разу не загружался.
+         *
+         * @param {Number|String} userId ID пользователя amoCRM
+         * @return {Promise<Object|null>}
+         */
+        function getEmployeeStatus(userId) {
+            const cachedStatus = App.getUserStatus(userId);
+
+            // undefined означает, что пользователь ещё не был загружен.
+            // null является валидным закэшированным результатом.
+            if (cachedStatus !== undefined) {
+                return Promise.resolve(cachedStatus);
+            }
+
+            return EmployeesApi.getUserStatus(userId)
+                .then(function (data) {
+                    const status = data ?? null;
+
+                    // Сохраняем результат даже если статус отсутствует.
+                    App.setUserStatus(userId, status);
+
+                    return status;
+                });
+        }
+
+        /**
+         * Применение статуса сотрудника к полю ответственного.
+         *
+         * Если статус получен, сохраняем ID сотрудника в DOM
+         * и отображаем его статус.
+         *
+         * Если статус отсутствует, удаляем служебные атрибуты
+         * и ранее отрисованный блок статуса.
+         *
+         * @param {jQuery} target Поле ответственного пользователя
+         * @param {Number|String} userId ID пользователя amoCRM
+         * @param {Object|null} data Данные статуса сотрудника
+         */
+        function applyEmployeeStatus(target, userId, data) {
+            selectedResponsibleUserData = data
+                ? Object.assign({}, data)
+                : null;
+
+            if (!data) {
+                target
+                    .removeClass(EMPLOYEE_CLASS)
+                    .removeAttr(EMPLOYEE_ID_ATTR);
+
+                $('.f5_employees-card-responsible-user-status-container').remove();
+
+                return;
+            }
+
+            target
+                .addClass(EMPLOYEE_CLASS)
+                .attr(EMPLOYEE_ID_ATTR, userId);
+
+            renderEmployeeStatus(target, data);
+        }
+
+        /**
+         * Обработка смены ответственного пользователя.
+         *
+         * После закрытия multisuggest получаем ID нового пользователя.
+         * Статус сначала ищется в локальном кэше App.
+         * Если его там нет, выполняется запрос к Employees API.
+         *
+         * @param {Event} event
+         */
+        function handleMultisuggestSelect(event) {
+            const $fieldValue = $(event.currentTarget)
+                .find('.linked-form__field__value');
+
+            const previousManagerId = $fieldValue.hasClass(EMPLOYEE_CLASS)
+                ? +$fieldValue.attr(EMPLOYEE_ID_ATTR)
+                : null;
+
+            if (previousManagerId) {
+                $fieldValue
+                    .removeClass(EMPLOYEE_CLASS)
+                    .removeAttr(EMPLOYEE_ID_ATTR);
+            }
+
+            const multiSuggestId = +$fieldValue
+                .find('.card-fields__fields-block__users-select')
+                .attr('data-multisuggest-id');
+
+            const checkInterval = setInterval(() => {
+                const $multiSuggestBlock = $(
+                    `.multisuggest__suggest-wrapper[data-multisuggest-id=${multiSuggestId}]`
+                );
+
+                // Ждём, пока amoCRM закроет multisuggest и обновит DOM
+                if (
+                    !$multiSuggestBlock.length ||
+                    !$multiSuggestBlock.closest('body').length
+                ) {
+                    clearInterval(checkInterval);
+
+                    selectedResponsibleUserId = +$fieldValue
+                        .find('.multisuggest__list-item')
+                        .attr('data-id');
+
+                    getEmployeeStatus(selectedResponsibleUserId)
+                        .then(function (data) {
+                            applyEmployeeStatus(
+                                $fieldValue,
+                                selectedResponsibleUserId,
+                                data
+                            );
+                        });
+                }
+            }, 150);
+        }
+
+
+        // Установка обработчика события выбора ответственного пользователя
+        $mainFieldsResponsibleUserRow.on(
+            'multisuggest:select-first',
+            handleMultisuggestSelect
+        );
+
+        // Инициализация основного ответственного пользователя
+        const $mainResponsibleUserFieldValue = $mainFieldsResponsibleUserRow
+            .find('.linked-form__field__value');
+
+        $mainResponsibleUserFieldValue
+            .addClass(EMPLOYEE_CLASS)
+            .attr(EMPLOYEE_ID_ATTR, selectedResponsibleUserId);
+
+        // Получаем статус текущего ответственного:
+        // сначала из кэша, при отсутствии — через API
+        getEmployeeStatus(selectedResponsibleUserId)
+            .then(function (data) {
+                applyEmployeeStatus(
+                    $mainResponsibleUserFieldValue,
+                    selectedResponsibleUserId,
+                    data
+                );
+            });
+
+        /**
+         * При отмене изменений возвращаемся к сохранённому
+         * ответственному пользователю карточки.
+         *
+         * Если его статус уже загружался ранее, он будет взят
+         * из локального кэша без повторного запроса к API.
+         */
+        $('.card-holder__fields').on(
+            'click',
+            '.js-card-cancel',
+            function () {
+                selectedResponsibleUserId = APP.data.current_card.main_user;
+
+                getEmployeeStatus(selectedResponsibleUserId)
+                    .then(function (data) {
+                        applyEmployeeStatus(
+                            $mainResponsibleUserFieldValue,
+                            selectedResponsibleUserId,
+                            data
+                        );
+                    });
+            }
+        );
+    };
+
+
+    /**
+     * Отрисовка статуса сотрудника в карточке.
+     *
+     * Если контейнер статуса уже существует — обновляем его.
+     * В противном случае рендерим шаблон и добавляем его в поле.
+     *
+     * @param {jQuery} target
+     * @param {Object} data
+     */
+    function renderEmployeeStatus(target, data) {
+        const employeeStatusContainer = $(
+            '.f5_employees-card-responsible-user-status-container'
+        );
+
+        if (employeeStatusContainer.length > 0) {
+            employeeStatusContainer.attr(
+                'data-status-id',
+                data.status_id
+            );
+
+            employeeStatusContainer
+                .find('span')
+                .text(data.name);
+        } else {
+            Library.renderTemplate('card_user_status', data)
+                .then((output) => {
+                    target.append(output);
+                })
+                .catch((error) => {
+                    Library.showErrorModal(error);
+                });
+        }
+    }
+
+    return Card;
+});

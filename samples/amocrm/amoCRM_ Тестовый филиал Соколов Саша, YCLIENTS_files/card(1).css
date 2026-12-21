@@ -1,0 +1,22 @@
+.f5_employees-card-main-fields-responsible-user {
+    display: flex!important;
+    gap: 0.3rem!important;
+    width: auto!important;
+    align-items: center;
+}
+.f5_employees-card-responsible-user-status-container {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    border: 1px solid var(--palette-border-default);
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    border-radius: 0.3rem;
+    height: fit-content;
+    width: fit-content;
+}
+
+.f5_employees-card-responsible-user-status-container > span {
+    color: var(--leads_item_title_font_color);
+    font-size: 14px;
+}

@@ -1,0 +1,77 @@
+define(['backbone', 'underscore', './../base_view.js', './../../collections/FieldCollection.js'],
+  /**
+   * @param {Backbone} Backbone
+   * @param {UnderscoreStatic} _
+   * @param {WidgetBaseView} BaseView
+   * @param {FieldCollection} FieldCollection
+   * @return {WidgetAdvancedSettingsView}
+   */
+  function (Backbone, _, BaseView, FieldCollection) {
+    return BaseView.extend(
+      /**
+       * @class WidgetSettings
+       * @extends WidgetBaseView
+       * @this WidgetAdvancedSettingsView
+       */
+      {
+        _active_tab: null,
+
+        _tabs: null,
+
+        _classes: function () {
+          return {
+            'work_top': "list__body-right__top",
+            'widget_area': 'list__body #work-area-' + this._widget.params.widget_code,
+            'wrap-content': 'js-wrap-setting-content',
+            'content': 'js-content',
+            'tab': 'js-tab-item',
+            'loader': 'js-content-loader',
+          }
+        },
+
+        events: function () {
+          var events = {};
+          events['click ' + this._selector('tab')] = this.changeTab;
+          return events;
+        },
+
+        initialize: function (params) {
+          BaseView.prototype.initialize.apply(this, arguments);
+          this.setElement($('.' + this._widget.widget_class + '-advanced-settings'));
+          this.appendStyles('base', true);
+          this._ns += ':advanced-settings';
+
+          this._tabs = new Backbone.Collection([
+            { code: 'uploaders', title: this._i18n.get('advanced_settings.tab.uploaders'), show: true },
+            { code: 'filters', title: this._i18n.get('advanced_settings.tab.filters'), show: true },
+            { code: 'statistic', title: this._i18n.get('advanced_settings.tab.statistic'), show: true },
+          ]);
+
+          if (!this._container.has('custom_fields')) {
+            var collection = new FieldCollection();
+            _.each(this._container.get('account').get('custom_fields').models, (field) => collection.push(field.toJSON()));
+            this._container.set('custom_fields', collection);
+          }
+        },
+
+        render() {
+          this._elem('loader').hide();
+        },
+
+        changeTab: function (event) {
+        },
+
+        appendStyles: function (file, head) {
+          return BaseView.prototype.appendStyles.call(this, 'advanced_settings/' + file, head);
+        },
+
+        remove: function () {
+          this._tabs = null;
+          this.$el.empty().off();
+          this.stopListening();
+          return this;
+        }
+      }
+    );
+  }
+);

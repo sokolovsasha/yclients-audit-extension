@@ -1,0 +1,226 @@
+define([
+  'underscore',
+  '../../node_modules/interact.js',
+  './assets/icons.js'
+], function(_, interact, icons) {
+  const template = `
+    <div ref="root" class="app__content">
+      <header
+        class="header"
+        ref="draggable"
+      >
+        <div class="header__logo">
+          ${icons.headerLogo}
+          <el-dropdown placement="bottom" popper-class="header__statuses" :popper-options="statusesPopperOptions" class="header__status ignore-drag">
+            <span :style="{color: selectedStatus && selectedStatus.color || ''}" v-html="selectedStatus ? extIcons[selectedStatus.icon] : extIcons['default']" />
+            <template #dropdown>
+              <el-dropdown-menu class="header__status-menu tlph-scrollbar">
+                <el-dropdown-item
+                  v-for="status in extStatuses"
+                  :key="status.id"
+                  :style="{color: status.color || ''}"
+                  :class="[selectedStatus && selectedStatus.id === status.id ? 'header__status--active' : '']"
+                  @click="setStatus(status)"
+                >
+                  <div style="line-height: 1; margin-right: 0.5rem;" v-html="extIcons[status.icon]"></div>
+                  {{ status.name }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+
+        <div class="header__icons">
+          <button class="header__icon icon__close ignore-drag" @click="close()">
+            ${icons.close}
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <router-link
+          v-if="!$route.meta.blockBackCalls && currentCalls.length > 0"
+          :to="{ name: 'currentCalls' }"
+          v-slot="{ navigate }"
+          custom
+        >
+          <div class="back-to-call" @click="navigate">
+            ${icons.arrowLeft(3, 6)}
+            <span class="back-to-call__icon">${icons.callStart(14, 14)}</span>
+            {{ $t("back_to_call") }}
+          </div>
+        </router-link>
+        <router-view/>
+      </main>
+
+      <footer class="footer">
+        <router-link
+          v-slot="{ navigate, isActive, isExactActive }"
+          :to="{name: 'history'}"
+          custom
+        >
+          <button
+            :class="[isActive && 'footer__icon--active', isExactActive && 'footer__icon--exact-active']"
+            class="footer__icon icon__history"
+            @click="navigate"
+          >
+            ${icons.history}
+          </button>
+        </router-link>
+
+        <router-link
+          v-slot="{ navigate, isActive, isExactActive }"
+          :to="{name: 'home'}"
+          custom
+        >
+          <button
+            :class="[isActive && 'footer__icon--active', isExactActive && 'footer__icon--exact-active']"
+            class="footer__icon icon__dialpad"
+            @click="navigate"
+          >
+            ${icons.dialpad}
+          </button>
+        </router-link>
+
+        <router-link
+          v-slot="{ navigate, isActive, isExactActive }"
+          :to="{name: 'calling'}"
+          custom
+        >
+          <button
+            :class="[isActive && 'footer__icon--active', isExactActive && 'footer__icon--exact-active']"
+            class="footer__icon icon__calling-list"
+            :disabled="!initCalling"
+            @click="navigate"
+          >
+            ${icons.callingList}
+          </button>
+        </router-link>
+
+        <router-link
+          v-slot="{ navigate, isActive, isExactActive }"
+          :to="{name: 'settings'}"
+          custom
+        >
+        <button
+            :class="[isActive && 'footer__icon--active', isExactActive && 'footer__icon--exact-active']"
+            class="footer__icon icon__settings"
+            @click="navigate"
+          >
+            ${icons.settings}
+          </button>
+        </router-link>
+      </footer>
+    </div>
+  `;
+
+  return {
+    name: 'App',
+    setup() {
+      const root = window.TlpVue.ref(null);
+      const router = window.TlpVueRouter.useRouter();
+      const store = window.TlpVuex.useStore();
+      const appElem = window.TlpVue.inject('appElem');
+      const extIcons = window.TlpVue.ref(icons.extStatuses);
+      // настройки запрета переполнения (чтобы не выходило за окно) для dropdown статусов
+      const statusesPopperOptions = window.TlpVue.ref({modifiers: [{
+        name: 'preventOverflow',
+        options: { boundary: appElem }
+      }]});
+
+      window.TlpVue.onMounted(() => {
+        window.TlpVue.provide('rootElem', root.value);
+      });
+
+      return {
+        root,
+        router,
+        appElem,
+        extIcons,
+        statusesPopperOptions,
+        initCalling: window.TlpVue.computed(() => store.getters['outCalling/init']),
+        position: window.TlpVue.computed(() => store.getters['app/position']),
+        extStatuses: window.TlpVue.computed(() => store.getters['extStatuses/statuses']),
+        selectedStatus: window.TlpVue.computed(() => store.getters['extStatuses/selectedStatus']),
+        currentCalls: window.TlpVue.computed(() => store.getters['phone/calls']),
+        close: () => store.dispatch('app/close'),
+        setPosition: (pos) => store.dispatch('app/setPosition', pos),
+        setStatus: (status) => store.dispatch('extStatuses/update', status)
+      };
+    },
+
+    mounted: async function() {
+      if (window.TelphinWidget.isMaster.value) {
+        await this.$store.dispatch('aon/get');
+        await this.$store.dispatch('outCalling/get');
+        this.$store.dispatch('extStatuses/get');
+        this.$store.dispatch('contacts/get');
+      }
+      this.$nextTick(() => {
+        this.initInteract(this.$refs.draggable);
+        if (this.currentCalls.length > 0) {
+          this.router.push({ name: 'currentCalls' });
+        } else if (this.initCalling) {
+          this.router.push({ name: 'calling' });
+        }
+      });
+    },
+
+    methods: {
+      initInteract(selector) {
+        const bodyRect = document.body.getBoundingClientRect();
+        const outerRight = bodyRect.width - this.appElem.getBoundingClientRect().width;
+        interact(selector).draggable({
+          ignoreFrom: '.ignore-drag',
+          modifiers: [
+            interact.modifiers.restrictEdges({
+              outer: {
+                left: 65,
+                right: outerRight,
+                top: 0,
+                bottom: bodyRect.height,
+              },
+            })
+          ],
+          listeners: {
+            move: this.moveAt,
+            end: this.moveEnd
+          }
+        });
+      },
+
+      moveAt(e) {
+        this.appElem.style.transition = '';
+        const rootElRect = this.appElem.getBoundingClientRect();
+        const bodyRect = document.body.getBoundingClientRect();
+        let x = (parseFloat(this.appElem.getAttribute('data-x')) || 0) + e.dx,
+        y = (parseFloat(this.appElem.getAttribute('data-y')) || 0) + e.dy;
+
+        //ограничиваем уход карточки за левую часть экрана
+        x = x < 0 ? 0 : x;
+        //ограничиваем уход карточки за правую часть экрана
+        if (x > bodyRect.width - rootElRect.width - 65) {
+          x = bodyRect.width - rootElRect.width - 65;
+        }
+        //ограничиваем уход карточки за нижнюю часть экрана
+        y = y < 0 ? y : 0;
+        //ограничиваем уход карточки за верхнюю часть экрана
+        if (y < 0 &&(Math.abs(y) > (bodyRect.height - rootElRect.height))) {
+          y = (bodyRect.height - rootElRect.height) * (-1);
+        }
+
+        this.appElem.style.transform = `translate(${x}px, ${y}px)`;
+        this.appElem.setAttribute('data-x', x);
+        this.appElem.setAttribute('data-y', y);
+      },
+
+      moveEnd() {
+        const x = (parseFloat(this.appElem.getAttribute('data-x'))),
+        y = (parseFloat(this.appElem.getAttribute('data-y')));
+        this.setPosition({ x: x, y: y });
+      }
+    },
+
+    template: template
+  };
+});

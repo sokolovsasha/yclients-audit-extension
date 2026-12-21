@@ -1,0 +1,326 @@
+define([
+    "json!./env.json",
+    "jquery",
+    "underscore",
+    "./lang/ru.js",
+
+    "./lib/library.js",
+    "./lib/api.js",
+    "./lib/notify.js",
+
+    "./support/Collection.js",
+], function (
+    env,
+    $,
+    _,
+    LangJS,
+    LibraryJS,
+    ApiJS,
+    NotifyJS,
+    Collection,
+    ActivitiesCollection,
+    UserStatusesCollection,
+) {
+    "use strict";
+
+    let $this, Widget, Lang, Library, Api;
+
+    function App(WidgetObj, localUrl) {
+        $this = this;
+
+        this.env = env;
+        this.Widget = Widget = WidgetObj;
+        this.localUrl = localUrl;
+        this.Settings = null;
+        this.id = null;
+        this.widgetIdRequest = null;
+
+        this.area = APP.getV3WidgetsArea();
+
+        this.Classes = {
+            Collection: Collection,
+        };
+    }
+
+    App.prototype.init = function () {
+        Widget.name = env.widget.name;
+        Widget.version = env.widget.version;
+        Widget.host = this.localUrl ? env.widget.local_host : env.widget.host;
+        Widget.url = `https://${Widget.host}`;
+        Widget.script_url = `${this.localUrl || Widget.params.path}/vendor`;
+        Widget.locale = APP.lang_id;
+
+        this.setWidgetId(Widget.get_settings().widget_id);
+
+        this.w_code = Widget.get_settings().widget_code;
+        this.w_version = Widget.get_version();
+
+        this.active_users = Widget.get_settings().active_users
+            ? JSON.parse(Widget.get_settings().active_users)
+            : {};
+
+        this.Lang = Lang = LangJS;
+
+        this.Library = Library = new LibraryJS(this);
+        this.Library.setLangPack(LangJS);
+        this.Library.linkCSS("app");
+
+        this.Api = Api = new ApiJS(this);
+
+        this.Notify = new NotifyJS(this);
+
+        if (!+this.active_users[APP.constant("user").id]) {
+            return;
+        }
+
+        if (Widget.get_install_status() != "installed") {
+            return;
+        }
+
+        if (this.id) {
+            employeesInit();
+        } else {
+            this.ensureWidgetId().then((id) => {
+                if (id) employeesInit();
+            });
+        }
+
+        return true;
+    };
+
+    App.prototype.setWidgetId = function (value) {
+        const id = typeof value === 'string' ? value.trim() : value;
+        if ((typeof id !== 'string' && typeof id !== 'number') || !/^[1-9]\d*$/.test(id)) {
+            return null;
+        }
+        this.id = id;
+        return this.id;
+    };
+
+    App.prototype.ensureWidgetId = function () {
+        if (this.id || this.Widget.get_install_status() !== 'installed') {
+            return Promise.resolve(this.id);
+        }
+        if (!this.widgetIdRequest) {
+            this.widgetIdRequest = new Promise((resolve) => {
+                this.Api.lookupWidgetId().done((data) => {
+                    if (data?.status === true && !this.id) {
+                        this.setWidgetId(data.response?.widget_id);
+                    }
+                    resolve(this.id);
+                }).fail(() => resolve(this.id));
+            }).finally(() => {
+                this.widgetIdRequest = null;
+            });
+        }
+        return this.widgetIdRequest;
+    };
+
+    /**
+     * Добавление или обновление статуса пользователя в локальном кэше.
+     *
+     * @param {Number|String} userId ID пользователя amoCRM
+     * @param {Object} item Данные статуса пользователя
+     * @return {Object}
+     */
+    App.prototype.setUserStatus = function (userId, status) {
+        if (typeof UserStatusesCollection === 'undefined') {
+            UserStatusesCollection = new Collection();
+        }
+
+        const cacheItem = {
+            user_id: +userId,
+            status: status
+        };
+
+        const existingItem = UserStatusesCollection.find(
+            'user_id',
+            userId
+        );
+
+        if (existingItem.count() > 0) {
+            UserStatusesCollection.replace(
+                existingItem.first(),
+                cacheItem
+            );
+        } else {
+            UserStatusesCollection.push(cacheItem);
+        }
+
+        return cacheItem;
+    };
+
+    /**
+     * Получение статуса пользователя из локального кэша.
+     *
+     * undefined — пользователь ещё не был загружен.
+     * null      — пользователь загружен, но статус отсутствует.
+     * Object    — статус пользователя найден.
+     *
+     * @param {Number|String} userId ID пользователя amoCRM
+     * @return {Object|null|undefined}
+     */
+    App.prototype.getUserStatus = function (userId) {
+        if (typeof UserStatusesCollection === 'undefined') {
+            UserStatusesCollection = new Collection();
+        }
+
+        const cacheItem = UserStatusesCollection
+            .find('user_id', userId)
+            .first();
+
+        if (cacheItem === null) {
+            return undefined;
+        }
+
+        return cacheItem.status;
+    };
+
+    /**
+     * Добавление нового объекта в коллекцию (кеш)
+     *
+     * @return {Collection}
+     * @param item
+     */
+    App.prototype.addToCache = function (item) {
+        if (typeof ActivitiesCollection == "undefined") {
+            ActivitiesCollection = new Collection();
+        }
+        ActivitiesCollection.push(item);
+        return ActivitiesCollection;
+    }
+
+    /**
+     * Получение объекта из коллекции (кэш)
+     *
+     * @param {String|Number} val   id сущности
+     * @param {String} key
+     */
+    App.prototype.getCache = function (val, key) {
+        if (typeof ActivitiesCollection == "undefined") {
+            ActivitiesCollection = new Collection();
+        }
+        return ActivitiesCollection.find(key, val);
+    }
+
+    App.prototype.removeFromCache = function (val, key) {
+        const usersActivities = $this.getCache(val, key);
+        if (usersActivities.count() > 0) {
+            ActivitiesCollection.remove(usersActivities.first())
+        }
+    }
+
+    App.prototype.settings = function ($settings_modal) {
+        $settings_modal.parents(".modal-body").addClass("hidden");
+        $settings_modal.parent().addClass(`${this.w_code}_settings`);
+
+        require([Widget.script_url + "/controller/Settings.js"], function (Settings) {
+            $this.ensureWidgetId().then(() => $this._bootConfig()).then(() => {
+                $this.Settings = new Settings($this);
+            });
+        });
+    };
+
+    App.prototype._bootConfig = function () {
+        return new Promise((resolve, reject) => {
+            require([
+                Widget.script_url + '/models/User.js',
+                Widget.script_url + '/models/Config.js',
+            ], function (
+                User,
+                Config,
+            ) {
+                $this.config = new Config([], $this, Widget, $this.Library, Lang);
+
+                if (
+                    !$this.id ||
+                    Widget.get_install_status() == 'not_configured' ||
+                    Widget.get_install_status() == 'install'
+                ) {
+                    return resolve();
+                }
+
+                $this.loadConfig(function (data) {
+                    $this.config = new Config(data, $this, Widget, $this.Library, Lang);
+
+                    $this.active = data.active;
+                    $this.status = data.status;
+                    $this.expired = data.status_expired;
+
+                    return resolve();
+                });
+            });
+        });
+    };
+
+    App.prototype.loadConfig = function (callback) {
+        Api.paymentInfo().done((data) => {
+            if (data.status !== true) {
+                Library.showErrorModal($this.getErrorMessage(data));
+                callback([]);
+            } else {
+                callback(data.response);
+            }
+        }).fail(function (error) {
+            callback([]);
+        });
+    };
+
+    App.prototype.getErrorMessage = function (data = "") {
+        if (data.error) {
+            if (data.error.message) {
+                switch (typeof data.error.message) {
+                    case "string":
+                        if (Lang(data.error.message)) {
+                            return Lang(data.error.message);
+                        }
+                        return data.error.message;
+                    case "object":
+                        break;
+                }
+            } else if (data.error.code && Lang(`errors.${data.error.code}`)) {
+                if (Lang(`errors.${data.error.code}`)) {
+                    return Lang(`errors.${data.error.code}`);
+                }
+                return Lang(`errors.error`);
+            }
+        }
+        return Lang("Unexpected error");
+    };
+
+
+    App.prototype.destroy = function () {
+        if ($this.NavTop) {
+            $this.NavTop.destroy()
+            $this.NavTop = null;
+        }
+        if ($this.Listener) {
+            $this.Listener.destroy()
+            $this.Listener = null;
+        }
+    }
+
+    function employeesInit() {
+        require([Widget.script_url + "/controller/NavTop.js"], function (Modal) {
+            $this.NavTop = new Modal($this);
+        });
+
+        require([Widget.script_url + "/controller/Listener.js"], function (Listener) {
+            $this.Listener = new Listener($this);
+        });
+
+        if ($this.area === "settings.general") {
+            $this.Profile = require([Widget.script_url + "/controller/Profile.js"], function (Profile) {
+                $this.Profile = new Profile($this);
+            });
+        }
+
+        if (["leads.card", "contacts.card", "companies.card"].includes(APP.getV3WidgetsArea())) {
+            $this.Card = require([Widget.script_url + "/controller/Card.js"], function (Card) {
+                $this.Card = new Card($this);
+            });
+        }
+    }
+
+    return App;
+});

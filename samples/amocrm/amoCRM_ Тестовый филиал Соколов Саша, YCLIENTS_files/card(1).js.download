@@ -1,0 +1,463 @@
+define([
+    "./../support/Collection.js",
+    "./../lib/api.js",
+    "jquery",
+    "moment",
+    "./../lib/libphonenumber.js",
+], function (Collection,
+             ApiLib,
+             $,
+             MomentJs,
+             LibPhone
+) {
+    "use strict";
+
+    let $this, App, Widget, Library, Lang, Api;
+
+    function Card(AppObj) {
+        $this = this;
+        App = AppObj;
+        Widget = App.Widget;
+        Library = App.Library;
+        Lang = App.Lang;
+        Api = new ApiLib(App);
+
+        Library.linkCSS("phone_tooltip");
+
+        render();
+    }
+
+    /**
+     * Инициализирует рендеринг карточки с информацией о номерах телефона
+     */
+    async function render() {
+        const phones = getAllPhonesFromThisCard();
+
+        if (!phones.length) {
+            return;
+        }
+
+        const missingPhones = [];
+        // Проверяем, какие номера отсутствуют в кэше или устарели
+        for (const phone of phones) {
+            const isCached = await isPhoneCached(phone);
+            if (!isCached) {
+                missingPhones.push(phone);
+            }
+        }
+
+        // Отрисовываем номера, которые уже есть в кэше
+        const cachedPhones = phones.filter(phone => !missingPhones.includes(phone));
+        await renderPhones(cachedPhones);
+
+        let cacheUpdatePromise;
+        if (missingPhones.length > 0) {
+            cacheUpdatePromise = updateCacheWithMissingPhones(missingPhones);
+        } else {
+            cacheUpdatePromise = Promise.resolve();
+        }
+
+        cacheUpdatePromise.catch((err) => {
+            Library.notify("Регион по телефону", "Ошибка обработки данных");
+        });
+    }
+
+    /**
+     * Отрисовывает информацию о переданных номерах телефона
+     * @param {string[]} phones - Массив номеров для отрисовки
+     * @returns {Promise} - Промис, который разрешается после отрисовки
+     */
+    async function renderPhones(phones) {
+        if (!phones.length) {
+            return;
+        }
+
+        try {
+            // Предзагружаем шаблон
+            await Library.preloadTemplate('phone_info', {});
+
+            // Находим все валидные поля для указанных номеров
+            const $inputs = $('.f5_regionphone_valid');
+
+            if ($inputs.length === 0) {
+                return;
+            }
+
+            $inputs.each(async function (index, input) {
+                const $input = $(input);
+                const normalizedPhone = $input.attr('f5_regionphone_normalized_value');
+
+                // Проверяем, есть ли текущий номер в переданном списке
+                if (!normalizedPhone || !phones.includes(normalizedPhone)) {
+                    return;
+                }
+
+                // Ищем данные по номеру в кэше
+                const cachedItem = (await App.getPhonesFromCache([normalizedPhone])).find('phone', normalizedPhone).first();
+
+                if (cachedItem && cachedItem.data) {
+                    const placeSelected = getPlaceSelect();
+                    const flagStatus = getFlagStatus();
+
+                    // Получаем данные из кэша
+                    const timezone = cachedItem.data.timezone;
+
+                    // Базовый объект данных для шаблона
+                    let renderData = {
+                        place_selected: placeSelected,
+                        flag_status: flagStatus
+                    };
+
+                    if (!cachedItem.data.not_found) {
+                        // Если номер найден — добавляем информацию о времени и регионе
+                        const currentTime = timezone
+                            ? MomentJs().utcOffset(parseInt(timezone, 10)).format('HH:mm')
+                            : null;
+
+                        renderData.region = cachedItem.data.region;
+                        renderData.current_time = currentTime;
+                        renderData.title = `${cachedItem.data.operator} ${cachedItem.data.region}. ` +
+                            `Местное время ${currentTime} ${cachedItem.data.country_name}`;
+                    } else {
+                        // Если номер не найден — используем только страну
+                        renderData.region = cachedItem.data.country_name;
+                        renderData.title = cachedItem.data.country_name;
+                    }
+
+                    // Отрисовываем шаблон
+                    const output = await Library.renderTemplate("phone_info", {
+                        phone: cachedItem,
+                        render_data: renderData
+                    });
+                    let timeBlock = null;
+                    const $target = $input;
+
+                    // Если выбрано отображение справа от номера телефона
+                    if (placeSelected === 1) {
+                        if ($target.parent().children(".f5_regionphone-about-body").length === 0) {
+                            $target.after(output);
+                            timeBlock = $target.parent().find(".f5_regionphone-about-text-time b").get(0);
+                        }
+                    } else {
+                        const $parent = $input.closest(".linked-form__field-pei");
+                        if ($parent.children(".f5_regionphone-about-body").length === 0) {
+                            $parent.addClass("f5_regionphone-under-pie").append(output);
+                            timeBlock = $parent.find(".f5_regionphone-about-text-time b").get(0);
+                        }
+                    }
+
+                    // Обновление времени каждую секунду
+                    if (timeBlock && !cachedItem.data.not_found) {
+                        const timezone = parseInt(cachedItem.data.timezone, 10);
+                        let lastMinute = MomentJs().utcOffset(timezone).minute();
+
+                        const interval = setInterval(() => {
+                            if (APP.data.is_card === false) {
+                                clearInterval(interval);
+                            }
+
+                            const now = MomentJs().utcOffset(timezone);
+                            const currentMinute = now.minute();
+
+                            // Обновляем только если наступила новая минута
+                            if (currentMinute !== lastMinute) {
+                                timeBlock.innerHTML = now.format('HH:mm');
+                                lastMinute = currentMinute;
+                            }
+                        }, 1000);
+                    }
+
+                    // Очистка старых элементов при добавлении новых
+                    $(".linked-form__field-add-multiple").on('click', function () {
+                        const interval = setInterval(() => {
+                            const $focused = $(".linked-form__field-focused");
+                            if ($focused.length) {
+                                $focused.removeClass("f5_regionphone-under-pie");
+                                $focused.find(".f5_regionphone-about-body").remove();
+                                clearInterval(interval);
+                            }
+                        }, 10);
+                    });
+
+                    if (placeSelected === 1) {
+                        startListeningSizeChanges();
+                    }
+                } else {
+                }
+            });
+        } catch (error) {
+            Library.showErrorModal(error);
+        }
+    }
+
+    /**
+     * Получает все нормализованные номера из текущей карточки и добавляет классы к полям
+     * @returns {string[]} - Массив нормализованных номеров
+     */
+    function getAllPhonesFromThisCard() {
+        const phoneInputs = $(".control-phone__formatted");
+        const phoneArray = [];
+        const isValidLength = phone => phone && phone.length > 9 && phone.length < 14;
+
+        phoneInputs.each(function () {
+            const $input = $(this);
+            const rawPhone = $input.val();
+            const cleanedPhone = normalizePhone(rawPhone || "");
+
+            if ($input.attr('type') === 'text' && isValidLength(cleanedPhone)) {
+                phoneArray.push(cleanedPhone);
+                $input.addClass("f5_regionphone_valid")
+                    .attr("f5_regionphone_normalized_value", cleanedPhone);
+            } else {
+                $input.removeClass("f5_regionphone_valid")
+                    .removeAttr("f5_regionphone_normalized_value");
+            }
+        });
+
+        return phoneArray;
+    }
+
+    /**
+     * Проверяет, есть ли номер в кэше и не устарел ли он
+     * @param {string} phone - Нормализованный номер телефона
+     * @returns {Promise<boolean>} - true, если номер есть в кэше и не устарел
+     */
+    async function isPhoneCached(phone) {
+        try {
+            const phonesCache = await App.getPhonesFromCache([phone]);
+            return phonesCache.find('phone', phone).count() > 0;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    /**
+     * Обновляет кэш информацией о номерах телефона, отправляя batch-запросы по 20 номеров
+     * с интервалом 0.2 секунды и вызывает render для отрисовки полученных данных
+     * @param {string[]} missingPhones - Массив номеров, которых нет в кэше
+     * @returns {Promise} - Промис, который разрешается после обработки всех номеров
+     */
+    async function updateCacheWithMissingPhones(missingPhones) {
+        try {
+            const url = "/phone-info/batch";
+            const batchSize = 20; // Максимальное количество номеров в одном batch-запросе
+            const delayMs = 200; // Задержка между запросами в миллисекундах (0.2 секунды)
+
+            // Разбиваем массив номеров на подмассивы по 20 элементов
+            const phoneBatches = [];
+            for (let i = 0; i < missingPhones.length; i += batchSize) {
+                phoneBatches.push(missingPhones.slice(i, i + batchSize));
+            }
+
+            // Функция для создания задержки
+            const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+            // Обрабатываем каждый batch последовательно с задержкой
+            for (const batch of phoneBatches) {
+                // Отправляем POST-запрос с текущим batch
+                const result = await App.Api.post(url, { phones: batch });
+
+                if (result.status && result.response) {
+                    // 1. Обрабатываем данные, полученные от сервера
+                    const enrichedResponse = [];
+                    for (let key in result.response) {
+                        if (result.response.hasOwnProperty(key)) {
+                            const country_code = getCountryCode(key);
+                            const country_name = country_code ? Lang("country_" + country_code) : null;
+                            const flag_svg = country_code ? `${country_code.toLowerCase()}.svg` : null;
+
+                            enrichedResponse.push({
+                                phone: normalizePhone(key),
+                                data: {
+                                    ...(result.response[key] || {}),
+                                    not_found: false,
+                                    country_code: country_code,
+                                    country_name: country_name,
+                                    flag_svg: flag_svg
+                                }
+                            });
+                        }
+                    }
+
+                    // Добавляем полученные данные в кэш
+                    await App.managePhoneCache(enrichedResponse);
+
+                    // 2. Находим телефоны, которых НЕ было в ответе
+                    const responseKeys = Object.keys(result.response).map(k => normalizePhone(k));
+                    const notFoundPhones = batch.filter(phone => {
+                        const normalized = normalizePhone(phone);
+                        return !responseKeys.includes(normalized);
+                    });
+
+                    // 3. Для каждого "ненайденного" телефона добавляем запись с данными
+                    const notFoundData = notFoundPhones.map(phone => {
+                        const normalized = normalizePhone(phone);
+                        const country_code = getCountryCode(phone);
+                        const country_name = country_code ? Lang("country_" + country_code) : null;
+                        const flag_svg = country_code ? `${country_code.toLowerCase()}.svg` : null;
+
+                        return {
+                            phone: normalized,
+                            data: {
+                                not_found: true,
+                                country_code: country_code,
+                                country_name: country_name,
+                                flag_svg: flag_svg
+                            }
+                        };
+                    });
+
+                    if (notFoundData.length > 0) {
+                        await App.managePhoneCache(notFoundData);
+                    }
+
+                    // Вызываем render для отрисовки только что полученных данных
+                    await renderPhones(batch);
+                } else {
+                    Library.notify("Регион по телефону", "Ошибка получения данных");
+                }
+
+                // Задержка перед следующим batch-запросом
+                if (phoneBatches.indexOf(batch) < phoneBatches.length - 1) {
+                    await delay(delayMs);
+                }
+            }
+
+            return Promise.resolve();
+        } catch (error) {
+            Library.notify("Регион по телефону", "Ошибка получения данных");
+            throw error;
+        }
+    }
+
+    /**
+     * Получает код страны через libphonenumber-js
+     * @param {string} phoneNumber - Номер телефона
+     * @returns {string|null} - Код страны или null, если не удалось определить
+     */
+    function getCountryCode(phoneNumber) {
+        try {
+            if (!phoneNumber) return null;
+
+            phoneNumber = phoneNumber.trim(); // Убираем пробелы в начале и конце
+
+            if (phoneNumber[0] === '8') {
+                phoneNumber = '+7' + phoneNumber.slice(1);
+            } else if (phoneNumber[0] !== '+') {
+                phoneNumber = '+' + phoneNumber;
+            }
+
+            const phoneNumberObj = LibPhone.parsePhoneNumber(normalizePhone(phoneNumber));
+            return phoneNumberObj.country || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /**
+     * Нормализует номер телефона, оставляя только цифры и знак +
+     * @param {string} phone - Номер телефона
+     * @returns {string} - Нормализованный номер
+     */
+    function normalizePhone(phone) {
+        const normalized = phone.replace(/[^+\d]/g, '');
+        return normalized;
+    }
+
+    /**
+     * Наблюдает за изменениями размера контейнера и обновляет ширину элементов
+     */
+    function startListeningSizeChanges() {
+        let width = 0;
+        let widthPercent = 0;
+        const observer = new ResizeObserver(entries => {
+            const e = entries[0]; // should be only one
+            width = e.contentRect.width;
+            widthPercent = 0;
+
+            if (width < 500) {
+                widthPercent = smallDisplay(width);
+            } else {
+                widthPercent = largeDisplay(width);
+            }
+
+            $.each($(".f5_regionphone-about-body"), function () {
+                $(this).css("width", (widthPercent + 10) + '%');
+            });
+        });
+        observer.observe(document.getElementById("card_fields"));
+    }
+
+    /**
+     * Получение статуса отображения флагов
+     * @returns {boolean} - true, если флаги включены
+     */
+    function getFlagStatus() {
+        return Widget.get_settings().flag_checkbox + "" !== '0';
+    }
+
+    /**
+     * Получает место отображения информации
+     * 1 -> Рядом
+     * 2 -> Под номером
+     * @returns {number} - Код места отображения
+     */
+    function getPlaceSelect() {
+        const placeSelect = Widget.get_settings().place_select;
+        return placeSelect === "" ? 1 : Number(placeSelect);
+    }
+
+    /**
+     * Рассчитывает процент ширины для маленьких экранов
+     * @param {number} width - Текущая ширина
+     * @returns {number} - Процент ширины
+     */
+    function smallDisplay(width) {
+        let widthPercent = 0;
+
+        if (width > 330 && width < 360) {
+            widthPercent = 20;
+        } else if (width > 360 && width < 380) {
+            widthPercent = 23;
+        } else if (width > 380 && width < 400) {
+            widthPercent = 26;
+        } else if (width > 400 && width < 420) {
+            widthPercent = 29;
+        } else if (width > 420 && width < 440) {
+            widthPercent = 31;
+        } else if (width > 440 && width < 460) {
+            widthPercent = 34;
+        } else if (width > 460 && width < 500) {
+            widthPercent = 37;
+        }
+
+        return widthPercent;
+    }
+
+    /**
+     * Рассчитывает процент ширины для больших экранов
+     * @param {number} width - Текущая ширина
+     * @returns {number} - Процент ширины
+     */
+    function largeDisplay(width) {
+        let widthPercent = 0;
+
+        if (width > 500 && width < 550) {
+            widthPercent = 40;
+        } else if (width > 550 && width < 600) {
+            widthPercent = 47;
+        } else if (width > 600 && width < 650) {
+            widthPercent = 50;
+        } else if (width > 650 && width < 700) {
+            widthPercent = 53;
+        } else if (width > 700 && width < 750) {
+            widthPercent = 56;
+        } else if (width > 750) {
+            widthPercent = 60;
+        }
+
+        return widthPercent;
+    }
+
+    return Card;
+});

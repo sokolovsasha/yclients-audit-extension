@@ -1,0 +1,288 @@
+.f5_employees-prompt-body{
+    width: 450px;
+    padding-top: 20px;
+    padding-left: 20px;
+    padding-bottom: 20px;
+    color: #26323d;
+    background-color: white;
+}
+
+.f5_employees-prompt-scroll-container{
+    max-height: 400px;
+    min-height: 80px;
+    overflow: auto;
+    color: #26323d;
+    background-color: white;
+    min-width: 300px;
+    font-size: 14px;
+    line-height: 1.4;
+    outline: 0;
+    transition-property: transform,visibility,opacity;
+    padding-right: 20px;
+}
+
+.f5_employees-prompt-header{
+    display: block;
+    position: relative;
+    transition-duration: 300ms;
+    background: white;
+    z-index: 1;
+}
+
+.f5_employees-prompt-header-title{
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row;
+    margin-bottom: 12px;
+    align-items: center;
+}
+
+.f5_employees-prompt-header-title > a, .f5_employees-prompt-header-title > span{
+    font-size: 18px;
+    font-weight: bold;
+    text-overflow: ellipsis;
+    overflow-wrap: break-word;
+    color: #333;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow-x: hidden;
+}
+
+.f5_employees-prompt-header-title > button{
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    padding: 4px;
+}
+
+.f5_employees-prompt-responsible, .f5_employees-prompt-date{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+}
+
+.f5_employees-prompt-header-info{
+    white-space: nowrap !important; /* Запрещаем перенос строк */
+    overflow: hidden !important; /* Обрезаем все, что не помещается в область */
+    text-overflow: ellipsis !important; /* Добавляем многоточие */
+}
+
+.f5_employees-prompt-header-info > span:first-child{
+    font-size: 15px;
+    color: #848c90;
+    padding-right: 8px;
+}
+
+.f5_employees-prompt-header-info > span:last-child{
+    text-decoration: none !important;
+    font-size: 15px;
+    color: #333 !important;
+    margin-right: 8px;
+}
+
+.f5_employees-prompt-header-info > a{
+    text-decoration: none !important;
+    font-size: 15px;
+    color: #0057a9 !important;
+    margin-right: 8px;
+}
+
+.f5_employees-prompt-linked-entities{
+    margin-top: 15px;
+}
+
+.f5_employees-prompt-linked-entities > p{
+    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.f5_employees-prompt-linked-entity{
+    justify-content: space-between;
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 1px;
+    overflow: hidden;
+    font-size: 14px;
+    align-items: center;
+}
+
+.f5_employees-prompt-linked-entity-row{
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 1px;
+    overflow: hidden;
+    font-size: 14px;
+    align-items: flex-end;
+}
+
+.f5_employees-prompt-linked-entities-header{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.f5_employees-prompt-linked-entity-row > a {
+    text-decoration: none;
+    font-size: 14px;
+    color: #0057a9 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    margin-right: 8px;
+    max-width: 100%;
+}
+
+.f5_employees-prompt-linked-entity-row > span:not(.f5_employees-prompt-entity-status){
+    font-size: 15px;
+    color: #848c90;
+    padding-right: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.f5_employees-prompt-linked-entity-price, .f5_employees-prompt-linked-attach{
+    margin-left: 8px;
+    white-space: nowrap;
+    display: flex;
+}
+
+.f5_employees-prompt-linked-attach{
+
+}
+
+.f5_employees-prompt-linked-attach > svg{
+    height: 14px;
+    width: 15px;
+    margin-right: 5px;
+    cursor: pointer;
+    padding: 1px;
+    fill: #848c90;
+    transition: 0.3s linear;
+}
+
+.f5_employees-prompt-linked-attach > svg:hover{
+    fill: black;
+}
+
+.f5_employees-prompt-divider{
+    border-top: 1px solid #ddd;
+    margin-bottom: 15px;
+    margin-top: 15px;
+}
+
+.f5_employees-prompt-entity-status {
+    padding: 1px 6px;
+    margin-top: 2px;
+    border-radius: 3px;
+    background: #ccc;
+    font-size: 12px;
+    color: rgba(0,0,0,.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+
+/*Логика для пользователя*/
+
+.f5_employees-prompt-responsible-avatar {
+    height: 32px;
+    width: 32px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    border-radius: 32px;
+}
+
+.f5_employees-prompt-responsible-avatar-online{
+    height: 8px;
+    width: 8px;
+    background-color: #74b65d;
+    border-radius: 10px;
+    margin: 22px 0px 0px 22px;
+    border: 2px solid #fff;
+}
+
+.f5_employees-prompt-responsible-avatar-offline{
+    height: 8px;
+    width: 8px;
+    background-color: darkred;
+    border-radius: 10px;
+    margin: 22px 0px 0px 22px;
+    border: 2px solid #fff;
+}
+
+.f5_employees-prompt-responsible-data-row{
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 1px;
+    overflow: hidden;
+    font-size: 14px;
+}
+
+.f5_employees-prompt-responsible-data-row-label{
+    font-size: 15px;
+    color: #848c90;
+    padding-right: 8px;
+}
+
+.f5_employees-prompt-responsible-data-row-value{
+    font-size: 15px;
+    font-weight: normal;
+    color: #333;
+    text-overflow: ellipsis;
+}
+
+/* Модальное окно */
+.f5_employees-modal-body{
+    width: 500px;
+    display: contents;
+}
+
+.f5_employees-modal-header, .f5_employees-modal-footer{
+    padding: 20px;
+    font-weight: 500;
+    font-size: 18px;
+    color: #3a3a3a;
+    border-bottom: 1px solid #e9e9e9;
+}
+
+.f5_employees-modal-info {
+    padding-top: 15px;
+    display: flex;
+    align-items: stretch;
+    max-height: 350px;
+}
+
+.f5_employees-modal-sortable-list{
+    width: 50%;
+    padding: 10px 20px;
+    border: 1px solid #f8f8f8;
+    flex: 1;
+    overflow: auto;
+}
+
+.f5_employees-modal-active-item, .f5_employees-modal-inactive-item{
+    padding: 5px;
+    border: 1px solid #f2f2f2;
+    border-radius: 0px;
+    cursor: grabbing;
+    background: #fafafa;
+    color: #6e6e6e;
+    overflow: hidden;
+}
+
+.f5_employees-sortable{
+    height: 100%;
+    width: 100%;
+}

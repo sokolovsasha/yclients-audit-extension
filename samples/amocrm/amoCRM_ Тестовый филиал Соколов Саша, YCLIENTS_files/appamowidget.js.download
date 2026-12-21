@@ -1,0 +1,375 @@
+$(document).ready(function(){
+
+    window.addEventListener("message", receiveMessage);
+    sendMessage('ready', {});
+
+    function fitToWindow(customHeight) {
+        customHeight = customHeight || 0;
+
+        let scrollHeight = Math.max(
+            document.body.scrollHeight, document.documentElement.scrollHeight,
+            document.body.offsetHeight, document.documentElement.offsetHeight,
+            document.body.clientHeight, document.documentElement.clientHeight
+        );
+
+        if (!scrollHeight) {
+            scrollHeight = 300;
+        }
+
+        if (customHeight) scrollHeight = customHeight;
+
+        sendMessage('fitToWindow', {height: scrollHeight});
+    }
+
+    var messageInterface = {
+        loading: false,
+        hello: function() {
+            return 'hello';
+        },
+        getHeight: function(data, cb) {
+            let scrollHeight = Math.max(
+                document.body.scrollHeight, document.documentElement.scrollHeight,
+                document.body.offsetHeight, document.documentElement.offsetHeight,
+                document.body.clientHeight, document.documentElement.clientHeight
+            );
+
+            runCallback(cb, scrollHeight);
+        },
+        showAuthForm: function(data, cb) {
+            let form = $('#authForm');
+            form.show();
+            fitToWindow();
+
+            form.find('form').unbind('submit').submit(function(e) {
+                e.preventDefault();
+                let params = {};
+                params.method = 'api.amo_pair';
+                params.login = form.find('input[name="login"]').val();
+                params.password = form.find('input[name="password"]').val();
+                params.user = data.user;
+                params.key = data.key;
+                params.subdomain = data.subdomain;
+
+                $.post('/ajax', params, function(result) {
+                    let data = {};
+                    if (result.response && result.response.status === 'ok') {
+                        data.status = 'ok';
+                        data.key = result.response.key;
+                    } else {
+                        data.status = 'error';
+                        if (result.msg) {
+                            data.msg = result.msg;
+                        }
+                    }
+
+                    runCallback(cb, data);
+                });
+            });
+        },
+        getApiKey: function(data, cb) {
+            let params = {};
+            params.login = data.login;
+            params.password = data.password;
+            params.method = 'api.amo_get_api_key';
+
+            $.post('/ajax', params, function(result) {
+                let data = {};
+                if (result.response && result.response.status === 'ok') {
+                    data.status = 'ok';
+                    data.key = result.response.key;
+                }
+                else {
+                    data.status = 'error';
+                    if (result.msg) {
+                        data.msg = result.msg;
+                    }
+                }
+
+                runCallback(cb, data);
+            });
+        },
+        isPair: function(data, cb) {
+            let params = {};
+            params.method = 'api.amo_is_pair';
+            params.user = data.user;
+
+            $.post('/ajax', params, function(result) {
+                runCallback(cb, result.response);
+            });
+        },
+        hideAuthForm: function(data, cb) {
+            $('#authForm').hide();
+            fitToWindow();
+            runCallback(cb, {});
+        },
+        getUserScripts: function(data, cb) {
+            let params = {};
+            params.method = 'api.amoGetUserScripts';
+            params.user = data.user;
+            params.key = data.key;
+            params.subdomain = data.subdomain;
+
+            $.post('/ajax', params, function(result){
+                let data = {};
+
+                if (result.response) {
+
+                    data.status = 'ok';
+                    data.data = result.response;
+                }
+                else {
+                    data.status = 'error';
+                    if (result.msg) {
+                        data.msg = result.msg;
+                    }
+                }
+
+                runCallback(cb, data);
+            });
+        },
+        showScriptList: function(data, cb) {
+            let box = $('#scriptList');
+            box.find('li').remove();
+            box.append('<li class="spinner"></li>');
+
+            let params = {};
+            params.method = 'api.amoGetUserScripts';
+            params.user = data.user;
+            params.key = data.key;
+            params.subdomain = data.subdomain;
+
+            $.post('/ajax', params, function(result){
+                box.find('li').remove();
+                if (result.response) {
+                    let scripts = result.response;
+
+                    for (var i = 0; i < scripts.length; i++) {
+                        box.append('<li><a class="script-item" data-id="' + scripts[i].id + '" href="#">' + scripts[i].name + '</a></li>');
+                    }
+
+                    box.show();
+                    box.css({display: 'block'});
+                    fitToWindow();
+
+                    $('.script-item').unbind('click').on('click', function(){
+                        runCallback(cb, {status: 'ok', id: $(this).attr('data-id')});
+                    });
+
+                }
+                else {
+                    runCallback(cb, {status: 'error', msg: result.msg })
+                }
+            });
+        },
+        hideScriptList: function(data, cb) {
+            $('#scriptList').hide();
+            fitToWindow();
+            runCallback(cb, {});
+        },
+        showMaximize: function(data, cb) {
+            let maximize = $('#maximize');
+            let scriptList = $('#scriptList');
+
+            maximize.find('.current-script').text('Скрипт активен и свернут');
+            $('body').css({'overflow': 'hidden'});
+            scriptList.hide();
+            maximize.show();
+            fitToWindow(150);
+
+            $('.do-maximize').unbind('click').on('click', function(){
+                $('body').css({'overflow': 'auto'});
+                maximize.hide();
+                scriptList.show();
+                fitToWindow();
+                runCallback(cb, {});
+            });
+        },
+        showScript: function(data, cb) {
+            let self = this;
+            if(self.loading)
+                return;
+
+            let params = {};
+            params.method = 'api.amoGetScript';
+            params.id = data.id;
+            params.user = data.user;
+            params.key = data.key;
+            params.entity_type = data.entity_type;
+            params.entity_id = data.entity_id;
+            params.subdomain = data.subdomain;
+
+            if (data.skipStart) {
+                $('body').addClass('hs');
+            }
+            else
+                $('body').removeClass('hs');
+            self.loading = true;
+            jQuery.ajax({
+                'type' : 'POST',
+                'dataType' : 'json',
+                'url' : '/ajax',
+                'data' : params,
+                'cache' : false,
+                'timeout' : 20000,
+                'complete' : function(result) {
+                    self.loading = false;
+                },
+                'success' : function(result) {
+                    $.app.misc.trigger('promiseCmd done', [params, result.response]);
+
+                    $.app.script.view_notes = [];
+                    $.app.script.options = [];
+                    $.app.notes.formulas = [];
+
+                    if (result.response) {
+                        $.app.addField.setFields(result.response.fields);
+
+                        if (result.response.static_fields) {
+                            $.app.addField.setStaticFields(result.response.static_fields);
+                        }
+
+                        if (result.response.view_notes) {
+                            $.app.script.view_notes = result.response.view_notes;
+                        }
+
+                        if (result.response.options) {
+                            $.app.script.options = result.response.options;
+                        }
+
+                        if (result.response.formulas) {
+                            $.app.notes.formulas = result.response.formulas;
+                        }
+
+                        if (result.response.step_web_hooks) {
+                            $.app.script.view.stepsWebHooks = result.response.step_web_hooks;
+                        }
+
+                        let box = $('.js_box');
+                        let view = $.app.script.view;
+                        box.removeClass('js_box_alert');
+                        box.show();
+
+                        view.amoUserId = data.amo_user_id;
+                        view.scriptUser = data.user;
+                        view.scriptUserKey = data.key;
+                        view.scriptDomain = data.subdomain;
+                        view.entityType = data.entity_type;
+                        view.entityId = data.entity_id;
+
+                        window.amocrm_account_id = result.response.amo_account ? result.response.amo_account.id : null;
+
+                        if (data.withoutSaving === true) {
+                            box.addClass('js_box_alert');
+                            view.withoutSaving = true;
+                        }
+                        else {
+                            box.removeClass('js_box_alert');
+                            view.withoutSaving = false;
+                        }
+
+                        view.openAndLaunchScript(result.response.id, result.response.ver, result.response.name,
+                            result.response.data, result.response.target);
+
+                        runCallback(cb, {status: 'ok'});
+                    }
+                    else {
+                        if (result.msg === 'User not found' || result.msg === 'Username is empty' ||
+                            result.msg === 'Wrong api key') {
+                            self.raiseError(Translator.trans('authentication_error'));
+                        } else if (result.msg === 'Script not found') {
+                            self.raiseError(Translator.trans('script_not_found_error'));
+                        } else if (result.msg === 'forbidden') {
+                            self.raiseError(Translator.trans('access_error'));
+                        } else if (result.code === 401) {
+                            self.raiseError(Translator.trans('amo_auth_error'));
+                        } else if (result.code === 402) {
+                            self.raiseError(Translator.trans('amo_payment_required'));
+                        } else if ((result.msg === 'amo auth error' && result.msg === 'amo crm error') && result.details) {
+                            self.raiseError(result.details);
+                        } else {
+                            self.raiseError(Translator.trans('internal_error'));
+                        }
+
+                        runCallback(cb, {status: 'error', msg: result.msg});
+                    }
+                }
+            });
+        },
+        hideScript: function(data, cb) {
+            $('.js_box').hide();
+            runCallback(cb, {});
+        },
+        checkAccess: function(data, cb) {
+            let params = {};
+            params.method = 'api.amoCheckAccess';
+            params.user = data.user;
+            params.key = data.key;
+            params.id = data.id;
+
+            $.post('/ajax', params, function(result) {
+                if (result.response) {
+                    runCallback(cb, result.response.status);
+                }
+                else runCallback(cb, result.msg);
+            });
+        },
+        raiseError: function(text) {
+            var box = $('#error_box');
+            box.find('.alert').text(text);
+            box.show();
+        },
+        saveLog: function(data, cb) {
+            if ($.app.script.options?.autoPassRegistration !== false) {
+                $.app.script.view.stopScriptAndSaveLog('forced', true, () => {
+                    runCallback(cb, {})
+                })
+            } else {
+                runCallback(cb, {})
+            }
+        }
+    };
+
+    function runCallback(cb, data) {
+        sendMessage('runCallback', {data: data, callback: cb});
+    }
+
+    function sendMessage(cmd, params) {
+        cmd += ':' + (!!params ? JSON.stringify(params) : '');
+        if (typeof hsMessageTransport !== 'undefined') {
+            hsMessageTransport.send(cmd);
+        } else {
+            top.postMessage(cmd, '*');
+        }
+    }
+
+    function receiveMessage(event) {
+        if(!event || !event.data || typeof event.data !== 'string') return;
+        var cmd = event.data.split(/:(.+)?:(.+)?/),
+            args = [];
+
+        var name = cmd[0],
+            cb = cmd[2];
+
+        if (cmd[1])
+            args = JSON.parse(cmd[1]);
+
+        var result;
+        if (messageInterface[name]) {
+            result = messageInterface[name](args, cb);
+
+            if (cb && result) {
+                runCallback(cb, result);
+            }
+        }
+    }
+
+    $('#notPairAlert .close').click(function(){
+        $('#notPairAlert').hide();
+        $('.js_box').removeClass('js_box_alert');
+    });
+
+    $('.js_close').click(function(e) {
+        e.preventDefault();
+        sendMessage('scriptClose');
+    });
+});

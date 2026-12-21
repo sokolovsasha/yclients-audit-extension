@@ -1,0 +1,124 @@
+define(['backbone', './backbone.view.elements.js', 'jquery', './../utils/container.js'],
+  /**
+   * @param {Backbone} Backbone
+   * @param {ElementsView} Backbone.View.Elements
+   * @param {JQuery} $
+   * @param {Container} Container
+   * @return {WidgetBaseView}
+   */
+  function (Backbone, ElementsView, $, Container) {
+    return ElementsView.extend(
+      /**
+       * @class WidgetBaseView
+       * @extends {Backbone.View.Elements}
+       */
+      {
+        /**
+         * @member {JQuery}
+         */
+        $el: null,
+
+
+        /**
+         * @member {Node}
+         */
+        el: null,
+
+        /**
+         * @member {Object}
+         */
+        _store: null,
+
+        /**
+         * @member {Container}
+         */
+        _container: null,
+
+        /**
+         * @member {Widget}
+         */
+        _widget: null,
+
+        /**
+         * @member {Config}
+         */
+        _config: null,
+
+        /**
+         * @member {RequesterClass}
+         */
+        _requester: null,
+
+        /**
+         * @member {RenderClass}
+         */
+        _render: null,
+
+        /**
+         * @member {NotifyClass}
+         */
+
+        _notify: null,
+        /**
+         * @member {I18nClass}
+         */
+        _i18n: null,
+
+        /**
+         * @member {String}
+         */
+        _ns: '',
+
+        /**
+         * @member {String}
+         */
+        _wc: '',
+
+        /**
+         * @param {Object} params
+         * @param {JQuery} params.el
+         * @param {String} params.ns
+         * @constructor
+         */
+        initialize: function (params) {
+          params = params || {};
+          this._$document = $(document);
+          this._container = Container;
+          this._i18n = this._container.get('i18n');
+          this. _render = this._container.get('render');
+          this._requester = this._container.get('requester');
+          this._notify = this._container.get('notify');
+          this._widget = this._container.getWidget();
+          this._config = this._container.getWidgetConfig();
+          this._wc = this._widget.code.toLowerCase();
+          this._ns = params.ns;
+        },
+
+        /**
+         * Add style on head or at element view wrapper 
+         * @method remove
+         * @param file
+         * @param head
+         */
+        appendStyles: function (file, head) {
+          head = head || false;
+          file = this._render.get('styles_path') + '/' + file + '.css?v=' + this._widget.get_version();
+          var style = $('<link/>', {href: file, rel: 'stylesheet'});
+          if(head && this._$document.find('head link[href="'+file+'"]').length > 0) return false;
+          style.appendTo(head ? this._$document.find('head') : this.$el);
+        },
+
+        /**
+         * Remove this view by taking the element out of the DOM, and listeners.
+         * @method remove
+         * @methodOf WidgetBaseView
+         * @instance
+         */
+        remove: function () {
+          this._$document.off(this._ns);
+          return Backbone.View.prototype.remove.apply(this, arguments);
+        }
+      }
+    );
+  }
+);

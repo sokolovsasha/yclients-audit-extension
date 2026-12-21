@@ -1,0 +1,818 @@
+define([
+  'jquery',
+  'twig',
+  'underscore',
+  './../lib/customModal.js',
+  './../support/Collection.js',
+  './../models/SalesBot.js',
+  './../plugins/tippy.min.js',
+], function (
+    $,
+    Twig,
+    _,
+    customModal,
+    Collection,
+    SalesBotModel,
+    tippy,
+) {
+  'use strict';
+
+  let $this,
+      App,
+      Widget,
+      Library,
+      Lang,
+      Api,
+      ModalsCollection,
+      ButtonsCollection,
+      SalesBotCollection,
+      AttachedButtons,
+      groupCollection,
+      TabTooltips = [];
+
+  function Card(AppObj) {
+    $this = this;
+
+    App = AppObj;
+    Widget = App.Widget;
+    Library = App.Library;
+    Lang = App.Lang;
+    Api = App.Api;
+
+    // Массив кнопок прикрепленных к карточке сделки
+    AttachedButtons = [];
+
+    // Коллекция групп
+    groupCollection = App.GroupsCollection;
+    // Коллекция кнопок
+    ButtonsCollection = App.ButtonsCollection;
+    // Коллекция Sales ботов
+    SalesBotCollection = App.SalesBotCollection;
+
+    ModalsCollection = new Collection();
+
+    Library.linkCSS('card');
+
+    Library.linkCSS('tippy/superbuttons');
+    Library.linkCSS('tippy/scale');
+
+    if (!+App.active_users[APP.constant('user').id]) {
+      return false;
+    }
+
+    return true;
+  }
+
+
+  Card.prototype._boot = function () {
+    return new Promise((resolve, reject) => {
+      // Запрос на получение массива связанных с карточкой кнопок
+      Api.get('/buttons/dynamic/attached', {
+        entity_type: APP.data.current_card.form.entity,
+        entity_id: APP.data.current_card.id,
+      }).then((data) => {
+        AttachedButtons = data.response.buttons;
+        resolve();
+      }, reject);
+    });
+  };
+
+  /**
+   * Рендер карточки виджета в правой колонке
+   */
+  Card.prototype.render_template = function () {
+    return new Promise((resolve, reject) => {
+      $this.cardData = collectCardData();
+
+      // Фильтруем кнопки по типу отображения
+      const filteredButtons = filterButtons(ButtonsCollection, '3', false);
+
+      // Разбираем кнопки по группам
+      const groupedButtons = {};
+      groupCollection.each(group => {
+        groupedButtons[group.id] = {
+          ...group,
+          buttons: filteredButtons.filter(button => button.group === group.id).all(),
+        };
+      });
+
+      const ungroupedButtons = filteredButtons.filter(button => !groupedButtons[button.group]).all();
+
+      Library.renderTemplate('card/right_column/widget_card', {
+        groups: Object.values(groupedButtons).sort((a, b) => a.order - b.order),
+        ungroups: ungroupedButtons,
+      }).then((output) => {
+        Library.side({
+          code: 'superbuttons',
+          side_bg: '#F5F5F5',
+          body_bg: '#fff',
+          contents: output,
+          opened: +Widget.get_settings().auto_show,
+        }, function ($Side) {
+          resolve($Side);
+        });
+      }).catch((error) => {
+        reject(error);
+      });
+    });
+  };
+
+  /**
+   * Инициализация событий виджета в правой колонке
+   */
+  Card.prototype.rightColumnEvents = function ($Side) {
+    const $ButtonsList = $Side.find(`.${App.env.widget.class_name}-drop-area`);
+    $this.buttonsListEvents($ButtonsList);
+  };
+
+  /**
+   * Рендер вкладки виджета в карточке сущности
+   */
+  Card.prototype.renderTab = function () {
+    return new Promise((resolve, reject) => {
+      $this.cardData = collectCardData();
+
+      // обёртка вкладки виджета
+      let $Wrapper = $('#f5_superbuttons');
+      // Фильтруем кнопки по типу отображения
+      const filteredButtons = filterButtons(ButtonsCollection, '2', false);
+
+      Library.renderTemplate('card/tab/widget_tab', {
+        buttons: filteredButtons.all(),
+      }).then((output) => {
+        $Wrapper.html(output);
+        resolve();
+      }).catch((error) => {
+        reject(error);
+      });
+    });
+  };
+
+  /**
+   * Инициализация событий виджета в карточке сущности
+   */
+  Card.prototype.tabEvents = function () {
+    let $ButtonsList = $(`.${App.env.widget.class_name}-tab-buttons-list`);
+    TabTooltips.forEach(instance => instance.destroy());
+    TabTooltips = [].concat($this.buttonsListEvents($ButtonsList));
+  };
+
+  /**
+   * Рендер кнопок виджета в ленте событий
+   */
+  Card.prototype.render = function () {
+    return new Promise((resolve, reject) => {
+      $this.cardData = collectCardData();
+
+      // Фильтруем кнопки по типу отображения
+      const filteredButtons = filterButtons(ButtonsCollection, '1', false);
+
+      Library.renderTemplate('card/notes_wrapper/buttons_list', {
+        buttons: filteredButtons.all(),
+      }).then((output) => {
+        $('.notes-wrapper__scroller-inner').append(output);
+        resolve();
+      }).catch((error) => {
+        reject(error);
+      });
+    });
+  };
+
+  /**
+   * Инициализация событий виджета в ленте событий
+   */
+  Card.prototype.rendered = function () {
+    const $buttonsWrapper = $('.f5_superbuttons-notes_feed-wrapper');
+    const $scroller = $('.notes-wrapper__scroller');
+
+    const notesWrapperScroll = (event) => {
+      const { scrollTop, scrollHeight, clientHeight } = event.target;
+      const isScrolledDown = scrollTop + clientHeight >= scrollHeight - 50;
+
+      return lazyUpdateButtonsWrapperStyle(isScrolledDown);
+    };
+
+    /**
+     * Функция для расчета положения блока с кнопками в ленте
+     *
+     * @param {boolean} isScrolledDown - признак того, что мы проскролили до самого конца
+     */
+    const lazyUpdateButtonsWrapperStyle = _.debounce((isScrolledDown = false) => {
+      const $notesWrapper = $('.notes-wrapper'); // Общий блок чата
+      const $taskWrapper = $notesWrapper.find('.notes-wrapper__tasks-inner-wrapper'); // Блок с задачами
+      const $feedCompose = $notesWrapper.find('.feed-compose'); // Блок с вводом сообщения
+      const $filterAndChatUsersInner = $('.notes-wrapper__filter-and-chat-users-inner'); // Блок с дополнительной информацией по карточке
+
+      const $historySettings = $notesWrapper.find('#history_settings'); // Нужен для поддержки совместимости с платформой
+      const taskWrapperIsEmpty = $taskWrapper.is(':empty');
+      const taskWrapperIsHidden = $taskWrapper.css('opacity') === '0' && $taskWrapper.css('visibility') === 'hidden';
+
+      let translateYValue = 0;
+
+      if (isScrolledDown) { // Мы проскролили до самого конца, прибавляем амовскую высоту блока
+        translateYValue = $notesWrapper.height() - $filterAndChatUsersInner.offset().top + 5;
+      } else if (!taskWrapperIsEmpty && !taskWrapperIsHidden) { // если есть блок с задачами и он не скрыт
+        translateYValue = $notesWrapper.height() - $taskWrapper.offset().top + 5;
+      } else { // Проверяем, что есть виджет настройки ленты от платформы
+        translateYValue = $historySettings.length
+            ? $notesWrapper.height() - $historySettings.offset().top + 5
+            : $notesWrapper.height() - $feedCompose.offset().top + 5;
+      }
+
+      // применяем вычисленные стили
+      $buttonsWrapper.css('transform', `translateY(-${translateYValue}px)`);
+    }, 150);
+
+    // Обработка изменения размера окна
+    $(window).on('resize', () => notesWrapperScroll({ target: $scroller.get(0) }));
+    // Обработка события скроллинга
+    $scroller.on('scroll', notesWrapperScroll);
+
+    $scroller.trigger('scroll');
+
+    // Подписываемся на событие сохранения данных в карточке
+    APP.data.current_card.$el.on('card:save:success', () => {
+      const differentCfs = Object.values(APP.data.current_card.model.changed_fields)
+          .map(value => value.match(/\[([^\]]*)\]/)?.[1])
+          .filter(value => value !== undefined);
+
+      $this.cardData = collectCardData();
+
+      $this.updateButtonsList(differentCfs, ButtonsCollection);
+      notesWrapperScroll({ target: $scroller.get(0) });
+    });
+
+    APP.data.current_card.model.on('change', () => {
+      if (APP.data.current_card.model.hasChanges()) {
+        return false;
+      }
+      const differentCfs = Object.values(APP.data.current_card.model.changed_fields)
+          .map(value => value.match(/\[([^\]]*)\]/)?.[1])
+          .filter(value => value !== undefined);
+
+      $this.cardData = collectCardData();
+
+      $this.updateButtonsList(differentCfs, ButtonsCollection);
+      notesWrapperScroll({ target: $scroller.get(0) });
+    });
+
+    $(document)
+        .off('copy', '.f5_superbuttons-modal-body')
+        .on('copy', '.f5_superbuttons-modal-body', function (event) {
+          event.preventDefault();
+          var copiedText = window.getSelection().toString();
+          var cleanedText = copiedText.replace(/\n{2}/g, '\n');
+          event.originalEvent.clipboardData.setData('text/plain', cleanedText);
+        });
+
+    $this.buttonsListEvents($buttonsWrapper);
+  };
+
+  /**
+   * Обновляет список кнопок на основе differentCfs и ButtonsCollection.
+   *
+   * @param {array} differentCfs - массив differentCfs для фильтрации коллекции кнопок.
+   * @param {array} ButtonsCollection - массив кнопок.
+   * @return {boolean}  Возвращает значение false, если никакие кнопки не изменены.
+   */
+  Card.prototype.updateButtonsList = function (differentCfs, ButtonsCollection) {
+    let changedButtons = ButtonsCollection.filter(button =>
+            button.conditions && button.conditions.some(condition =>
+                differentCfs.includes(condition.source),
+            ),
+    );
+
+    if (!changedButtons.count()) {
+      return false;
+    }
+
+    const activeButtons = filterButtons(changedButtons);
+    const inactiveButtons = _.difference(changedButtons.all(), activeButtons.all());
+
+    activeButtons.all().forEach(activeButton => {
+      let $button = $(`[data-id=${activeButton.id}]`);
+      if (!$button.length) {
+        Library.renderTemplate(`card/buttons/buttons`, {
+          button: activeButton,
+        }).then(html => {
+          let $wrapper = null;
+
+          switch (activeButton.display) {
+            case '1':
+              $wrapper = $('.f5_superbuttons-notes_feed-wrapper');
+              break;
+            case '2':
+              $wrapper = $('#f5_superbuttons').find(`.${App.env.widget.class_name}-tab-buttons-list`);
+              break;
+            case '3':
+              const $group_row = $(`[data-group-id=${activeButton.group}]`);
+              const $dropdown_content = $group_row.find(`.${App.env.widget.class_name}-dropdown__content`);
+              $group_row.removeClass('hidden');
+
+              $wrapper = $dropdown_content.length
+                  ? $dropdown_content
+                  : $group_row;
+              break;
+          }
+
+          if ($wrapper.length) {
+            $wrapper.append(html);
+          }
+        });
+      }
+    });
+
+    inactiveButtons.forEach(inactiveButton => {
+      const $button = $(`[data-id=${inactiveButton.id}]`);
+      if (!$button.length) return;
+
+      if (inactiveButton.display === '3') {
+        const $groupRow = $(`.${App.env.widget.class_name}-drop-area__row[data-group-id=${inactiveButton.group}]`);
+        if ($groupRow.find(`.${App.env.widget.class_name}-button`).length <= 1) {
+          $groupRow.addClass('hidden');
+        }
+      }
+
+      $button.remove();
+    });
+  };
+
+  /**
+   * Связывает прослушиватели событий click для предоставленного элемента $ButtonsList для обработки запуска действий с карточками.
+   *
+   * @param {Object} $ButtonsList - jQuery элемент, содержащий кнопки
+   */
+  Card.prototype.buttonsListEvents = function ($ButtonsList) {
+    $ButtonsList
+        .off('click')
+        .on('click', `.${App.env.widget.class_name}-button`, function () {
+          const $button = $(this);
+          const buttonModel = ButtonsCollection.find('id', $button.data('id')).first();
+          const handler = buttonHandlers[$button.data('button-type')];
+
+          handler($button, buttonModel);
+        })
+        .on('click', `.${App.env.widget.class_name}-dropdown__header`, function () {
+          const $dropdown = $(this).closest(`.${App.env.widget.class_name}-dropdown`);
+          $dropdown.toggleClass(`${App.env.widget.class_name}-dropdown--inactive`);
+        });
+
+    return tippy.delegate(`body`, {
+      target: `${$ButtonsList.selector} .${App.env.widget.class_name}-button`,
+      content: '',
+      onCreate(instance) {
+        const id = $(instance.reference).data('id');
+        if (id === undefined) {
+          return;
+        }
+        const buttonModel = ButtonsCollection.find('id', id).first();
+        if (!buttonModel || !buttonModel.description.length) {
+          instance.destroy();
+          return;
+        }
+        instance.setContent(buttonModel.description);
+      },
+      appendTo: document.body,
+      delay: 1000,
+      inertia: true,
+      interactive: true,
+      animation: 'scale',
+      theme: 'superbuttons',
+    });
+  };
+
+  const buttonHandlers = {
+    'trigger': function ($button, buttonModel) {
+      $button.prop({ disabled: true, title: Lang('card.button.disabled.title') });
+      buttonModel.runTrigger(APP.data.current_card.id, APP.getBaseEntity())
+          .then(function () {
+            setTimeout(() => $button.prop('disabled', false), 15000);
+            removeDisposableButton($button, buttonModel);
+          }).catch(function (error) {
+        Library.showErrorModal(error);
+      });
+    },
+    'modal': function ($button, buttonModel) {
+      const buttonModal = ModalsCollection.find('id', buttonModel.id).first();
+      if (buttonModal) {
+        buttonModal.destroy();
+        ModalsCollection.remove(buttonModal);
+        return false;
+      }
+      if (/{{.*}}/.test(buttonModel.action)) {
+        buttonModel.parseButtonAction(APP.data.current_card.id, APP.getBaseEntity()).then((data) => {
+          openModalWithButtonText(data.action, buttonModel);
+        }).catch(() => {
+          openModalWithButtonText(buttonModel.action, buttonModel);
+        });
+      } else {
+        openModalWithButtonText(buttonModel.action, buttonModel);
+      }
+      removeDisposableButton($button, buttonModel);
+    },
+    'salesbot': function ($button, buttonModel) {
+      const salesBot = SalesBotCollection.find('id', $button.data('salesbot')).first()
+          || new SalesBotModel({ id: $button.data('salesbot') }, App);
+      $button.prop({ disabled: true, title: Lang('card.button.disabled.title') });
+      salesBot.run(APP.data.current_card.id, APP.getBaseEntity()).then(function () {
+        setTimeout(() => $button.prop('disabled', false), 15000);
+        removeDisposableButton($button, buttonModel);
+      }).catch(function (error) {
+        Library.showErrorModal(error);
+      });
+    },
+    'process': function ($button, buttonModel) {
+      $button.prop({ disabled: true, title: Lang('card.button.disabled.title') });
+      buttonModel.runBpmn(APP.data.current_card.id, APP.data.current_card.form.entity)
+          .then(function () {
+            setTimeout(() => $button.prop('disabled', false), 15000);
+            removeDisposableButton($button, buttonModel);
+          }).catch(function (error) {
+        Library.showErrorModal(error);
+      });
+    },
+    'link': function ($button, buttonModel) {
+      if (/{{.*}}/.test(buttonModel.action)) {
+        buttonModel.parseButtonAction(APP.data.current_card.id, APP.getBaseEntity()).then((data) => {
+          const win = window.open(data.action, '_blank');
+          win.focus();
+        }).catch(() => {
+          const win = window.open(buttonModel.action, '_blank');
+          win.focus();
+        });
+      } else {
+        const win = window.open(buttonModel.action, '_blank');
+        win.focus();
+      }
+      removeDisposableButton($button, buttonModel);
+    },
+    'script': function ($button, buttonModel) {
+      const customFunction = new Function(buttonModel.action);
+      customFunction();
+      removeDisposableButton($button, buttonModel);
+    },
+  };
+
+  const specialConditionHandlers = {
+    'USER': {
+      // костыль для условий созданных в старой версии виджета
+      '0': (condition, cardData) => {
+        return condition.value.includes(APP.constant('user').id.toString());
+      },
+      '1': (condition, cardData) => {
+        return condition.value.includes(APP.constant('user').id.toString());
+      },
+      '2': (condition, cardData) => {
+        return condition.value.includes(APP.constant('user').id.toString());
+      },
+    },
+    'STATUS': {
+      // костыль для условий созданных в старой версии виджета
+      '0': (condition, cardData) => {
+        const status = getSourceValue(condition.source, cardData);
+        const pipeline = getSourceValue('PIPELINE_ID', cardData) || APP.constant('main_pipeline');
+        if (condition.hasOwnProperty('pipeline_id') && condition.pipeline_id !== pipeline) {
+          return false;
+        } else if (condition.value !== status) {
+          return false;
+        }
+        return true;
+      },
+      '1': (condition, cardData) => {
+        const status = getSourceValue(condition.source, cardData);
+        const pipeline = getSourceValue('PIPELINE_ID', cardData) || APP.constant('main_pipeline');
+
+        if (!condition.value.hasOwnProperty(pipeline)) {
+          return false;
+        } else if (!condition.value[pipeline].hasOwnProperty(status)) {
+          return false;
+        }
+
+        return true;
+      },
+      '2': (condition, cardData) => {
+        const status = getSourceValue(condition.source, cardData);
+        const pipeline = getSourceValue('PIPELINE_ID', cardData) || APP.constant('main_pipeline');
+        if (condition.value.hasOwnProperty(pipeline)) {
+          if (condition.value[pipeline].hasOwnProperty(status)) {
+            return false;
+          }
+        }
+        return true;
+      },
+      '7': (condition, cardData) => {
+        const status = getSourceValue(condition.source, cardData);
+        return status.length > 0;
+      },
+      '8': (condition, cardData) => {
+        const status = getSourceValue(condition.source, cardData);
+        return status.length < 1;
+      },
+    },
+    'MAIN_USER': {
+      // костыль для условий созданных в старой версии виджета
+      '0': (condition, cardData) => {
+        const source = getSourceValue(condition.source, cardData);
+        if (condition.value.includes('responsible') && source == APP.constant('user').id.toString()) {
+          return true;
+        }
+        if (condition.value.includes(source)) {
+          return true;
+        }
+        return false;
+      },
+      '1': (condition, cardData) => {
+        const source = getSourceValue(condition.source, cardData);
+        if (condition.value.includes('responsible') && source == APP.constant('user').id.toString()) {
+          return true;
+        }
+        if (condition.value.includes(source)) {
+          return true;
+        }
+        return false;
+      },
+      '2': (condition, cardData) => {
+        const source = getSourceValue(condition.source, cardData);
+        if (condition.value.includes('responsible') && source != APP.constant('user').id.toString()) {
+          return true;
+        }
+        if (!condition.value.includes(source)) {
+          return true;
+        }
+        return false;
+      },
+      '7': (condition, cardData) => {
+        const source = getSourceValue(condition.source, cardData);
+        return source.length > 0;
+      },
+      '8': (condition, cardData) => {
+        const source = getSourceValue(condition.source, cardData);
+        return source.length < 1;
+      },
+    },
+  };
+
+  //для экранирования случаев со спецсимволами
+  const escapeRegExp = (string) => {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  };
+
+  const conditionHandlers = {
+    '1': (source, value) => source === value, // Поле равно
+    '2': (source, value) => source !== value, // Поле не равно
+    '3': (source, value) => new RegExp(escapeRegExp(value), 'i').test(source), // Поле содержит
+    '4': (source, value) => !new RegExp(escapeRegExp(value), 'i').test(source), // Поле не содержит
+    '5': (source, value) => source > value, // Поле больше
+    '6': (source, value) => source < value, // Поле меньше
+    '7': (source, value) => { // Поле заполнено
+      if (typeof source === 'object') {
+        return Object.values(source).some(o => o);
+      }
+      return !!source;
+    },
+    '8': (source, value) => { // Поле не заполнено
+      if (typeof source === 'object') {
+        return !Object.values(source).some(o => o);
+      }
+      return !source;
+    },
+  };
+
+  const objectConditionHandlers = {
+    '1': (source, value) => {
+      return Object.keys(value).every(key => source[key] === value[key]);
+    },
+    '2': (source, value) => {
+      return !Object.keys(value).every(key => source[key] === value[key]);
+    },
+    '3': (source, value) => {
+      return Object.values(value).every(val => source.hasOwnProperty(val) && source[val] !== '');
+    },
+    '4': (source, value) => {
+      return !Object.values(value).every(val => source.hasOwnProperty(val) && source[val] !== '');
+    },
+  };
+
+  const checkSingleCondition = (condition, cardData) => {
+    if (typeof condition.value === 'object' && !specialConditionHandlers.hasOwnProperty(condition.source)) {
+      return checkObjectCondition(condition, cardData);
+    } else if (specialConditionHandlers.hasOwnProperty(condition.source)) {
+      if (condition.prerequisite) {
+        return specialConditionHandlers[condition.source][condition.prerequisite](condition, cardData);
+      } else {
+        // костыль для условий созданных в старой версии виджета
+        return specialConditionHandlers[condition.source]['0'](condition, cardData);
+      }
+    } else {
+      return checkNonObjectCondition(condition, cardData);
+    }
+  };
+
+  const checkNonObjectCondition = (condition, cardData) => {
+    const source = getSourceValue(condition.source, cardData);
+    const value = condition.value;
+
+    if (typeof source === 'undefined') {
+      return false;
+    }
+
+    const handler = conditionHandlers[condition.prerequisite];
+    return handler(source, value);
+  };
+
+  const checkObjectCondition = (condition, cardData) => {
+    const source = getSourceValue(condition.source, cardData);
+    const value = condition.value;
+
+    if (typeof source !== 'object') {
+      return false;
+    }
+
+    const handler = objectConditionHandlers[condition.prerequisite];
+    return handler(source, value);
+  };
+
+  /**
+   * Извлекает исходное значение из заданного источника и cardData.
+   *
+   * @param {string|number} source - Источник, из которого извлекается значение.
+   * @param {object} cardData - Объект данных карты, содержащий исходное значение.
+   * @return {any} Значение, полученное из источника.
+   */
+  const getSourceValue = (source, cardData) => {
+    if (/^\d+$/.test(source)) {
+      return cardData['CFV'][source];
+    } else {
+      return cardData[APP.data.current_card.form.entity][source];
+    }
+  };
+
+  /**
+   * Проверяет, выполнены ли все условия в заданном массиве для предоставленных данных карточки.
+   *
+   * @param {Array} conditions - Массив условий для проверки.
+   * @param {Object} cardData - Данные карты для проверки условий.
+   * @return {boolean} Возвращает значение true, если все условия выполнены верно, в противном случае значение false.
+   */
+  const checkConditions = (conditions, cardData) => {
+    return conditions.every(condition => checkSingleCondition(condition, cardData));
+  };
+
+  /**
+   * Фильтрует коллекцию кнопок по активности, отображению, типу сущности и условиям
+   * @param {Collection} buttonsCollection - коллекция кнопок
+   * @param {string} display - отображение кнопки (1 - лента событий, 2 - вкладка карточки, 3 - в блоке виджеты)
+   * @returns {Collection} - отфильтрованная коллекция кнопок
+   */
+  const filterButtons = function (buttonsCollection, display = false, dynamic) {
+    return buttonsCollection.filter(button => {
+      // eсли кнопка активна
+      if (button.active !== 'true') return false;
+      // если отображение соответствует параметру
+      if (display) {
+        if (button.display !== display) return false;
+      }
+      // если кнопка является динамической и её нет в массиве прикреплённых кнопок
+      if (button.dynamic == '1' && !AttachedButtons.includes(button.id)) return false;
+      // если у кнопки есть тип сущности и он не соответствует типу сущности карточки
+      if (button.entity_type && button.entity_type !== APP.getBaseEntity()) return false;
+      // если у кнопки есть настройка кому или какой группе показывать
+      if (!button.users.includes(APP.constant('user').id.toString()) && !button.groups.includes(APP.constant('managers')[APP.constant('user').id].group)) return false;
+      // если у кнопки есть условия то проверяем их выполнение
+      if (button.conditions && !checkConditions(button.conditions, $this.cardData)) return false;
+      return true;
+    });
+  };
+
+  /**
+   * Объединяет данные карточки и связанной карточки по заданному полю.
+   *
+   * @param {Object} cardData - Карточка, из которой извлекаются данные.
+   * @param {Object} linkedData - Связанная карточка, из которой извлекаются данные.
+   * @param {String} field - Поле, по которому объединяются данные.
+   * @return {Object} - Объединенные данные карточек.
+   */
+  const assignLinkedCardData = (cardData = {}, linkedData = {}, field = 'CFV') => {
+    if (linkedData?.[field]) {
+      cardData[field] = mergeCardValues(cardData[field], linkedData[field]);
+    }
+    return cardData;
+  };
+
+  /**
+   * Объединяет значения полей, не позволяя пустым данным из следующей
+   * связанной формы перезаписать уже найденное заполненное значение.
+   *
+   * @param {*} currentValue - Уже собранное значение.
+   * @param {*} nextValue - Значение из следующей связанной формы.
+   * @return {*} - Объединенное значение.
+   */
+  const mergeCardValues = (currentValue, nextValue) => {
+    const currentIsObject = currentValue && typeof currentValue === 'object' && !Array.isArray(currentValue);
+    const nextIsObject = nextValue && typeof nextValue === 'object' && !Array.isArray(nextValue);
+
+    if (currentIsObject && nextIsObject) {
+      return Object.keys(nextValue).reduce((result, key) => {
+        if (!Object.prototype.hasOwnProperty.call(result, key)) {
+          result[key] = nextValue[key];
+        } else {
+          result[key] = mergeCardValues(result[key], nextValue[key]);
+        }
+        return result;
+      }, { ...currentValue });
+    }
+
+    const currentIsEmpty = currentValue === '' || currentValue === null || typeof currentValue === 'undefined';
+    const nextIsEmpty = nextValue === '' || nextValue === null || typeof nextValue === 'undefined';
+
+    return currentIsEmpty && !nextIsEmpty ? nextValue : currentValue;
+  };
+
+  /**
+   * Собирает поля текущей карточки и всех связанных с ней форм.
+   *
+   * @return {Object} - Полные данные карточки для проверки условий.
+   */
+  const collectCardData = () => {
+    const cardData = extractCardData(APP.data.current_card.model?.attributes);
+    const linkedModels = APP.data.current_card.linked_forms?.form_models?.models || [];
+
+    return linkedModels.reduce((result, model) => {
+      return assignLinkedCardData(result, extractCardData(model?.attributes));
+    }, cardData);
+  };
+
+
+  /**
+   * Извлекает данные карточки из заданных атрибутов карточки.
+   *
+   * @param {Object} cardAttributes - Атрибуты карточки, из которых извлекаются данные.
+   * @return {Object} - Извлеченные данные карточки.
+   */
+  const extractCardData = (cardAttributes) => {
+    return _.reduce(cardAttributes, (result, value, key) => {
+      const match = key.match(/(\w+)\[(\w+)](\[(\w+)])?/);
+      if (match) {
+        const [, prefix, firstId, , secondId] = match;
+        if (!result[prefix]) {
+          result[prefix] = {};
+        }
+        if (secondId) {
+          if (!result[prefix][firstId]) {
+            result[prefix][firstId] = {};
+          }
+          result[prefix][firstId][secondId] = value;
+        } else {
+          result[prefix][firstId] = value;
+        }
+      } else {
+        result[key] = value;
+      }
+      return result;
+    }, {});
+  };
+
+  const openModalWithButtonText = (content, buttonModel) => {
+    const currentModal = new customModal({
+      id: buttonModel.id,
+      size: 'm',
+      content: content,
+      destroy: () => {
+        ModalsCollection.remove(currentModal);
+      },
+    }, App);
+    currentModal.render();
+    ModalsCollection.push(currentModal);
+  };
+
+  /**
+   * Удаляет динамические - одноразовые кнопки
+   *
+   * @param $button - jQuery элемент самой кнопки
+   * @param buttonModel - Модель кнопки
+   */
+  const removeDisposableButton = ($button, buttonModel) => {
+    if (buttonModel.disposable !== '1') return;
+
+    buttonModel.detach(APP.data.current_card.id, APP.data.current_card.form.entity).then(function () {
+      const $group = $button.closest(`.${App.env.widget.class_name}-drop-area__row[data-group-id]`);
+
+      $button.addClass('destroy');
+      setTimeout(() => {
+        $button.remove();
+
+        // Удаляем из массива прикрепленных кнопок
+        AttachedButtons = AttachedButtons.filter(button_id => button_id !== buttonModel.id);
+
+        // Если кнопка отображается в разделе виджетов
+        if (buttonModel.display === '3' && $group.length) {
+          if ($group.find(`.${App.env.widget.class_name}-button`).length < 1) {
+            $group.addClass('hidden');
+          }
+        }
+      }, 1000);
+    });
+  };
+
+  return Card;
+});

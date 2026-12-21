@@ -1,0 +1,27 @@
+define([], function() {
+  return () => ({
+    namespaced: true,
+
+    state: () => ({
+      aons: [],
+      defaultAon: null
+    }),
+
+    getters: {
+      defaultAon: state => state.defaultAon,
+      aons: state => state.aons,
+    },
+
+    mutations: {
+      SET_DEFAULT_AON: (state, payload) => (state.defaultAon = payload),
+      SET_AONS: (state, payload) => (state.aons = payload),
+    },
+
+    actions: {
+      get: async ({ commit }) => {
+        const r = await window.TelphinWidget.axios.get('/crm/aon');
+        commit('SET_AONS', r.data);
+      }    
+    }
+  });
+});

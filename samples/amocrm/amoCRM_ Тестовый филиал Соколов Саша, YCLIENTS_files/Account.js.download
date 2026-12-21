@@ -1,0 +1,98 @@
+define([
+    'backbone',
+    'underscore',
+    './../utils/container.js',
+],
+    /**
+     * @param {Backbone} Backbone
+     * @param {UnderscoreStatic} _
+     * @param {Container} Container
+     * @return {AccountModel}
+     */
+    function (Backbone, _, Container) {
+        return Backbone.Model.extend({
+            initialize: function (account) {
+                this.set('users', new Backbone.Collection(Object.values(APP.constant('managers'))));
+            },
+
+            boot: function () {
+                return new Promise((resolve, reject) => {
+                    this._accountCurrent({ with: "pipelines,custom_fields" }).then(data => {
+                        _.each(data._embedded, (_embedded, key) => {
+                            if (key === 'custom_fields') {
+                                let entities = { 'products': 'product', 'invoices': 'invoice', 'supliers': 'supplier',  'customers': 'customer', 'leads': 'lead', 'companies': 'company', 'contacts': 'contact' };
+                                this.set('custom_fields', new Backbone.Collection([]));
+                                _.each(_embedded, (fields, key) => {
+                                    if (key == 'catalogs') {
+                                        if(APP.constant('account').products.enabled && fields.hasOwnProperty(APP.constant('account').products.catalog_id)) {
+                                            _.each(fields[APP.constant('account').products.catalog_id], (field) => this.get('custom_fields').push(_.extend(field, {id: field.id + '_' + entities[key], uid: field.id, entity: entities['products'] })));
+                                        }
+
+                                        if(APP.constant('account').suppliers.enabled && fields.hasOwnProperty(APP.constant('account').suppliers.catalog_id)) {
+                                            _.each(fields[APP.constant('account').suppliers.catalog_id], (field) => this.get('custom_fields').push(_.extend(field, {id: field.id + '_' + entities[key], uid: field.id, entity: entities['suppliers'] })));
+                                        }
+
+                                        if(APP.constant('account').invoices.enabled && fields.hasOwnProperty(APP.constant('account').invoices.catalog_id)) {
+                                            _.each(fields[APP.constant('account').invoices.catalog_id], (field) => this.get('custom_fields').push(_.extend(field, {id: field.id + '_' + entities[key], uid: field.id, entity: entities['invoices'] })));
+                                        }
+                                    } else {
+                                        _.each(fields, (field) => this.get('custom_fields').push(_.extend(field, { id: field.id + '_' + entities[key], uid: field.id, entity: entities[key] })));
+                                    }
+                                });
+                            } else if (key === 'pipelines') {
+                                this.set('leads_statuses', new Backbone.Collection(_.map(_embedded, pipe => pipe)));
+                            } else {
+                                this.set(key, new Backbone.Collection(_embedded));
+                            }
+                        });
+                        resolve(this);
+                    }).catch(err => {
+                        reject(err.code + ": " + err.message);
+                    });
+                })
+            },
+
+            /**
+             * Get collection account active users
+             */
+            getActiveUsers: function () {
+                return new Backbone.Collection(this.get('users').where({ active: true }));
+            },
+
+            getStatuses: function () {
+                if (this.get('leads_statuses') instanceof Backbone.Collection) {
+                    let statuses = new Backbone.Collection();
+                    this.get('leads_statuses').each((pipe) => {
+                        if (pipe.has('statuses')) {
+                            _.each(pipe.get('statuses'), status => statuses.push(status))
+                        }
+                    });
+                    return statuses;
+                }
+                return new Backbone.Collection();
+            },
+
+            getPipelines: function () {
+                if (this.get('leads_statuses') instanceof Backbone.Collection) {
+                    return this.get('leads_statuses');
+                }
+                return new Backbone.Collection();
+            },
+
+            /**
+             * Get account data
+             * @param {Object} args
+             * @returns {any}
+             */
+            _accountCurrent: function (args) {
+                return new Promise(function (resolve, reject) {
+                    $.get('/api/v2/account', args).done(function (data) {
+                        resolve(data);
+                    }).fail(function (xhr, err) {
+                        reject({ 'code': xhr.statusCode, 'message': err });
+                    });
+                });
+            },
+        })
+    }
+);

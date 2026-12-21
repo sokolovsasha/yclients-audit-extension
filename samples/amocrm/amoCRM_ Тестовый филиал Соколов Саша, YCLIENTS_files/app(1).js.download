@@ -1,0 +1,332 @@
+define([
+    "json!./env.json",
+    "jquery",
+    "underscore",
+    "./lang/ru.js",
+    "./lib/library.js",
+    "./lib/api.js",
+    "./lib/notify.js",
+    "./support/Collection.js",
+    "moment"
+], function (
+    env,
+    $,
+    _,
+    LangJS,
+    LibraryJS,
+    ApiJS,
+    NotifyJS,
+    Collection,
+    MomentJs
+) {
+    "use strict";
+
+    let $this, Widget, Lang, Library, Api, Config;
+    let dbPromise; // Промис для открытия IndexedDB
+
+    function App(WidgetObj) {
+        $this = this;
+        this.env = env;
+        this.Widget = Widget = WidgetObj;
+
+        this.area = APP.getV3WidgetsArea();
+        this.areaArray = ["contacts.card","companies.card","leads.card"];
+        this.Settings = null;
+        this.Classes = { Collection: Collection };
+
+        // Инициализация IndexedDB
+        dbPromise = initIndexedDB();
+    }
+
+    // Инициализация базы данных IndexedDB
+    function initIndexedDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open($this.env.widget.code, 1);
+
+            request.onupgradeneeded = function (event) {
+                const db = event.target.result;
+                // Создаем хранилище объектов "phones" с ключом phone
+                if (!db.objectStoreNames.contains("phones")) {
+                    const store = db.createObjectStore("phones", { keyPath: "phone" });
+                    // Создаем индекс для поиска по phone
+                    store.createIndex("phoneIndex", "phone", { unique: true });
+                }
+            };
+
+            request.onsuccess = function (event) {
+                resolve(event.target.result);
+            };
+
+            request.onerror = function (event) {
+                Library.notify("Регион по телефону", "Ошибка инициализации");
+                reject(event.target.error);
+            };
+        });
+    }
+
+    // Управление кэшем телефонов: добавление/обновление записей в IndexedDB
+    App.prototype.managePhoneCache = async function (phones) {
+        try {
+            const db = await dbPromise;
+            const transaction = db.transaction(["phones"], "readwrite");
+            const store = transaction.objectStore("phones");
+
+            // Обрабатываем каждый телефон
+            for (const phoneData of phones) {
+                const normalizedPhone = phoneData.phone;
+                const request = store.get(normalizedPhone);
+
+                // Генерируем случайное количество дней от 26 до 33
+                const randomDays = Math.floor(Math.random() * (33 - 26 + 1)) + 26;
+                const expiresAt = MomentJs().add(randomDays, 'days').valueOf();
+                const updatedPhoneData = {
+                    ...phoneData,
+                    expires_at: expiresAt
+                };
+
+                await new Promise((resolve, reject) => {
+                    request.onsuccess = function (event) {
+                        const existing = event.target.result;
+                        if (existing) {
+                            store.put(updatedPhoneData).onsuccess = resolve;
+                        } else {
+                            store.add(updatedPhoneData).onsuccess = resolve;
+                        }
+                    };
+                    request.onerror = function (event) {
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            return new Promise((resolve, reject) => {
+                transaction.oncomplete = () => {
+                    resolve();
+                };
+                transaction.onerror = (event) => {
+                    reject(event.target.error);
+                };
+            });
+        } catch (error) {
+            Library.notify("Регион по телефону", "Ошибка при сохранении данных");
+            throw error;
+        }
+    };
+
+    // Получение данных из кэша по массиву телефонов или всех записей
+    App.prototype.getPhonesFromCache = async function (phones = null) {
+        try {
+            const db = await dbPromise;
+            const transaction = db.transaction(["phones"], "readwrite"); // readwrite для удаления устаревших записей
+            const store = transaction.objectStore("phones");
+            const result = [];
+
+            if (phones && phones.length > 0) {
+                // Получаем данные только для указанных номеров
+                for (const phone of phones) {
+                    const request = store.get(phone);
+                    await new Promise((resolve, reject) => {
+                        request.onsuccess = async function (event) {
+                            const record = event.target.result;
+                            if (record) {
+                                // Проверяем, не истек ли срок действия записи
+                                const now = MomentJs().valueOf();
+                                if (record.expires_at && record.expires_at < now) {
+                                    await $this.deletePhoneFromCache(phone);
+                                } else {
+                                    result.push(record);
+                                }
+                            }
+                            resolve();
+                        };
+                        request.onerror = function (event) {
+                            reject(event.target.error);
+                        };
+                    });
+                }
+            } else {
+                // Получаем все записи
+                const request = store.getAll();
+                await new Promise((resolve, reject) => {
+                    request.onsuccess = async function (event) {
+                        const records = event.target.result;
+                        const now = MomentJs().valueOf();
+                        for (const record of records) {
+                            if (record.expires_at && record.expires_at < now) {
+                                await $this.deletePhoneFromCache(record.phone);
+                            } else {
+                                result.push(record);
+                            }
+                        }
+                        resolve();
+                    };
+                    request.onerror = function (event) {
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            // Возвращаем объект, имитирующий Collection
+            return {
+                items: result,
+                find: function (key, value) {
+                    const found = this.items.find(item => item[key] === value);
+                    return {
+                        count: () => (found ? 1 : 0),
+                        first: () => found || null
+                    };
+                },
+                all: () => result
+            };
+        } catch (error) {
+            Library.notify("Регион по телефону", "Ошибка при получении данных");
+            throw error;
+        }
+    };
+
+    // Удаление записи из кэша
+    App.prototype.deletePhoneFromCache = async function (phone) {
+        try {
+            const db = await dbPromise;
+            const transaction = db.transaction(["phones"], "readwrite");
+            const store = transaction.objectStore("phones");
+            await new Promise((resolve, reject) => {
+                const request = store.delete(phone);
+                request.onsuccess = resolve;
+                request.onerror = function (event) {
+                    reject(event.target.error);
+                };
+            });
+        } catch (error) {
+            throw error;
+        }
+    };
+
+
+    App.prototype.init = function () {
+        Widget.name = env.widget.name;
+        Widget.version = env.widget.version;
+        Widget.host = env.widget.host;
+        Widget.url = `https://${Widget.host}`;
+        Widget.script_url = `${Widget.params.path}/vendor`;
+        Widget.locale = APP.lang_id;
+
+        this.id = Widget.get_settings().widget_id;
+        this.token = Widget.get_settings().token;
+        this.w_code = Widget.get_settings().widget_code;
+        this.w_version = Widget.get_version();
+        this.active_users = Widget.get_settings().active_users
+            ? JSON.parse(Widget.get_settings().active_users)
+            : {};
+
+        this.Lang = Lang = LangJS;
+        this.Library = Library = new LibraryJS(this);
+        this.Library.setLangPack(LangJS);
+        this.Library.linkCSS("app");
+        this.Api = Api = new ApiJS(this);
+        this.Notify = new NotifyJS(this);
+
+        if (!+this.active_users[APP.constant("user").id]) {
+            return;
+        }
+
+        if (Widget.get_install_status() != "installed") {
+            return;
+        }
+
+        $this.renderRegionPhone();
+        return true;
+    };
+
+    App.prototype.settings = function ($settings_modal) {
+        $settings_modal.parents(".modal-body").addClass("hidden");
+        $settings_modal.parent().addClass(`${this.w_code}_settings`);
+
+        require([Widget.script_url + "/controller/Settings.js"], function (Settings) {
+            $this._bootConfig().then(() => {
+                $this.Settings = new Settings($this);
+            });
+        });
+    };
+
+    App.prototype.renderRegionPhone = function () {
+        if($this.areaArray.includes($this.area)){
+            require([Widget.script_url + "/controller/Card.js"], function (RegionPhone) {
+                new RegionPhone($this);
+            });
+        }
+    };
+
+    App.prototype.getErrorMessage = function (data = "") {
+        if (data.error) {
+            if (data.error.message) {
+                switch (typeof data.error.message) {
+                    case "string":
+                        if (Lang(data.error.message)) {
+                            return Lang(data.error.message);
+                        }
+                        return data.error.message;
+                    case "object":
+                        break;
+                }
+            } else if (data.error.code && Lang(`errors.${data.error.code}`)) {
+                if (Lang(`errors.${data.error.code}`)) {
+                    return Lang(`errors.${data.error.code}`);
+                }
+                return Lang(`errors.error`);
+            }
+        }
+        return Lang("Unexpected error");
+    };
+
+    App.prototype._bootConfig = function() {
+        return new Promise((resolve, reject) => {
+            require([
+                Widget.script_url + '/models/User.js',
+                Widget.script_url + '/models/Config.js',
+            ], function(
+                User,
+                Config,
+            ) {
+                $this.config = new Config([], $this, Widget, $this.Library, Lang);
+
+                if (
+                    Widget.get_settings().widget_id == undefined &&
+                    Widget.get_settings().token == undefined ||
+                    Widget.get_install_status() == 'not_configured' ||
+                    Widget.get_install_status() == 'install'
+                ) {
+                    return resolve();
+                }
+
+                $this.loadConfig(function(data) {
+                    $this.config = new Config(data, $this, Widget, $this.Library, Lang);
+                    $this.active = data.active;
+                    $this.status = data.status;
+                    $this.expired = data.status_expired;
+                    return resolve();
+                });
+            });
+        });
+    };
+
+    App.prototype.loadConfig = function(callback) {
+        Api.get('/loadConfig')
+            .done(function(data) {
+                if (data.status !== true || !data.response) {
+                    if (data.error.code === 405 || data.error.code === 402) {
+                        Library.notify("Регион по телефону", "Виджет деактивирован")
+                    }
+                    callback([]);
+                } else {
+                    callback(data.response);
+                }
+            })
+            .fail(function() {
+                $this.error(Lang('errors.response.error.config'));
+                callback([]);
+            });
+    };
+
+    return App;
+});
