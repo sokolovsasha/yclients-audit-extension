@@ -9,8 +9,7 @@
   const allowedDomains = [
     'yclients.ru',
     'yclients.com',
-    'amocrm.ru',
-    'helpdeskeddy.com'
+    'amocrm.ru'
   ];
   const isAllowedHost = allowedDomains.some(
     domain => host === domain || host.endsWith('.' + domain)
