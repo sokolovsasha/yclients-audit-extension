@@ -82,7 +82,9 @@
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       chrome.storage.local.get({ banEnabled: true }, r => {
         if (chrome.runtime?.lastError) return;
-        window.dispatchEvent(new CustomEvent('suna-toggle-ban', { detail: r.banEnabled }));
+        const enabled = r.banEnabled !== false;
+        document.documentElement?.setAttribute('data-suna-ban-enabled', String(enabled));
+        window.dispatchEvent(new CustomEvent('suna-ban-init', { detail: enabled }));
       });
     }
 
@@ -118,14 +120,10 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (window.__sunaEddyDisabled) {
       // Пока не знаем настройку — тоже не делаем ничего, кроме ответа
-      if (msg && (msg.type === 'toggle-ban' || msg.type === 'add-to-note')) {
+      if (msg && msg.type === 'add-to-note') {
         sendResponse({ ok: false, error: 'eddy disabled' });
         return;
       }
-    }
-
-    if (msg && msg.type === 'toggle-ban') {
-      window.dispatchEvent(new CustomEvent('suna-toggle-ban', { detail: msg.enabled }));
     }
 
     if (msg && msg.type === 'add-to-note') {
