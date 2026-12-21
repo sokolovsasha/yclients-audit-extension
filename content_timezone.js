@@ -220,12 +220,15 @@
     ) return false;
 
     if (cityDd && (target === cityDd || cityDd.contains(target))) return true;
+    const changedNodes = [...record.addedNodes, ...record.removedNodes];
+    const onlyOwnTimeNodes = changedNodes.length > 0 && changedNodes.every(node =>
+      node.nodeType === 1 && node.matches('.suna-loyalty-time')
+    );
+
     if (
       loyaltyBlock &&
       (target === loyaltyBlock || loyaltyBlock.contains(target)) &&
-      !Array.from(record.addedNodes).every(node =>
-        node.nodeType === 1 && node.matches('.suna-loyalty-time')
-      )
+      !onlyOwnTimeNodes
     ) return true;
 
     for (const node of [...record.addedNodes, ...record.removedNodes]) {
