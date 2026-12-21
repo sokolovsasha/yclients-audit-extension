@@ -66,9 +66,7 @@
 
   function injectManagerCopy() {
     const nameEl = document.querySelector('#manager_block .col-xs-8 h3');
-    if (!nameEl || nameEl.dataset.sunaCopyDone) return false;
-
-    nameEl.dataset.sunaCopyDone = '1';
+    if (!nameEl || nameEl.querySelector('.suna-manager-copy')) return false;
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -95,13 +93,34 @@
     return true;
   }
 
-  // Обычно блок уже есть к document_idle. Если он загружается позже,
-  // наблюдаем за DOM только до появления имени менеджера.
-  if (!injectManagerCopy()) {
-    const root = document.body || document.documentElement;
-    const observer = new MutationObserver(() => {
-      if (injectManagerCopy()) observer.disconnect();
-    });
-    observer.observe(root, { childList: true, subtree: true });
+  // Проверяем блок при первой загрузке и продолжаем отслеживать его
+  // точечно: YCLIENTS может заменить manager_block или его содержимое
+  // после первоначальной отрисовки.
+  function containsManagerBlock(node) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    return node.id === 'manager_block' || Boolean(node.querySelector('#manager_block'));
   }
+
+  function isManagerMutation(record) {
+    const target = record.target;
+    if (target.nodeType === Node.ELEMENT_NODE &&
+        (target.id === 'manager_block' || target.closest('#manager_block'))) {
+      return true;
+    }
+
+    for (const node of record.addedNodes) {
+      if (containsManagerBlock(node)) return true;
+    }
+    for (const node of record.removedNodes) {
+      if (containsManagerBlock(node)) return true;
+    }
+    return false;
+  }
+
+  injectManagerCopy();
+
+  const observer = new MutationObserver(records => {
+    if (records.some(isManagerMutation)) injectManagerCopy();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
 })();
