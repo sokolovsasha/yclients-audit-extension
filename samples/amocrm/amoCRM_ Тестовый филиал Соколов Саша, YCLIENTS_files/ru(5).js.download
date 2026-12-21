@@ -1,0 +1,266 @@
+define(function () {
+  "use strict";
+
+  let L = {};
+
+  L["widget"] = "Виджет";
+  L["widget.name"] = "Платформа";
+  L["comf5"] = "Команда F5";
+
+  /** PAYMENT */
+  L["payment.valut"] = "руб";
+  L["payment.per_months"] = "руб/мес";
+  L["payment.as_gift"] = "в подарок";
+  L["payment.count_users"] = "Количество пользователей";
+  L["payment.status.free"] = "Виджет является бесплатным для использования";
+  L["payment.status.free.info"] =
+    "Виджет является бесплатным для использования, и не имеет никаких ограничений.";
+  L["payment.status.fixed.-2"] = "Не удалось получить статус";
+  L["payment.status.fixed.-1"] = "Истек срок пробной версии";
+  L["payment.status.fixed.0"] = "Виджет действует на пробной версии до";
+  L["payment.status.fixed.1"] = "Виджет оплачен";
+  L["payment.status.fixed.info"] =
+    "Виджет имеет фиксированную стоимость <b>{{price}} руб</b>. Можно оплатить через расчетный счет, для этого <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>оставьте заявку или свяжитесь</a> с нами любым удобным для вас способом.";
+  L["payment.status.subscribe.info_old"] =
+    "Стоимость подписки на виджет <b>{{price}} руб в месяц</b> за каждого пользователя в аккаунте amoCRM, <b>минимум 5 пользователей</b>. Так же можно оплатить через расчетный счет, для этого <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>оставьте заявку или свяжитесь</a> с нами любым удобным для вас способом.";
+  L["payment.status.subscribe.info"] =
+    "Для получения счёта на оплату <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>свяжитесь</a> с нами любым удобным для вас способом.";
+  L["payment.status.subscribe.-2"] = "Не удалось получить статус подписки";
+  L["payment.status.subscribe.-1"] = "Просрочен";
+  L["payment.status.subscribe.0"] = "Демо до";
+  L["payment.status.subscribe.1"] = "Оплачен до";
+  L["payment.choise"] = "Оплата на {{pluraze_months}}";
+  L["payment.user.count"] = "{{user_count}} пользователей до";
+  L["payment.months.gift"] = "{{monthsgift}} месяца в подарок";
+  L["payment.action.online"] = "Оплатить онлайн";
+  L["payment.action.request"] = "Оставить заявку";
+  L["payment.action.advice"] = "Консультация";
+
+  /** SETTINGS  */
+  L["tab.settings.settings"] = "Настройки";
+  L["tab.settings.roles"] = "Пользователи";
+  L["tab.settings.roles.info"] =
+    "Выберите пользователей. Активный пользователь может пользоваться виджетом.";
+  L["tab.settings.payment"] = "Оплата";
+  L["tab.settings.users"] = "Пользователи";
+  L["tab.settings.users.admin"] = "Админ";
+  L["tab.settings.users.active"] = "Активен";
+  L["tab.settings.users.search.placeholder"] = "Имя/e-mail";
+  L["tab.settings.users.collapse.title"] = "Свернуть/развернуть все";
+  L["tab.settings.users.all_user.title"] =
+    "Включить всех пользователей в этом аккаунте. Обратите внимание, что добавленные позднее пользователи НЕ будут активированы автоматически.";
+  L["tab.settings.users.input_user.title"] =
+    "Включить всех пользователей в этой группе. Обратите внимание, что добавленные позднее пользователи НЕ будут активированы автоматически.";
+
+  L["settings.setup.phone"] = "Номер телефона*";
+  L["settings.setup.phone.support"] = "для технической поддержки";
+  L["settings.setup.phone_placeholder"] = " ";
+  L["settings.setup.token_placeholder"] = " ";
+  L["settings.setup.partner_code"] = "Код партнера";
+  L["settings.setup.partner_code_prompt"] =
+    "Введите код партнера, если ставите решение своему клиенту. Клиент не закреплен.";
+  L["settings.setup.partner_code_error"] = "Неверный код партнера";
+  L["settings.setup.partner_code_success"] = "Клиент успешно закреплен";
+  L["settings.setup.loading"] = "Загрузка...";
+
+  L["support.phone"] = "+7 (495) 181-08-05";
+  L["support.email"] = "widget@comf5.ru";
+
+  L["support.text"] = "Напишите нам и мы найдем решение Вашей задачи.";
+  L["support.all_widgets"] = "Все виджеты";
+
+  /**  */
+  L["Saved!"] = "Сохранено!";
+  L["Setup"] = "Настроить";
+  L["More"] = "Подробнее";
+  L["Save"] = "Сохранить";
+  L["Users"] = "Пользователи";
+  L["Options"] = "Параметры";
+  L["Statuses"] = "Этапы";
+  L["Settings"] = "Настройки «{{name}}»";
+  L["SwitchOnEveryone"] = "Включить всех";
+  L["SwitchOffEveryone"] = "Выключить всех";
+  L["Exception"] = "Задачи исключения";
+  L["Import"] = "Импорт";
+  L["Cancel"] = "Отменить";
+  L["Confirm"] = "Подтвердить";
+  L["Save"] = "Сохранить";
+  L["Apply"] = "Применить";
+  L["success"] = "Успешно";
+  L["success.save"] = "Успешно сохранен";
+
+  L["1 fields"] = "Поля контакта";
+  L["contact fields"] = "Поля контакта";
+  L["2 fields"] = "Поля сделки";
+  L["lead fields"] = "Поля сделки";
+  L["3 fields"] = "Поля компании";
+  L["company fields"] = "Поля компании";
+  L["4 fields"] = "Системные поля";
+  L["company fields"] = "Поля системы";
+  L["users fields"] = "Пользователи";
+
+  /** GroupingFields */
+  L["Automatically collapse groups"] = "Автоматически сворачивать группы";
+
+  /** Запрет сделок без задач */
+  L["Allow modal to close"] = "Разрешить закрытие окна";
+
+  /**  */
+  L["Number of elements"] = "Кол-во элементов: ";
+
+  // TaskNoTransfer
+  L["Allow time change"] = "Разрешить изменение времени без изменения даты";
+  L["Allow rebuild on execution"] =
+    "Разрешить закрытие путем быстрой постановки следующей задачи";
+
+  /** ERRORS */
+  L["The «%s» field cannot be empty!"] = "Поле «%s» не может быть пустым!";
+  L["Bad Request"] = "Неверная структура массива передаваемых данных";
+  L["Unexpected error"] = "Произошла непредвиденная ошибка";
+
+  L["errors.error"] = "Ошибка";
+  L["errors.init.error"] = "Ошибка инициализации виджета";
+  L["errors.save.error"] = "Не удалось сохранить данные";
+  L["errors.response.error"] = "Не удалось выполнить запрос";
+
+  L["errors.400"] = "Неверная структура массива передаваемых данных";
+  L["errors.405"] = "Истек срок подписки виджета";
+
+  /* ROLES */
+  L["roles.user"] = "Пользователь";
+  L["roles.is_active"] = "Активный";
+  L["roles.is_admin"] = "Администратор";
+
+  /** Вкладка "Оплата" */
+  L["tab.settings.billing"] = "Оплата";
+  // статус оплаты
+  L["billing.status.label"] = "Текущий статус:";
+  L["billing.status.0"] = "Демо режим";
+  L["billing.status.-1"] = "Просрочен";
+  L["billing.status.1"] = "Оплачен";
+  L["billing.status.expiration"] = "(до {{date}})";
+  L["billing.status.users"] = "для {{pluraze_users}}";
+  // блок опции оплаты
+  L["billing.option.title.free"] = "Бесплатно";
+  L["billing.option.bonus"] = "+ {{pluraze_months}} в подарок";
+  L["billing.option.button.details"] = "Подробнее";
+  L["billing.summary.price"] = "{{price}} {{sign}}";
+  // блок "Итого"
+  L["billing.summary.title"] = "Сумма";
+  L["billing.summary.expiration"] = "до {{date}}";
+  L["billing.summary.bonus"] = "+ {{pluraze_months}} в подарок";
+  L["billing.summary.price"] = "{{price}} {{sign}}";
+  L["billing.summary.price.free"] = "Бесплатно";
+  // блок информации о стоимости подписки
+  L["billing.info"] =
+    "Стоимость подписки - {{price}} руб в месяц за пользователя в amoCRM. Минимум {{min_users}} пользователей.";
+  L["billing.button.payonline"] = "Оплатить онлайн";
+  L["billing.button.requestinvoice"] = "Запросить счет";
+  // модальное окно "Запросить счёт"
+  L["billing.requestinvoice.title"] = "Запросить счет";
+  L["billing.requestinvoice.phone.label"] = "Номер телефона:";
+  L["billing.requestinvoice.phone.placeholder"] = "+7 (___) ___-__-__";
+  L["billing.requestinvoice.message"] = "Свяжемся в течение 15 минут";
+
+  /* PLURALIZE */
+  L["pluralize.months"] = "месяц,месяца,месяцев";
+  L["pluralize.currency"] = "рубль,рубля,рублей";
+  L["pluralize.users"] = "пользователь,пользователя,пользователей";
+  /** Родительный падеж — для фраз вида "для 21 пользователя" */
+  L["pluralize.users.genitive"] = "пользователя,пользователей,пользователей";
+
+  /** CfSelectSearch */
+  L["subwidget.CfSelectSearch.search"] = "Поиск";
+  L["subwidget.CfSelectSearch.search ..."] = "Поиск...";
+  L["subwidget.CfSelectSearch.select"] = "Выбрать";
+  L["subwidget.CfSelectSearch.not_filled"] = "Не заполнено";
+  L["subwidget.CfSelectSearch.import_settings"] = "Настройки импорта";
+  L["subwidget.CfSelectSearch.search_in_settings"] = "Поиск полей в настройках";
+
+  /** HistorySettings */
+  L["subwidget.HistorySettings.all"] = "все";
+  L["subwidget.HistorySettings.tasks"] = "задачи";
+  L["subwidget.HistorySettings.notes"] = "примечания";
+  L["subwidget.HistorySettings.mails"] = "письма";
+  L["subwidget.HistorySettings.calls"] = "звонки";
+  L["subwidget.HistorySettings.chats"] = "чаты";
+
+  /** LeadsWithoutTaskNotify */
+  L["subwidget.LeadsWithoutTaskNotify.close"] = "Закрыть";
+  L["subwidget.LeadsWithoutTaskNotify.html"] = `
+		<div id="{{code}}"><table><tr><td>
+			<div id="{{code}}_header">
+				<h2>Есть сделки без задач!</h2>
+				Запрещено работать в системе без задачи в активной сделке.
+				<br>
+				Перейдите в указанные ниже сделки и поставьте следующую задачу.
+			</div>
+			<div id="{{code}}_inner"></div>
+			{{content}}
+		</td></tr></table></div>
+	`;
+
+  /** ResultsOfLists */
+  L["subwidget.ResultsOfLists.summary_title"] = "Итоги для поля";
+  L["subwidget.ResultsOfLists.summary_title.sum"] = "Сумма";
+  L["subwidget.ResultsOfLists.summary_title.avg"] = "Средннее";
+  L["subwidget.ResultsOfLists.summary_title.min"] = "Мин.";
+  L["subwidget.ResultsOfLists.summary_title.max"] = "Макс.";
+  L["subwidget.ResultsOfLists.summary_title.count"] = "Кол-во";
+
+  /** CustomLogo */
+  L["subwidget.CustomLogo.input_url_placeholder"] = "url логотипа";
+  L["subwidget.CustomLogo.input_url_title"] =
+    "Укажите прямую ссылку на ваш логотип";
+
+  /** TaskNoDelete */
+  L["subwidget.TaskNoDelete.denied.edit"] = "Запрещено редактировать";
+  L["subwidget.TaskNoDelete.denied.delete"] = "Запрещено <br> удалять";
+  L["subwidget.TaskNoDelete.denied.close"] = "Запрещено закрытие чужих задач";
+  L["subwidget.TaskNoDelete.admit.edit"] = "Разрешено редактировать";
+  L["subwidget.TaskNoDelete.admit.delete"] = "Разрешено <br> удалять";
+  L["subwidget.TaskNoDelete.admit.close"] =
+    "Разрешено закрытие <br> чужих задач";
+
+  /** MultifieldVals */
+  L["subwidget.MultifieldVals.select"] = "Выбрать";
+  L["subwidget.MultifieldVals.values"] = "значение,значения,значений,значения";
+  L["subwidget.MultifieldVals.select_all"] = "Выбрать всё";
+
+  /** TaskResultRequire */
+  L["subwidget.TaskResultRequire.symbols_count"] =
+    "Введите от {{min_len}} символов";
+
+  /** TwoResp */
+  L["subwidget.TwoResp.search ..."] = "Поиск...";
+  L["subwidget.TwoResp.not_selected"] = "Не выбрано";
+
+  /** WhoChangedTask */
+  L["subwidget.WhoChangedTask.robot"] = "Робот";
+  L["subwidget.WhoChangedTask.user_deleted"] = "Пользователь удален";
+  L["subwidget.WhoChangedTask.changed"] = "Изменил:&nbsp;{{name}}&nbsp;";
+
+  /** CustomTimezone */
+  L["subwidget.CustomTimezone.search..."] = "Поиск...";
+
+  /** ColoredLists */
+  L["subwidget.ColoredLists.select"] = "Список";
+  L["subwidget.ColoredLists.multiselect"] = "Мультисписок";
+
+  /** ERRORS */
+  L["This user is not active"] = "Вы не включены в виджете";
+
+  /* AMOCRM */
+  L["amocrm.currency.code"] = "RUB";
+  L["amocrm.currency.sign"] = "₽";
+
+  return function (term, replace = {}) {
+    let phrase = L[term] || term;
+    if (L[term] && typeof L[term] == "string") {
+      phrase = L[term].toString().replace(/{{([^}]+)}}/g, function (s, key) {
+        return replace[key] ? "" + replace[key] : s;
+      });
+    }
+    return phrase;
+  };
+});

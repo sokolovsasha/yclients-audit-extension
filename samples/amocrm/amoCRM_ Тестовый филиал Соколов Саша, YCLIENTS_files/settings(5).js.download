@@ -1,0 +1,272 @@
+define([
+  '../assets/icons.js'
+], function (icons) {
+  const template = `
+    <div class="settings">
+      <div class="settings__label">
+        {{ label ? label + ' · ' + phone : phone }}
+      </div>
+
+      <el-popconfirm
+        width="270"
+        hide-icon
+        :title="$t('off_phone_visible.text')"
+        :confirm-button-text="$t('off_phone_visible.confirm')"
+        :cancel-button-text="$t('off_phone_visible.cancel')"
+        @confirm="beforeChangePhoneVisible"
+      >
+        <template #reference>
+          <el-switch
+            :value="phoneVisible"
+            :active-text="$t('off_phone_visible.title')"
+            class="settings__work-phone"
+            size="small"
+            :loading="phoneLoading"
+          />
+        </template>
+      </el-popconfirm>
+
+      <template v-if="webrtc">
+        <el-switch
+          :value="webrtc"
+          :active-text="$t('use_webrtc.title')"
+          class="settings__work-phone"
+          size="small"
+          :loading="modeLoading"
+          :before-change="beforeChangePhoneMode"
+        />
+      </template>
+      <template v-else>
+        <el-popconfirm
+          width="270"
+          hide-icon
+          :title="$t('use_webrtc.text')"
+          :confirm-button-text="$t('use_webrtc.confirm')"
+          :cancel-button-text="$t('use_webrtc.cancel')"
+          @confirm="beforeChangePhoneMode"
+        >
+          <template #reference>
+            <el-switch
+              :value="webrtc"
+              :active-text="$t('use_webrtc.title')"
+              class="settings__work-phone"
+              size="small"
+              :loading="modeLoading"
+            />
+          </template>
+        </el-popconfirm>
+      </template>
+
+      <el-switch
+        v-if="webrtc"
+        v-model="callWaiting"
+        :active-text="$t('call_waiting')"
+        class="settings__work-phone"
+        size="small"
+      />
+
+      <el-switch
+        v-if="webrtc"
+        v-model="closeCallOnHangup"
+        :active-text="$t('close_call_card.title')"
+        class="settings__open-on-call"
+        size="small"
+      />
+      <div v-if="webrtc && closeCallOnHangup">
+        <el-checkbox
+          v-model="closeOnOutCallHangup"
+          :label="$t('close_call_card.out')"
+          class="tlph-close-on-call"
+          />
+          <el-checkbox
+          v-model="closeOnInCallHangup"
+          :label="$t('close_call_card.in')"
+          class="tlph-close-on-call"
+        />
+      </div>
+
+      <el-switch
+        v-model="isOpenCardOnCall"
+        :active-text="$t('open_call_card')"
+        class="settings__open-on-call"
+        size="small"
+      />
+
+      <el-switch
+        v-model="isMusicOnIncCall"
+        :active-text="$t('incoming_call_audio')"
+        class="settings__music-on-inccall"
+        size="small"
+      />
+
+      <div class="settings__processing-call-sec ">
+        <div class="tlp-input-number">
+          <input
+            v-model.number="procCallSec"
+            type="number"
+            class="tlp-input"
+            @keyup="procCallSecKeyUp"
+            @keypress="procCallSecKeypress"
+          />
+          <span
+            class="tlp-input-number__increase"
+            @click="procCallSec += 1"
+          >
+            ${icons.arrowUp(8, 11)}
+          </span>
+          <span
+            class="tlp-input-number__decrease"
+            @click="procCallSec -= 1"
+          >
+            ${icons.arrowDown(8, 11)}
+          </span>
+        </div>
+        <span class="tlp-input__label">
+          {{ $t('call_processing_time')}}
+        </span>
+      </div>
+    </div>
+  `;
+
+  return {
+    name: 'Settings',
+    template: template,
+    setup() {
+      const store = window.TlpVuex.useStore();
+      const phoneLoading = window.TlpVue.ref(false);
+      const modeLoading = window.TlpVue.ref(false);
+      const isCloseCallOnHangup = window.TlpVue.ref(false);
+      const phoneVisible = window.TelphinWidget.enabled_phone;
+      const webrtc = window.TelphinWidget.enabled_phone_webrtc;
+      const label = window.TelphinWidget.label;
+      const phone = window.TelphinWidget.phone;
+
+      const isMusicOnIncCall = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/isMusicOnIncCall'];
+        },
+        set(value) {
+          store.commit('settings/SET_IS_MUSIC_ON_INC_CALL', value);
+        },
+      });
+      const isOpenCardOnCall = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/isOpenCardOnCall'];
+        },
+        set(value) {
+          store.commit('settings/SET_IS_OPEN_CARD_ON_CALL', value);
+        },
+      });
+      const procCallSec = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/procCallSec'];
+        },
+        set(value) {
+          v = value > 300 ? 300 : (value <= 3 ? 3 : value);
+          store.commit('settings/SET_PROCESSING_CALL_TIME', v);
+        },
+      });
+      const closeCallOnHangup = window.TlpVue.computed({
+        get() {
+          return isCloseCallOnHangup.value;
+        },
+        set(value) {
+          isCloseCallOnHangup.value = value;
+          if (!value) {
+            store.commit('settings/SET_CLOSE_ON_OUT_CALL_HANGUP', value);
+            store.commit('settings/SET_CLOSE_ON_IN_CALL_HANGUP', value);
+          }
+        },
+      });
+      const closeOnOutCallHangup = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/closeOnOutCallHangup'];
+        },
+        set(value) {
+          store.commit('settings/SET_CLOSE_ON_OUT_CALL_HANGUP', value);
+          if (!closeOnOutCallHangup.value && !closeOnInCallHangup.value) {
+            closeCallOnHangup.value = false;
+          }
+        },
+      });
+      const closeOnInCallHangup = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/closeOnInCallHangup'];
+        },
+        set(value) {
+          store.commit('settings/SET_CLOSE_ON_IN_CALL_HANGUP', value);
+          if (!closeOnOutCallHangup.value && !closeOnInCallHangup.value) {
+            closeCallOnHangup.value = false;
+          }
+        },
+      });
+      const callWaiting = window.TlpVue.computed({
+        get() {
+          return store.getters['settings/callWaiting'];
+        },
+        set(value) {
+          window.TelphinWidget.webrtc_call_waiting.value = value;
+          window.TelphinWidget.broadcast.postMessage({ to: 'all', type: 'webrtc_call_waiting', data: { value: value } });
+          store.commit('settings/SET_CALL_WAITING', value);
+        },
+      });
+
+      const beforeChangePhoneVisible = async () => {
+        phoneLoading.value = true
+        return new Promise((resolve) => {
+          setTimeout(async () => {
+            const r = await store.dispatch('settings/setPhoneVisible', !phoneVisible.value);
+            phoneLoading.value = false;
+            return resolve(r);
+          }, 1000);
+        })
+      };
+      const beforeChangePhoneMode = async () => {
+        modeLoading.value = true
+        return new Promise((resolve) => {
+          setTimeout(async () => {
+            const r = await store.dispatch('settings/setWebrtc', !webrtc.value);
+            modeLoading.value = false;
+            return resolve(r);
+          }, 1000);
+        })
+      };
+      const procCallSecKeyUp = event => {
+        const v = Number(event.target.value);
+        if (v > 300 || v < 0 || event.target.value === '') {
+          procCallSec.value = v > 300 ? 300 : (v <= 3 ? 3 : v);
+          return event.preventDefault();
+        }
+      };
+      const procCallSecKeypress = event => {
+        const key = event.key;
+        if (!/\d/.test(key)) {
+          return event.preventDefault();
+        }
+      };
+
+      if (closeOnOutCallHangup.value || closeOnInCallHangup.value) {
+        closeCallOnHangup.value = true;
+      }
+
+      return {
+        label,
+        phone,
+        phoneVisible,
+        webrtc,
+        isMusicOnIncCall,
+        isOpenCardOnCall,
+        procCallSec,
+        closeCallOnHangup,
+        closeOnOutCallHangup,
+        closeOnInCallHangup,
+        callWaiting,
+        modeLoading,
+        procCallSecKeyUp,
+        procCallSecKeypress,
+        beforeChangePhoneVisible,
+        beforeChangePhoneMode,
+      };
+    }
+  };
+});

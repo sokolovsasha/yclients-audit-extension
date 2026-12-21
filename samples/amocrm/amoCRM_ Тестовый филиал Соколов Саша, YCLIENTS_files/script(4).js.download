@@ -1,0 +1,619 @@
+define(['jquery'], function($){
+    var oATCWidget = function () {
+        var self = this;
+        this.version = '1.2';
+        this.popupTimer = 10000;
+        this.socket = null;
+        this.socketConnCount = 0;
+        this.popupContainer = null;
+        this.amocrmV2 = '.amocrm.ru/private/api/v2/json/';
+        this.amoUser = null;
+        this.hasToken = false;
+        this.isAuthorized = false;
+        this.customPhoneFieldID = null;
+        this.callIds = [];
+        this.pushHash = '';
+        this.ajaxTimeout = 10;
+        this.canAjax = true;
+        this.pushLink = false;
+        this.serviceProdLink = 'https://cloudpbx.beeline.ru/integration/api/v1/amo/';
+        this.serviceDevLink = 'https://cloudpbx.beeline.ru/integration/api/v1/amo/test/';
+
+        this.getServiceLink = function () {
+            let domain = APP.widgets.system.domain;
+            if (domain !== null && domain.includes('tasb2b2022')) {
+                return self.serviceDevLink;
+            }
+            return self.serviceProdLink;
+        };
+
+        this.initToken = function (token, callback) {
+            self.crm_post(
+                self.getServiceLink() + 'save-token',
+                {
+                    crmToken: token,
+                    domain: APP.widgets.system.domain,
+                    subdomain: APP.widgets.system.subdomain,
+                    userLogin: APP.widgets.system.amouser
+                },
+                function (response) {
+                    if (response.status == 'error'){
+                        if (typeof callback === "function") {
+                            callback.call(false, 'error', response.message);
+                        }
+                    } else {
+                        self.isAuthorized = true;
+                        if (typeof callback === "function") {
+                            callback.call(null, 'ok', response.message);
+                        }
+                    }
+                },
+                'json'
+            );
+        };
+        this.deleteToken = function () {
+            var current_token = self.get_settings().atc_token;
+            self.crm_post(
+                self.getServiceLink() + 'delete-token',
+                {
+                    crmToken: current_token,
+                    domain: APP.widgets.system.domain
+                },
+                function (response) { },
+                'json'
+            );
+            return true;
+        };
+        this.checkToken = function (callback) {
+            var current_token = self.get_settings().atc_token;
+            self.crm_post(
+                self.getServiceLink() + 'get-shop-data',
+                {
+                    domain: APP.widgets.system.domain,
+                    subdomain: APP.widgets.system.subdomain
+                },
+                function (response) {
+                    if (response.status === 'error') {
+                        if (typeof callback === "function") {
+                            if (response.message === "not_found") {
+                                callback.call(null, "ok");
+                            } else {
+                                self.set_status('error');
+                                callback.call(false, 'error');
+                            }
+                        }
+                    } else {
+                        if (response.token !== current_token) {
+                            self.set_settings({atc_token: response.token});
+                        }
+                        if (self.get_install_status() === 'not_configured') {
+                            self.save();
+                        }
+                        self.isAuthorized = true;
+                        if (typeof callback === "function") {
+                            callback.call(null, "ok");
+                        }
+                    }
+                },
+                'json'
+            );
+        };
+
+        this.getTokensList = function () {
+            var settings = self.get_settings();
+            var raw = settings.tokens;
+            var list = [];
+            if (raw && typeof raw === 'string' && raw.length > 0) {
+                try {
+                    var parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        for (var i = 0; i < parsed.length; i++) {
+                            if (typeof parsed[i] === 'string' && parsed[i].length > 0) {
+                                list.push(parsed[i]);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    list = [];
+                }
+            }
+            if (list.length === 0) {
+                var primary = settings.atc_token;
+                if (primary && typeof primary === 'string' && primary.length > 0) {
+                    list.push(primary);
+                }
+            }
+            return list;
+        };
+
+        this.fetchShopData = function (callback) {
+            self.crm_post(
+                self.getServiceLink() + 'get-shop-data-v2',
+                {
+                    domain: APP.widgets.system.domain,
+                    subdomain: APP.widgets.system.subdomain
+                },
+                function (response) {
+                    var list = [];
+                    if (response && response.status !== 'error') {
+                        if (response.tokens && response.tokens.length) {
+                            for (var i = 0; i < response.tokens.length; i++) {
+                                var t = response.tokens[i];
+                                if (typeof t === 'string' && t.length > 0 && list.indexOf(t) === -1) {
+                                    list.push(t);
+                                }
+                            }
+                        } else if (response.token && typeof response.token === 'string' && response.token.length > 0) {
+                            list.push(response.token);
+                        }
+                    }
+                    if (typeof callback === "function") {
+                        callback.call(null, list);
+                    }
+                },
+                'json'
+            );
+        };
+
+        this.deleteTokenByValue = function (token, callback) {
+            if (!token || !token.length) {
+                if (typeof callback === "function") {
+                    callback.call(null, 'ok');
+                }
+                return;
+            }
+            self.crm_post(
+                self.getServiceLink() + 'delete-token',
+                {
+                    crmToken: token,
+                    domain: APP.widgets.system.domain
+                },
+                function (response) {
+                    if (typeof callback === "function") {
+                        if (response && response.status === 'error') {
+                            callback.call(false, 'error', response.message);
+                        } else {
+                            callback.call(null, 'ok');
+                        }
+                    }
+                },
+                'json'
+            );
+        };
+
+        this.saveTokensList = function (newTokens, callback) {
+            var oldTokens = self.getTokensList();
+            var added = [];
+            var removed = [];
+
+            for (var i = 0; i < newTokens.length; i++) {
+                if (oldTokens.indexOf(newTokens[i]) === -1) {
+                    added.push(newTokens[i]);
+                }
+            }
+            for (var j = 0; j < oldTokens.length; j++) {
+                if (newTokens.indexOf(oldTokens[j]) === -1) {
+                    removed.push(oldTokens[j]);
+                }
+            }
+
+            var pending = removed.length + added.length;
+            var errors = [];
+
+            var finalize = function () {
+                var primaryToken = newTokens.length > 0 ? newTokens[0] : '';
+                var settingsPatch = {tokens: JSON.stringify(newTokens)};
+                if (primaryToken.length > 0) {
+                    settingsPatch.atc_token = primaryToken;
+                }
+                self.set_settings(settingsPatch);
+                self.save();
+                if (typeof callback === "function") {
+                    if (errors.length > 0) {
+                        callback.call(false, 'error', errors);
+                    } else {
+                        callback.call(null, 'ok');
+                    }
+                }
+            };
+
+            if (pending === 0) {
+                finalize();
+                return;
+            }
+
+            var done = 0;
+            var step = function () {
+                done++;
+                if (done === pending) {
+                    finalize();
+                }
+            };
+
+            for (var r = 0; r < removed.length; r++) {
+                (function (token) {
+                    self.deleteTokenByValue(token, function (status, messageCode) {
+                        if (status === 'error') {
+                            errors.push({token: token, action: 'delete', message: messageCode});
+                        }
+                        step();
+                    });
+                })(removed[r]);
+            }
+
+            for (var a = 0; a < added.length; a++) {
+                (function (token) {
+                    self.initToken(token, function (status, messageCode) {
+                        if (status === 'error') {
+                            errors.push({token: token, action: 'save', message: messageCode});
+                        }
+                        step();
+                    });
+                })(added[a]);
+            }
+        };
+
+        this.renderAdvancedSettingsPage = function ($container) {
+            var lang = self.i18n('advanced');
+            var wCode = self.params.widget_code;
+
+            if (!$container || !$container.length) {
+                $container = $('#list_page_holder');
+            }
+            if (!$container || !$container.length) {
+                $container = $('<div class="cloudpbx-advanced-settings"></div>');
+                $('body').append($container);
+            }
+
+            if (!self.popupContainer) {
+                self.popupContainer = $("<div class='simplex-popup-container'></div>");
+                $('body').append(self.popupContainer);
+            }
+            if (!$('head').find('link[href$="/style.css"]').length) {
+                $("head").append('<link type="text/css" rel="stylesheet" href="' + self.params.path + '/style.css">');
+            }
+
+            var html =
+                '<div class="cloudpbx-tokens-page" id="' + wCode + '_tokens_page">' +
+                    '<div class="cloudpbx-tokens-page__hint">' + lang.page_hint + '</div>' +
+                    '<div class="cloudpbx-tokens-list" id="' + wCode + '_tokens_list"></div>' +
+                    '<div class="cloudpbx-tokens-actions">' +
+                        '<button type="button" class="cloudpbx-token-add" id="' + wCode + '_token_add">+ ' + lang.add_key + '</button>' +
+                    '</div>' +
+                    '<div class="cloudpbx-tokens-save-row">' +
+                        '<button type="button" class="cloudpbx-save-btn" id="' + wCode + '_tokens_save">' + lang.save + '</button>' +
+                        '<span class="cloudpbx-save-status" id="' + wCode + '_tokens_status"></span>' +
+                    '</div>' +
+                '</div>';
+
+            $container.html(html);
+
+            var $list = $('#' + wCode + '_tokens_list');
+
+            var rowTemplate = function (value, index) {
+                var isPrimary = index === 0;
+                var badge = isPrimary ? '<span class="cloudpbx-token-primary-badge">' + lang.primary_badge + '</span>' : '';
+                return (
+                    '<div class="cloudpbx-token-row" data-index="' + index + '">' +
+                        '<input type="text" class="cloudpbx-token-input" value="' + (value || '') + '" placeholder="' + lang.placeholder + '" />' +
+                        badge +
+                        '<button type="button" class="cloudpbx-token-remove">' + lang.remove_key + '</button>' +
+                    '</div>'
+                );
+            };
+
+            var renderList = function (items) {
+                $list.empty();
+                if (items.length === 0) {
+                    $list.append('<div class="cloudpbx-tokens-empty">' + lang.empty + '</div>');
+                    return;
+                }
+                for (var i = 0; i < items.length; i++) {
+                    $list.append(rowTemplate(items[i], i));
+                }
+            };
+
+            var collectTokens = function () {
+                var tokens = [];
+                $list.find('.cloudpbx-token-input').each(function () {
+                    var val = ($(this).val() || '').trim();
+                    if (val.length > 0 && tokens.indexOf(val) === -1) {
+                        tokens.push(val);
+                    }
+                });
+                return tokens;
+            };
+
+            var state = [];
+
+            $list.append('<div class="cloudpbx-tokens-loading">' + lang.loading + '</div>');
+
+            self.fetchShopData(function (list) {
+                var patch = {tokens: JSON.stringify(list)};
+                if (list.length > 0) {
+                    patch.atc_token = list[0];
+                }
+                self.set_settings(patch);
+                state = list.slice();
+                renderList(state);
+            });
+
+            $list.on('click', '.cloudpbx-token-remove', function () {
+                var $row = $(this).closest('.cloudpbx-token-row');
+                var wasPrimary = parseInt($row.data('index'), 10) === 0;
+                $row.remove();
+                state = collectTokens();
+                $list.find('.cloudpbx-token-row').each(function (idx) {
+                    $(this).attr('data-index', idx);
+                    var $badge = $(this).find('.cloudpbx-token-primary-badge');
+                    if (idx === 0 && $badge.length === 0) {
+                        $(this).append('<span class="cloudpbx-token-primary-badge">' + lang.primary_badge + '</span>');
+                    } else if (idx !== 0) {
+                        $badge.remove();
+                    }
+                });
+                if (state.length === 0) {
+                    renderList(state);
+                }
+                if (wasPrimary && state.length > 0) {
+                    self.showPopup('notice', lang.page_title, lang.primary_removed, '', self.popupTimer);
+                }
+            });
+
+            $('#' + wCode + '_token_add').on('click', function () {
+                if (state.length === 0) {
+                    $list.find('.cloudpbx-tokens-empty').remove();
+                }
+                var idx = $list.find('.cloudpbx-token-row').length;
+                $list.append(rowTemplate('', idx));
+                $list.find('.cloudpbx-token-input').last().focus();
+            });
+
+            $('#' + wCode + '_tokens_save').on('click', function () {
+                var newTokens = collectTokens();
+                var $btn = $(this);
+                var $status = $('#' + wCode + '_tokens_status');
+                $btn.prop('disabled', true);
+                $status.text(lang.saving).removeClass('cloudpbx-save-status--error cloudpbx-save-status--ok');
+
+                self.saveTokensList(newTokens, function (status, messageCode) {
+                    $btn.prop('disabled', false);
+                    if (status === 'ok') {
+                        $status.text(lang.saved).addClass('cloudpbx-save-status--ok');
+                        state = newTokens.slice();
+                        renderList(state);
+                    } else {
+                        $status.text(lang.save_error).addClass('cloudpbx-save-status--error');
+                        self.showPopup('error', lang.save_error, '', '', self.popupTimer);
+                    }
+                });
+            });
+        };
+
+        this.contactAdd = function (responsible_user_id, phone_field_id, phone_number, callback) {
+            if (phone_number.length == 10){
+                phone_number = '+7'+phone_number;
+            }
+            var UNIX_TIMESTAMP = Math.round(new Date().getTime() / 1000);
+            var request = {
+                "request": {
+                    "contacts": {
+                        "add": [{
+                            "name": "Контакт билайн бизнес (" + phone_number + ')',
+                            "date_create": UNIX_TIMESTAMP,
+                            "last_modified": UNIX_TIMESTAMP,
+                            "responsible_user_id": responsible_user_id,
+                            "custom_fields": [{
+                                "id": phone_field_id,
+                                "values": [{
+                                    "value": phone_number,
+                                    "enum": "MOB"
+                                }]
+                            }]
+                        }]
+                    }
+                }
+            };
+            $.ajax({
+                type: 'POST',
+                url: 'https://' + APP.widgets.system.subdomain + self.amocrmV2 + 'contacts/set',
+                data: request,
+                dataType: "json",
+                success: function (ajax_result) {
+                    var result = ajax_result;
+                    if (result != undefined && result != null && result != false && result.response && result.response.contacts && result.response.contacts.add && result.response.contacts.add.length > 0) {
+                        callback.call(null, ajax_result.response.contacts.add[0].id);
+                    } else {
+                        callback.call(null, false);
+                    }
+                },
+                error: function () {
+                    self.showPopup("error", self.i18n('widget.message.error'), " ", '', self.popupTimer);
+                    if (typeof callback === "function") {
+                        callback.call(false, false);
+                    }
+                }
+            });
+        };
+
+        this.showPopup = function (type, header, message, footer, time, id) {
+            if (id == undefined){
+                var popupId = ([self.params.widget_code, "popup", (new Date().getTime() + Math.random() + "").replace(".", "_")]).join("_");
+            } else {
+                var popupId = ([self.params.widget_code, "popup", id]).join("_");
+            }
+            var popupWindow = $((['<div id="', popupId, '" class="simplex-popup-window"></div>']).join(""));
+            $(self.popupContainer).prepend(popupWindow);
+            switch (type) {
+                case "alert":
+                    $(popupWindow).addClass('alert');
+                    break;
+                case "notice":
+                    $(popupWindow).addClass('notice');
+                    break;
+                case "error":
+                    $(popupWindow).addClass('error');
+                    break;
+            }
+
+            var closeButton = $('<button class="close-popup">x</button>');
+            $(popupWindow).append(closeButton);
+            var array = ['<header>' + header + '</header>', '<main>' + message + '</main>', '<footer>' + footer + '</footer>'];
+            if (footer) {
+                $(popupWindow).append(array.join(''));
+            } else {
+                array.pop();
+                $(popupWindow).append(array.join(''));
+            }
+            $(closeButton).click(function () {
+                var _self = $(this).parent();
+                $(this).parent().slideDown(300, function () {
+                    _self.remove();
+                });
+            });
+            var intervalRemove = setInterval(function () {
+                $(popupWindow).remove();
+            }, time);
+            $(popupWindow).mouseover(function () {
+                clearInterval(intervalRemove);
+            });
+            return popupId;
+        };
+
+        this.getAccountData = function (callback) {
+            $.ajax({
+                type: 'GET',
+                url: 'https://' + APP.widgets.system.subdomain + self.amocrmV2 + 'accounts/current',
+                dataType: "json",
+                success: function (accountData) {
+                    var result = accountData.response.account;
+                    if (typeof callback === "function") {
+                        callback.call(null, result);
+                    }
+                },
+                error: function () {
+                    self.showPopup("error", self.i18n('widget.message.ajax_error.header'), " ", '', self.popupTimer);
+                    if (typeof callback === "function") {
+                        callback.call(false, false);
+                    }
+                }
+            });
+        };
+
+        this.callbacks = {
+            render: function(){
+                return true;
+            },
+            init: function(){
+                if (self.get_settings().widget_active === "Y") {
+                    $("head").append('<link type="text/css" rel="stylesheet" href="' + self.params.path + '/style.css">');
+                    self.popupContainer = $("<div class='simplex-popup-container'></div>");
+                    $('body').append(self.popupContainer);
+
+                    self.getAccountData(function (result) {
+                        self.amoUser = result;
+                        var crm_id = self.amoUser.current_user;
+                        var token = self.get_settings().atc_token;
+                        var account = result;
+                        for (var i = 0; i < account.custom_fields.contacts.length; i++) {
+                            if (account.custom_fields.contacts[i].code == "PHONE") {
+                                self.customPhoneFieldID = account.custom_fields.contacts[i].id;
+                            }
+                        }
+
+                        $(window).focus(function () {
+                            self.canAjax = true;
+                        });
+                        $(window).blur(function () {
+                            self.canAjax = false;
+                        });
+                        self.isToken = true;
+                        self.checkToken(function (status) {
+                            if (status !== 'ok') {
+                                self.showPopup("error", self.i18n('widget.message.error'), self.i18n('widget.message.wrong_token') + status, '', self.popupTimer);
+                            }
+                        });
+                    });
+                }
+                else {
+                    self.showPopup("notice", "debug", "Виджет неактивен ", '', self.popupTimer);
+                }
+                return true;
+            },
+            bind_actions: function() {
+                self.add_action("phone", function(obj) {
+                    if (self.isAuthorized) {
+                        var tokensList = self.getTokensList();
+                        var token = tokensList.length > 0 ? tokensList[0] : self.get_settings().atc_token;
+                        self.crm_post(
+                            self.getServiceLink() + 'start-call',
+                            {
+                                crmToken: token,
+                                amoCurrentUserId: self.amoUser.current_user,
+                                phoneNumber: obj.value,
+                                domain: APP.widgets.system.domain
+                            },
+                            function (response) {
+                            },
+                            'json'
+                        );
+                    }
+                });
+                return true;
+            },
+            settings: function() {
+                $('input[name=atc_token]').val(self.get_settings().atc_token);
+                return true;
+            },
+            advancedSettings: function() {
+                self.renderAdvancedSettingsPage($('#list_page_holder'));
+                return true;
+            },
+            onSave: function(formData) {
+                var isActive = $(".widget_settings_block").find("input[name='widget_active']").is(':checked');
+
+                if (!formData || !formData.fields) {
+                    return false;
+                }
+                else if (formData.active === 'Y' || formData.active === 'S') {
+                    var token = $('input[name=atc_token]').val();
+
+                    if (token && token.length) {
+                        self.initToken(token, function(status, messageCode) {
+                            if (status === 'ok') {
+                                location.reload();
+                            } else {
+                                self.set_status('error');
+                                self.showPopup("error", self.i18n('widget.message.on_save_error'), self.i18n('widget.message.on_save_' + messageCode), '', self.popupTimer);
+                            }
+                        });
+                    }
+
+                    return true;
+                } else if (formData.active === 'N') {
+                    self.deleteToken();
+                    location.reload();
+                    return true;
+                }
+            },
+            destroy: function(){
+
+            },
+            contacts: {
+                selected: function(){
+                }
+            },
+            leads: {
+                selected: function(){
+                }
+            },
+            tasks: {
+                selected: function(){
+                }
+            }
+        };
+        return this;
+    };
+
+    return oATCWidget;
+});

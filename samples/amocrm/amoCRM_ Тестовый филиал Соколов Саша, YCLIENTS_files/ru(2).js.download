@@ -1,0 +1,402 @@
+define(function() {
+	"use strict";
+
+	let L = {};
+
+	L['widget'] = 'Виджет';
+	L['widget.name'] = 'Регион по номеру телефона';
+	L['comf5'] = 'Команда F5';
+
+	/** PAYMENT */
+	L['payment.valut'] = 'руб';
+	L['payment.per_months'] = 'руб/мес';
+	L['payment.as_gift'] = 'в подарок';
+	L['payment.count_users'] = "Количество пользователей";
+	L['payment.status.free'] = "Виджет является бесплатным для использования";
+	L['payment.status.free.info'] = "Виджет является бесплатным для использования, и не имеет никаких ограничений.";
+	L['payment.status.fixed.-2'] = "Не удалось получить статус";
+	L['payment.status.fixed.-1'] = "Истек срок пробной версии";
+	L['payment.status.fixed.0'] = "Виджет действует на пробной версии до";
+	L['payment.status.fixed.1'] = "Виджет оплачен";
+	L['payment.status.fixed.info'] = "Виджет имеет фиксированную стоимость <b>{{price}} руб</b>. Можно оплатить через расчетный счет, для этого <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>оставьте заявку или свяжитесь</a> с нами любым удобным для вас способом.";
+	L['payment.status.subscribe.info_old'] = "Стоимость подписки на виджет <b>{{price}} руб в месяц</b> за каждого пользователя в аккаунте amoCRM, <b>минимум 5 пользователей</b>. Так же можно оплатить через расчетный счет, для этого <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>оставьте заявку или свяжитесь</a> с нами любым удобным для вас способом.";
+	L['payment.status.subscribe.info'] = "Для получения счёта на оплату <a href='https://cmdf5.ru/contacts?utm_source={{widget_classname}}' target='_blank'>свяжитесь</a> с нами любым удобным для вас способом.";
+	L['payment.status.subscribe.-2'] = "Не удалось получить статус подписки";
+	L['payment.status.subscribe.-1'] = "Истек срок подписки виджета";
+	L['payment.status.subscribe.0'] = "Виджет на демо версии до";
+	L['payment.status.subscribe.1'] = "Виджет оплачен до";
+	L['payment.choise'] = 'Оплата на {{pluraze_months}}';
+	L['payment.user.count'] = '{{user_count}} пользователей до';
+	L['payment.months.gift'] = '+ {{monthsgift}} мес. в подарок';
+	L['payment.action.online'] = "Оплатить онлайн";
+	L['payment.action.request'] = "Оставить заявку";
+
+	/** SETTINGS  */
+	L['tab.settings.settings'] = 'Настройки';
+	L['tab.settings.roles'] = 'Пользователи';
+	L['tab.settings.roles.info'] = 'Выберите пользователей. Активный пользователь может пользоваться виджетом.';
+	L['tab.settings.payment'] = 'Оплата';
+
+	L['settings.setup.token'] = 'Токен доступа';
+	L['settings.setup.phone'] = 'Ваш телефон';
+	L['settings.setup.phone.support_info'] = 'для технической поддержки';
+	L['settings.setup.tooltip.display'] = 'Отображение подсказки';
+	L['settings.setup.tooltip.display_bottom'] = 'Снизу';
+	L['settings.setup.tooltip.display_right'] = 'Справа';
+	L['settings.setup.phone_placeholder'] = ' ';
+	L['settings.setup.token_placeholder'] = ' ';
+	L['settings.setup.phone.empty'] = 'Поле "Ваш телефон" не может быть пустым';
+
+
+	/** SUPRORT  */
+	L['support.phone'] = '+7 (495) 181-08-05';
+	L['support.email'] = 'widget@comf5.ru';
+
+	L['support.text'] = 'Напишите нам и мы найдем решение Вашей задачи.';
+	L['support.all_widgets'] = 'Все виджеты';
+
+	/**  */
+	L['Refresh'] = 'Обновить';
+	L['Saved!'] = "Сохранено!";
+	L['Setup'] = "Настроить";
+	L['More'] = "Подробнее";
+	L['Save'] = "Сохранить";
+	L['Users'] = "Пользователи";
+	L['Options'] = "Параметры";
+	L['Settings'] = "Настройки «{{name}}»";
+
+	L['1 fields'] = "Поля контакта";
+	L['contact fields'] = "Поля контакта";
+	L['2 fields'] = "Поля сделки";
+	L['lead fields'] = "Поля сделки";
+	L['3 fields'] = "Поля компании";
+	L['company fields'] = "Поля компании";
+
+	/** GroupingFields */
+	L['Automatically collapse groups'] = "Автоматически сворачивать группы";
+
+	/** ERRORS */
+	L['Bad Request'] = 'Неверная структура массива передаваемых данных';
+	L['Unexpected error'] = 'Произошла непредвиденная ошибка';
+
+	L['errors.error'] = 'Ошибка';
+	L['errors.init.error'] = 'Ошибка инициализации виджета';
+	L['errors.save.error'] = 'Не удалось сохранить данные';
+	L['errors.response.error'] = 'Не удалось выполнить запрос';
+
+	L['errors.400'] = 'Неверная структура массива передаваемых данных';
+
+	/* ROLES */
+	L['roles.user'] = "Пользователь";
+	L['roles.is_active'] = "Активный";
+	L['roles.is_admin'] = "Администратор";
+
+	/* PLURALIZE */
+	L['pluralize.months'] = 'месяц,месяца,месяцев';
+	L['pluralize.currency'] = 'рубль,рубля,рублей';
+	L['pluralize.users'] = 'пользователь,пользователя,пользователей';
+
+	/* Country's */
+	L['country_AF'] = 'Исламский Эмират Афганистан';
+	L['country_AX'] = 'Аландские острова';
+	L['country_AL'] = 'Республика Албания';
+	L['country_DZ'] = 'Алжирская Народная Демократическая Республика';
+	L['country_AS'] = 'Американское Самоа';
+	L['country_AD'] = 'Княжество Андорра';
+	L['country_AO'] = 'Республика Ангола';
+	L['country_AI'] = 'Ангилья';
+	L['country_AQ'] = 'Антарктида';
+	L['country_AG'] = 'Антигуа и Барбуда';
+	L['country_AR'] = 'Аргентинская Республика';
+	L['country_AM'] = 'Республика Армения';
+	L['country_AW'] = 'Аруба';
+	L['country_AU'] = 'Австралийский Союз';
+	L['country_AT'] = 'Австрийская Республика';
+	L['country_AZ'] = 'Азербайджанская Республика';
+	L['country_BS'] = 'Содружество Багамских Островов';
+	L['country_BH'] = 'Королевство Бахрейн';
+	L['country_BD'] = 'Народная Республика Бангладеш';
+	L['country_BB'] = 'Барбадос';
+	L['country_BY'] = 'Республика Беларусь';
+	L['country_BE'] = 'Королевство Бельгия';
+	L['country_BZ'] = 'Белиз';
+	L['country_BJ'] = 'Республика Бенин';
+	L['country_BM'] = 'Бермудские Острова';
+	L['country_BT'] = 'Королевство Бутан';
+	L['country_BO'] = 'Многонациональное Государство Боливия';
+	L['country_BA'] = 'Республика Босния и Герцеговина';
+	L['country_BW'] = 'Республика Ботсвана';
+	L['country_BR'] = 'Федеративная Республика Бразилия';
+	L['country_IO'] = 'Британская территория в Индийском океане ';
+	L['country_BN'] = 'Бруней-Даруссалам';
+	L['country_BG'] = 'Республика Болгария';
+	L['country_BF'] = 'Буркина-Фасо';
+	L['country_BI'] = 'Республика Бурунди';
+	L['country_KH'] = 'Королевство Камбоджа';
+	L['country_CM'] = 'Республика Камерун';
+	L['country_CA'] = 'Канада';
+	L['country_CV'] = 'Республика Кабо-Верде';
+	L['country_KY'] = 'Острова Кайман';
+	L['country_CF'] = 'Центральноафриканская Республика';
+	L['country_TD'] = 'Республика Чад';
+	L['country_CL'] = 'Республика Чили';
+	L['country_CN'] = 'Китайская Народная Республика';
+	L['country_CX'] = 'Остров Рождества';
+	L['country_CC'] = 'Кокосовые острова (Килинг)';
+	L['country_CO'] = 'Республика Колумбия';
+	L['country_KM'] = 'Союз Коморских Островов';
+	L['country_CG'] = 'Демократическая Республика Конго';
+	L['country_CD'] = 'Демократическая Республика Конго';
+	L['country_CK'] = 'Острова Кука';
+	L['country_CR'] = 'Коста-Рика';
+	L['country_CI'] = 'Республика Кот-д-Ивуар';
+	L['country_HR'] = 'Республика Хорватия';
+	L['country_CU'] = 'Республика Куба';
+	L['country_CY'] = 'Республика Кипр';
+	L['country_CZ'] = 'Чешская Республика';
+	L['country_DK'] = 'Королевство Дания';
+	L['country_DJ'] = 'Республика Джибути';
+	L['country_DM'] = 'Содружество Доминики';
+	L['country_DO'] = 'Доминиканская Республика';
+	L['country_EC'] = 'Республика Эквадор';
+	L['country_EG'] = 'Арабская Республика Египет';
+	L['country_SV'] = 'Республика Эль-Сальвадор';
+	L['country_GQ'] = 'Экваториальная Гвинея';
+	L['country_ER'] = 'Эритрея';
+	L['country_EE'] = 'Эстонская Республика';
+	L['country_ET'] = 'Федеративная Демократическая Республика Эфиопия';
+	L['country_FK'] = 'Фолклендские (Мальвинские) острова';
+	L['country_FO'] = 'Фарерские острова';
+	L['country_FJ'] = 'Республика Фиджи';
+	L['country_FI'] = 'Финляндская Республика';
+	L['country_FR'] = 'Французская республика';
+	L['country_GF'] = 'Французская Гвиана';
+	L['country_PF'] = 'Французская Полинезия';
+	L['country_GA'] = 'Габонская Республика';
+	L['country_GM'] = 'Республика Гамбия';
+	L['country_GE'] = 'Грузия';
+	L['country_DE'] = 'Федеративная Республика Германия';
+	L['country_GH'] = 'Республика Гана';
+	L['country_GI'] = 'Гибралтар';
+	L['country_GR'] = 'Греческая Республика';
+	L['country_GL'] = 'Гренландия';
+	L['country_GD'] = 'Гренада';
+	L['country_GP'] = 'Гваделупа';
+	L['country_GU'] = 'Гуам';
+	L['country_GT'] = 'Республика Гватемала';
+	L['country_GG'] = 'Гернси';
+	L['country_GN'] = 'Гвинейская Республика';
+	L['country_GW'] = 'Республика Гвинея-Бисау';
+	L['country_GY'] = 'Кооперативная Республика Гайана';
+	L['country_HT'] = 'Республика Гаити';
+	L['country_VA'] = 'Папский Престол (Государство-город Ватикан)';
+	L['country_HN'] = 'Республика Гондурас';
+	L['country_HK'] = 'Специальный административный район Гонконг (Сянган)';
+	L['country_HU'] = 'Венгрия';
+	L['country_IS'] = 'Республика Исландия';
+	L['country_IN'] = 'Республика Индия';
+	L['country_ID'] = 'Республика Индонезия';
+	L['country_IR'] = 'Исламская Республика Иран';
+	L['country_IQ'] = 'Республика Ирак';
+	L['country_IE'] = 'Республика Ирландия';
+	L['country_IM'] = 'Остров Мэн';
+	L['country_IL'] = 'Израиль';
+	L['country_IT'] = 'Итальянская Республика';
+	L['country_JM'] = 'Ямайка';
+	L['country_JP'] = 'Япония';
+	L['country_JE'] = 'Бейливик Джерси';
+	L['country_JO'] = 'Иорданское Хашимитское Королевство';
+	L['country_KZ'] = 'Республика Казахстан';
+	L['country_KE'] = 'Республика Кения';
+	L['country_KI'] = 'Республика Кирибати';
+	L['country_KP'] = 'Корейская Народно-Демократическая Республика';
+	L['country_KR'] = 'Республика Корея';
+	L['country_XK'] = 'Республика Косово';
+	L['country_KW'] = 'Кувейт';
+	L['country_KG'] = 'Киргизская Республика';
+	L['country_LA'] = 'Лаосская Народно-Демократическая Республика';
+	L['country_LV'] = 'Латвия';
+	L['country_LB'] = 'Ливанская Республика';
+	L['country_LS'] = 'Лесото';
+	L['country_LR'] = 'Республика Либерия';
+	L['country_LY'] = 'Ливия';
+	L['country_LI'] = 'Княжество Лихтенштейн';
+	L['country_LT'] = 'Литовская Республика';
+	L['country_LU'] = 'Великое Герцогство Люксембург';
+	L['country_MO'] = 'Специальный административный район Макао (Аомынь)';
+	L['country_MK'] = 'Республика Северная Македония';
+	L['country_MG'] = 'Республика Мадагаскар';
+	L['country_MW'] = 'Республика Малави';
+	L['country_MY'] = 'Малайская Федерация';
+	L['country_MV'] = 'Мальдивская Республика';
+	L['country_ML'] = 'Республика Мали';
+	L['country_MT'] = 'Республика Мальта';
+	L['country_MH'] = 'Республика Маршалловы Острова';
+	L['country_MQ'] = 'Мартиника';
+	L['country_MR'] = 'Исламская Республика Мавритания';
+	L['country_MU'] = 'Республика Маврикий';
+	L['country_YT'] = 'Майотта';
+	L['country_MX'] = 'Мексиканские Соединённые Штаты';
+	L['country_FM'] = 'Федеративные Штаты Микронезии';
+	L['country_MD'] = 'Республика Молдова';
+	L['country_MC'] = 'Княжество Монако';
+	L['country_MN'] = 'Монголия';
+	L['country_ME'] = 'Республика Черногория';
+	L['country_MS'] = 'Монтсеррат';
+	L['country_MA'] = 'Королевство Марокко';
+	L['country_MZ'] = 'Республика Мозамбик';
+	L['country_MM'] = 'Республика Союз Мьянма';
+	L['country_NA'] = 'Республика Намибия';
+	L['country_NR'] = 'Республика Науру';
+	L['country_NP'] = 'Федеративная Демократическая Республика Непал';
+	L['country_NL'] = 'Королевство Нидерландов.';
+	L['country_AN'] = 'Нидерландские Антильские острова';
+	L['country_NC'] = 'Новая Каледония';
+	L['country_NZ'] = 'Новая Зеландия';
+	L['country_NI'] = 'Республика Никарагуа';
+	L['country_NE'] = 'Республика Нигер';
+	L['country_NG'] = 'Федеративная Республика Нигерия';
+	L['country_NU'] = 'Ниуэ-Фекаи';
+	L['country_NF'] = 'Остров Норфолк';
+	L['country_MP'] = 'Содружество Северных Марианских Островов';
+	L['country_NO'] = 'Королевство Норвегия';
+	L['country_OM'] = 'Султанат Оман';
+	L['country_PK'] = 'Исламская Республика Пакистан';
+	L['country_PW'] = 'Республика Палау';
+	L['country_PS'] = 'Палестина';
+	L['country_PA'] = 'Республика Панама';
+	L['country_PG'] = 'Независимое Государство Папуа Новая Гвинея';
+	L['country_PY'] = 'Республика Парагвай';
+	L['country_PE'] = 'Республика Перу';
+	L['country_PH'] = 'Республика Филиппины';
+	L['country_PN'] = 'Острова Питкэрн';
+	L['country_PL'] = 'Республика Польша';
+	L['country_PT'] = 'Португальская Республика';
+	L['country_PR'] = 'Свободно ассоциированное государство Пуэ́рто-Ри́ко';
+	L['country_QA'] = 'Катар';
+	L['country_RO'] = 'Румыния';
+	L['country_RU'] = 'Российская Федерация';
+	L['country_RW'] = 'Республика Руанда';
+	L['country_RE'] = 'Реюньон';
+	L['country_BL'] = 'Коллективность Санкт -Бартельми';
+	L['country_SH'] = 'Острова Святой Елены, Вознесения и Тристан-да-Кунья';
+	L['country_KN'] = 'Федерация Сент-Китс и Невис';
+	L['country_LC'] = 'Сент-Люсия';
+	L['country_MF'] = 'Сен-Мартен';
+	L['country_PM'] = 'Территориальное сообщество Сен-Пьер и Микелон';
+	L['country_VC'] = 'Сент-Винсент и Гренадины';
+	L['country_WS'] = 'Независимое государство Самоа';
+	L['country_SM'] = 'Республика Сан-Марино';
+	L['country_ST'] = 'Демократическая Республика Сан-Томе и Принсипи';
+	L['country_SA'] = 'Королевство Саудовская Аравия';
+	L['country_SN'] = 'Республика Сенегал';
+	L['country_RS'] = 'Республика Сербия';
+	L['country_SC'] = 'Республика Сейшельские Острова';
+	L['country_SL'] = 'Республика Сьерра-Леоне';
+	L['country_SG'] = 'Республика Сингапур';
+	L['country_SK'] = 'Словацкая Республика';
+	L['country_SI'] = 'Республика Словения';
+	L['country_SB'] = 'Соломоновы острова';
+	L['country_SO'] = 'Федеративная Республика Сомали';
+	L['country_ZA'] = 'Южно-Африканская Республика';
+	L['country_GS'] = 'Южная Георгия и Южные Сандвичевы острова';
+	L['country_ES'] = 'Королевство Испания';
+	L['country_LK'] = 'Демократическая Социалистическая Республика Шри-Ланка';
+	L['country_SD'] = 'Республика Судан';
+	L['country_SR'] = 'Республика Суринам';
+	L['country_SJ'] = 'Шпицберген и Ян-Майен';
+	L['country_SZ'] = 'Королевство Эсватини';
+	L['country_SE'] = 'Королевство Швеция';
+	L['country_CH'] = 'Швейцарская Конфедерация';
+	L['country_SY'] = 'Сирийская Арабская Республика';
+	L['country_TW'] = 'Китайская Республика (Тайвань)';
+	L['country_TJ'] = 'Республика Таджикистан';
+	L['country_TZ'] = 'Объединённая Республика Танзания';
+	L['country_TH'] = 'Королевство Таиланд';
+	L['country_TL'] = 'Демократическая Республика Восточный Тимор';
+	L['country_TG'] = 'Тоголезская республика';
+	L['country_TK'] = 'Токелау';
+	L['country_TO'] = 'Королевство Тонга';
+	L['country_TT'] = 'Республика Тринидад и Тобаго';
+	L['country_TN'] = 'Тунисская Республика';
+	L['country_TR'] = 'Турецкая Республика';
+	L['country_TM'] = 'Туркменистан';
+	L['country_TC'] = 'Теркс и Кайкос острова';
+	L['country_TV'] = 'Тувалу';
+	L['country_UG'] = 'Республика Уганда';
+	L['country_UA'] = 'Украина';
+	L['country_AE'] = 'Объединенные Арабские Эмираты';
+	L['country_GB'] = 'Соединенное Королевство Великобритании и Северной Ирландии';
+	L['country_US'] = 'Соединенные Штаты Америки';
+	L['country_UY'] = 'Восточная Республика Уругвай';
+	L['country_UZ'] = 'Республика Узбекистан';
+	L['country_VU'] = 'Республика Вануату';
+	L['country_VE'] = 'Боливарианская Республика Венесуэла';
+	L['country_VN'] = 'Социалистическая Республика Вьетнам';
+	L['country_VG'] = 'Британские Виргинские острова';
+	L['country_VI'] = 'Американские Виргинские острова';
+	L['country_WF'] = 'Острова Уоллис и Футуна';
+	L['country_YE'] = 'Йеменская Республика';
+	L['country_ZM'] = 'Республика Замбия';
+	L['country_ZW'] = 'Республика Зимбабве';
+
+	/** Вкладка "Оплата" */
+	L['tab.settings.billing'] = 'Оплата';
+	// статус оплаты
+	L['billing.status.label'] = 'Текущий статус:';
+	L['billing.status.0'] = 'Демо режим';
+	L['billing.status.-1'] = 'Просрочен';
+	L['billing.status.1'] = 'Оплачен';
+	L['billing.status.expiration'] = '(до {{date}})';
+	L['billing.status.users'] = 'для {{pluraze_users}}';
+	// блок опции оплаты
+	L['billing.option.title.free'] = 'Бесплатно';
+	L['billing.option.bonus'] = '+ {{pluraze_months}} в подарок';
+	L['billing.option.button.details'] = 'Подробнее';
+	L['billing.summary.price'] = '{{price}} {{sign}}';
+	// блок "Итого"
+	L['billing.summary.title'] = 'Сумма';
+	L['billing.summary.expiration'] = 'до {{date}}';
+	L['billing.summary.bonus'] = '+ {{pluraze_months}} в подарок';
+	L['billing.summary.price'] = '{{price}} {{sign}}';
+	L['billing.summary.price.free'] = 'Бесплатно';
+	// блок информации о стоимости подписки
+	L['billing.info'] = 'Стоимость подписки - {{price}} руб в месяц за пользователя в amoCRM. Минимум {{min_users}} пользователей.';
+	L['billing.button.payonline'] = 'Оплатить онлайн';
+	L['billing.button.requestinvoice'] = 'Запросить счет';
+	// модальное окно "Запросить счёт"
+	L['billing.requestinvoice.title'] = 'Запросить счет';
+	L['billing.requestinvoice.phone.label'] = 'Номер телефона:';
+	L['billing.requestinvoice.phone.placeholder'] = '+7 (___) ___-__-__';
+	L['billing.requestinvoice.message'] = 'Свяжемся в течение 15 минут';
+
+	/* SUCCESS */
+	L["success"] = "Успешно";
+	L["success.save"] = "Успешно сохранен";
+
+	L["Cancel"] = "Отменить";
+	L["Confirm"] = "Подтвердить";
+	L["Save"] = "Сохранить";
+	L["Apply"] = "Применить";
+
+	/** Вкладка "Пользователи" */
+	L["tab.settings.users"] = "Пользователи";
+	L["tab.settings.users.admin"] = "Админ";
+	L["tab.settings.users.active"] = "Активен";
+	L["tab.settings.users.search.placeholder"] = "Имя/e-mail";
+	L["tab.settings.users.collapse.title"] = "Свернуть/развернуть все";
+	L["tab.settings.users.all_user.title"] =
+		"Включить всех пользователей в этом аккаунте. Обратите внимание, что добавленные позднее пользователи НЕ будут активированы автоматически.";
+	L["tab.settings.users.input_user.title"] =
+		"Включить всех пользователей в этой группе. Обратите внимание, что добавленные позднее пользователи НЕ будут активированы автоматически.";
+
+	return function(term, replace = {}) {
+		let phrase = L[term] || false;
+		if (L[term] && typeof L[term] == 'string') {
+			phrase = L[term].toString().replace(/{{([^}]+)}}/g, function(s, key) {
+				return replace[key] ? '' + replace[key] : s;
+			});
+		}
+		return phrase;
+	};
+});

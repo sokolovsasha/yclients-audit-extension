@@ -1,0 +1,537 @@
+define(['jquery', 'lib/components/base/modal'], function ($, Modal) {
+    let hyperDebugMode = true;
+    return function () {
+        function hyperDebugMessage(msg, second) {
+            if (hyperDebugMode) {
+                console.debug(msg, second);
+            }
+        }
+
+        let self = this,
+            modal,
+            minimized = localStorage.getItem("hs-w-minimized") === "true",
+            currentScript,
+            initialized = false,
+            scripts = 'auth',
+            dontSaveLog = false,
+            hyper_setting = self.get_settings();
+        hyperDebugMessage('LOAD widget', hyper_setting);
+
+        function addHyperIframe() {
+            window.hyperscript = function () {
+                let me = this;
+                this.charsList = '0123456789abcdefghijklmnopqrstuvwxyz';
+                this.callbacks = [];
+                this.iframe = window.frames.hsiframe;
+                window.addEventListener("message", function (event) {
+                    try {
+                        let cmd = event.data.split(/:(.+)?/),
+                            args = [];
+                        const name = cmd[0];
+
+                        if (cmd[1])
+                            args = JSON.parse(cmd[1]);
+
+                        if (name === 'runCallback' && me.callbacks[args.callback]) {
+                            me.callbacks[args.callback](args.data);
+                        }
+
+                        if (name === 'fitToWindow') {
+                            $('iframe[name=hsiframe]').attr('height', args.height);
+                        }
+                    } catch (e) {
+                        hyperDebugMessage('HYPERSCRIPT ON MESSAGE EXCEPTION', e);
+                    }
+                });
+            };
+
+            window.hyperscript.prototype.init = function () {
+                hyperDebugMessage('HYPERSCRIPT INIT');
+            };
+
+            window.hyperscript.prototype.sendMessage = function (cmd, params, cb, iframe) {
+                cmd += ':' + (!!params ? JSON.stringify(params) : '') + ':' + this.setCallback(cb);
+                if (!iframe) iframe = this.iframe;
+                iframe.postMessage(cmd, '*');
+            };
+
+            window.hyperscript.prototype.uniqid = function () {
+                let s = '';
+                for (let i = 0; i < 32; i++)
+                    s += this.charsList[Math.round(Math.random() * (this.charsList.length - 1))];
+                return s;
+            };
+
+            window.hyperscript.prototype.setCallback = function (cb) {
+                let cbId = '';
+                if (!!cb) {
+                    cbId = this.uniqid();
+                    this.callbacks[cbId] = cb;
+                }
+
+                return cbId;
+            }
+        }
+
+        self.getTemplate = function (template, params, callback) {
+            params = (typeof params == 'object') ? params : {};
+            template = template || '';
+
+            return self.render({
+                href: '/templates/' + template + '.twig',
+                base_path: self.params.path,
+                load: callback
+            }, params);
+        };
+
+        function getCurrentCard() {
+            return {
+                type: APP.data.current_entity,
+                id: (APP.data.current_card) ? APP.data.current_card.id : null
+            }
+        }
+
+        function getHost() {
+            const lang = APP.lang_id
+            return 'https://hyper-script.' + ((lang !== "ru" && lang !== "ua") ? 'com' : 'ru')
+        }
+
+        function showAuthForm() {
+            const system = self.system();
+            const user = system.amouser,
+                hash = '',
+                subdomain = system.subdomain;
+
+            const params = {
+                user: user,
+                key: hash,
+                subdomain: subdomain
+            };
+
+            self.hyperscript.sendMessage('showAuthForm', params, function (response) {
+                if (response.msg === 'User not found' || response.msg === 'Wrong password') {
+                    const n_data = {
+                        header: 'HyperScript',
+                        text: self.i18n('widget').auth_error,
+                        date: Math.ceil(Date.now() / 1000)
+                    };
+
+                    APP.notifications.add_error(n_data);
+                }
+
+                if (response.key) {
+                    self.hyperscript.sendMessage('hideAuthForm');
+                    self.hyperscript.sendMessage('getUserScripts', {
+                        user: user,
+                        key: hash,
+                        subdomain: subdomain
+                    }, function (result) {
+                        const list = $('#hs_script_list');
+                        if (result.status === 'ok') {
+                            scripts = result.data;
+
+                            list.show();
+                            $('iframe[name=hsiframe]').hide();
+
+                            list.find('li').remove();
+
+                            if (scripts.length) {
+                                $.each(scripts, function (i, o) {
+                                    list.append('<li><a class="hs_script_item" href="#" data-id="' + o.id + '">' + o.name + '</a></li>');
+                                });
+                            } else {
+                                list.append('<li>' + self.i18n('widget').no_scripts + '</li>');
+                            }
+                        } else {
+                            list.hide();
+                            $('iframe[name=hsiframe]').show();
+                            showAuthForm();
+                        }
+                    });
+                }
+            });
+        }
+
+        function setMinimized(modalBody) {
+            const isSpring23 = modalBody.hasClass('modal-body-relative')
+            const wh = $(document).height() + 'px';
+            if (minimized) {
+                const dimensions = {
+                    width: '42.5%',
+                    height: '45%',
+                    padding: '0',
+                }
+                if (isSpring23) {
+                    modalBody.css({
+                        ...dimensions,
+                        left: '15%',
+                        margin: '65px auto',
+                        top: 'auto',
+                    })
+                } else {
+                    modalBody.css({
+                        ...dimensions,
+                        'margin-top': 'calc(20px - ' + wh + ')',
+                        'margin-left': '0%',
+                        top: '100%',
+                        left: '50%',
+                        position: 'absolute'
+                    })
+                }
+            } else {
+                const dimensions = {
+                    width: '85%',
+                    height: '90%',
+                    padding: '0',
+                }
+                if (isSpring23) {
+                    modalBody.css({
+                        ...dimensions,
+                        top: 'auto',
+                        left: 'auto',
+                        margin: '65px auto',
+                    })
+                } else {
+                    modalBody.css({
+                        ...dimensions,
+                        'margin-top': 'calc(20px - ' + wh + ')',
+                        'margin-left': '0%',
+                        top: '100%',
+                        left: '50%'
+                    })
+                }
+                modalBody.trigger('modal:centrify');
+            }
+        }
+
+        function hsShowScriptById(id) {
+            const system = self.system();
+            const user = system.amouser,
+                hash = '',
+                subdomain = system.subdomain;
+            currentScript = id;
+            if (modal) {
+                dontSaveLog = true;
+                modal.destroy();
+            }
+            modal = new Modal({
+                class_name: 'modal-window',
+                disable_overlay_click: false,
+                without_offsets_on_centify: true,
+                init: function ($modal_body) {
+                    minimized = localStorage.getItem("hs-w-minimized") === "true";
+                    setMinimized($modal_body)
+                    $modal_body.trigger('modal:loaded');
+
+                    self.getTemplate('modal', {}, function (template) {
+                        $modal_body.append(template.render({
+                            host: getHost(),
+                            lang: APP.lang_id
+                        }));
+                        const spinner = `
+                                        <div class="hs-spinner-container">
+                                            <div class="hs-spinner">
+                                                <div></div><div></div>
+                                                <div></div><div></div>
+                                                <div></div><div></div>
+                                                <div></div><div></div>
+                                                <div></div><div></div>
+                                                <div></div><div></div>
+                                            </div>
+                                        </div>
+                                        `
+                        $modal_body.append(spinner)
+                        $('iframe[name=hsiframe_script]').load(function () {
+                            let card = getCurrentCard();
+
+                            self.hyperscript = new window.hyperscript();
+                            self.hyperscript.sendMessage('showScript', {
+                                user: user,
+                                key: hash,
+                                subdomain: subdomain,
+                                id: id,
+                                skipStart: true,
+                                entity_type: card.type,
+                                entity_id: card.id
+                            }, function () {
+                                $('.modal-window .hs-spinner-container').hide()
+                            }, window.frames.hsiframe_script);
+                        });
+                    });
+                },
+                destroy: function() {
+                    if (dontSaveLog) {
+                        dontSaveLog = false;
+                        return true;
+                    }
+                    self.hyperscript.sendMessage(
+                        "saveLog",
+                        {},
+                        () => {
+                            if (modal) {
+                                modal.hide();
+                                dontSaveLog = true;
+                                modal.destroy();
+                            }
+                        },
+                        window.frames.hsiframe_script,
+                    );
+                    return false;
+                },
+            });
+        }
+
+        function showScriptList() {
+            const system = self.system(),
+                user = system.amouser,
+                hash = '',
+                subdomain = system.subdomain;
+
+            self.hyperscript.sendMessage('showScriptList', {
+                user: user,
+                key: hash,
+                subdomain: subdomain
+            }, function (response) {
+                if (response.msg === 'Wrong api key' || response.msg === 'User not found') {
+                    showAuthForm();
+                }
+
+                if (response.id) {
+                    hsShowScriptById(response.id)
+                }
+            });
+        }
+
+        function onUnfold() {
+            if (!$(this).closest('.card-widgets__widget').find('.card-widgets__widget__body').hasClass('js-body-hide')) {
+                const system = self.system();
+                hyperDebugMessage('Unfold script list', system)
+                const list = $('#hs_script_list')
+                list.show();
+                $('iframe[name=hsiframe]').hide();
+                if (self.hyperscript)
+                    self.hyperscript.sendMessage('hideAuthForm');
+                const user = system.amouser,
+                    subdomain = system.subdomain;
+                self.hyperscript.sendMessage('getUserScripts', {
+                    user: user,
+                    key: '',
+                    subdomain: subdomain
+                }, function(result) {
+                    if (result.status === 'ok') {
+                        scripts = result.data;
+                        list.find('li').remove();
+
+                        if (scripts.length) {
+                            $.each(scripts, function(i, o) {
+                                list.append('<li><a class="hs_script_item" href="#" data-id="' + o.id + '">' + o.name + '</a></li>');
+                            });
+                        } else {
+                            list.append('<li>' + self.i18n('widget').no_scripts + '</li>');
+                        }
+
+                    } else {
+                        scripts = 'auth';
+
+                        list.hide();
+                        $('iframe[name=hsiframe]').show();
+                        showAuthForm();
+                    }
+                });
+            }
+        }
+
+        this.callbacks = {
+            render: function () {
+                hyper_setting = self.get_settings();
+                hyperDebugMessage('RENDER widget', hyper_setting);
+                if (hyper_setting === undefined || hyper_setting.widget_active !== 'Y') {
+                    return true;
+                }
+
+                self.render_template({
+                    caption: {
+                        class_name: 'js-hyperscript-caption',
+                        html: ''
+                    },
+                    body: '',
+                    render:
+                        '<iframe frameborder="0" name="hsiframe" width="245" height="0" style="display: none;" src="' + getHost() + '/amowidget?locale=' + APP.lang_id + '&subdomain=' + self.system().subdomain + '" />' +
+                        '<ul id="hs_script_list"></ul>'
+                });
+                $('.js-hyperscript-caption').off('click', onUnfold).on('click', onUnfold)
+                if (initialized) {
+                    const list = $('#hs_script_list');
+                    hyperDebugMessage('CHECK AUTH', scripts);
+                    if (scripts === 'auth') {
+                        list.hide();
+                        $('iframe[name=hsiframe]').load(function () {
+                            self.hyperscript = new window.hyperscript();
+                            $('iframe[name=hsiframe]').show();
+                            showAuthForm();
+                        });
+                        return true;
+                    }
+
+                    list.find('li').remove();
+                    if (scripts.length) {
+                        $.each(scripts, function (i, o) {
+                            list.append('<li><a class="hs_script_item" href="#" data-id="' + o.id + '">' + o.name + '</a></li>');
+                        });
+                    } else {
+                        list.append('<li>' + self.i18n('widget').no_scripts + '</li>');
+                    }
+                }
+
+                return true;
+            },
+            init: function () {
+                hyper_setting = self.get_settings();
+                if ($('link[href="' + hyper_setting.path + '/style.css?v=' + hyper_setting.version +'"').length < 1) {
+                    $("head").append('<link href="' + hyper_setting.path + '/style.css?v=' + hyper_setting.version + '" type="text/css" rel="stylesheet">');
+                }
+                hyperDebugMessage('INIT widget', hyper_setting);
+                if (hyper_setting.widget_active !== 'Y') {
+                    return true;
+                }
+                //handler for event
+                window.addEventListener('HSShowScript', function (e) {
+                    if (e.detail.id) {
+                        hsShowScriptById(e.detail.id);
+                    }
+                }, false);
+                addHyperIframe();
+                initialized = true;
+                self.hyperscript = new window.hyperscript();
+
+                $('iframe[name=hsiframe]').load(function () {
+                });
+
+                $(document).on('click', '.hs-modal-body__minimize', function () {
+                    if (modal) {
+                        modal.hide()
+                        $('#hs_script_list').hide()
+                        $('iframe[name=hsiframe]').show()
+                    }
+
+                    const name = $('.hs_script_item[data-id=' + currentScript + ']').text();
+                    self.hyperscript = new window.hyperscript();
+                    self.hyperscript.sendMessage('showMaximize', {name: name}, function () {
+                        if (modal) {
+                            $('#hs_script_list').show()
+                            modal.show()
+                            $('iframe[name=hsiframe]').hide()
+                        }
+                    });
+                });
+
+                $(document).on('click', '.hs-modal-body__window', function () {
+                    if (modal) {
+                        modal.hide()
+                        dontSaveLog = true;
+                        modal.destroy()
+                    }
+
+                    const handle = window.open(getHost() + '/amowidget?locale=' + APP.lang_id + '&subdomain=' + self.system().subdomain, "hsWindow")
+
+                    setTimeout(function() {
+                        self.hyperscript = new window.hyperscript();
+                        const system = self.system()
+                        const card = getCurrentCard()
+                        self.hyperscript.sendMessage(
+                            'showScript',
+                            {
+                                user: system.amouser,
+                                key: '',
+                                subdomain: system.subdomain,
+                                id: currentScript,
+                                skipStart: true,
+                                entity_type: card.type,
+                                entity_id: card.id
+                            },
+                            function() {
+                            },
+                            handle
+                        )
+                    }, 2000)
+                });
+
+                $(document).on('click', '.hs-modal-body__maximize', function () {
+                    if (modal) {
+                        const modalBody = modal.$el.find('.modal-body')
+                        minimized = !minimized
+                        localStorage.setItem("hs-w-minimized", minimized)
+                        setMinimized(modalBody)
+                    }
+                });
+
+                $(document).on('mousedown', '.hs-modal-body-header',function (e) {
+                    e = e || window.event;
+                    if(!$(e.target).hasClass('hs-modal-body-header'))
+                        return;
+
+                    const el = $(this).closest('.modal-body')[0];
+
+                    const shiftX = e.clientX - el.getBoundingClientRect().left;
+                    const shiftY = e.clientY - el.getBoundingClientRect().top;
+
+                    el.style.margin = '0';
+                    el.style.top = e.pageY - shiftY + 'px';
+                    el.style.left = e.pageX - shiftX + 'px';
+
+                    e.preventDefault();
+                    document.onmouseup = closeDragElement;
+                    document.onmousemove = elementDrag;
+
+                    function elementDrag(e) {
+                        e.preventDefault();
+                        el.style.left = e.pageX - shiftX + 'px';
+                        el.style.top = e.pageY - shiftY + 'px';
+                    }
+
+                    function closeDragElement() {
+                        document.onmouseup = null;
+                        document.onmousemove = null;
+                    }
+                });
+
+                $(document).on('click', '.hs_script_item', function (e) {
+                    e.preventDefault();
+                    hsShowScriptById($(this).data('id'));
+                });
+
+                return true;
+            },
+            bind_actions: function () {
+                $('.js-hyperscript-caption').off('click', onUnfold).on('click', onUnfold)
+                return true;
+            },
+            settings: function () {
+                hyper_setting = self.get_settings()
+                hyperDebugMessage('SETTING widget', hyper_setting)
+                return true;
+            },
+            onSave: function (data) {
+                hyperDebugMessage('ONSAVE widget', data);
+                return true;
+            },
+            destroy: function () {
+
+            },
+            contacts: {
+                selected: function () {
+                }
+            },
+            leads: {
+                selected: function () {
+                }
+            },
+            tasks: {
+                selected: function () {
+                }
+            }
+        };
+
+        return this;
+    };
+});

@@ -1,0 +1,3003 @@
+'use strict';
+
+// noinspection OverlyComplexFunctionJS
+/**
+ * Заметки по работе виджета:
+ *
+ * 1. Пока виджет не был установлен ни разу, он не проявляет никакой активности,
+ *    в самом виджете есть только его описание и кнопка Установить.
+ * 2. При установке уходит запрос на сервер (onSave()), там добавляем необходимую
+ *    инфу в базу и теперь в виджете становится доступен весь функционал.
+ * 3. После установки при каждой загрузке страницы Интеграции (init()) обновляются
+ *    данные о пользователях на сервере (через них данные из карточек вытягиваются).
+ * 4. При последующей дизактивации/активации виджета эти данные отправляются на
+ *    сервер (onSave()), чтобы знать включен виджет у пользователя или нет.
+ * 5. Зависимости подтягивающиеся через define будут иметь разный url для публичной
+ *    версии и для приватной версии. В первом случае название виджет amo_getdoc, а во
+ *    втором amo_getdoc_<subdomain>, потому, отправляя на модерацию, убирай лишнее (см. п.6).
+ * 6. Перед отправкой на модерацию следует кое-что сделать:
+ *     – в manifest.json в code подставить amo_getdoc, а в secret_key – <secret_key>
+ *     – поменять путь для зависимостей в define, убрать поддомен (_' + APP.widgets.system.subdomain + ')
+ *        и оставить в пути только название самого виджета amo_getdoc.
+ *     – в this.getUrl() убрать "dev-", сделав домен widget8.ru
+ *     – убрать все комментарии (я заменил все // на /' + '/), используя (убери "убрать")
+ *       (/\*([^*]|[\r\n]|(\*+([^*убрать/]|[\r\n])))*\*+/)|(//.+);
+ */
+
+define([
+    'jquery',
+    'underscore',
+    'lib/components/base/modal',
+    './js/Utils.js',
+    './js/nopaper/widget.js',
+    './js/nopaper/advanced.js',
+    './libs/intl-tel-input-10.0.2/intlTelInputGet8.min.js',
+    './libs/intl-tel-input-10.0.2/utilsGet8.js',
+    './libs/inputmask.min.js',
+    './libs/Sortable.min.js',
+    'json!./manifest.json',
+    './js/GlobalPlaceholders.js',
+    './libs/fileupload-9.23.0/jquery.iframe-transport.js',
+    './libs/fileupload-9.23.0/jquery.fileupload.js',
+    './libs/dropdown.min.js',
+    './libs/transition.min.js'
+], function ($, _, Modal, Utils, nopaper, nopaper_advanced, intlTelInputGet8, itiUtils, inputmask, Sortable, manifest, initGlobalPlaceholders) {
+    let giftData = {};
+
+    (function () {
+        window.requestAnimationFrame = window.requestAnimationFrame || window.mozRequestAnimationFrame || window.webkitRequestAnimationFrame || window.msRequestAnimationFrame || (callback => callback());
+    })();
+
+    return function () {
+        const self = this;
+        const eventNamespace = '.getdocget8';
+        const clickNs = `click${eventNamespace}`;
+        const hoverNs = `mouseenter${eventNamespace} mouseleave${eventNamespace}`;
+        const changeNs = `change${eventNamespace}`;
+        const inputNs = `input${eventNamespace}`;
+        const keydownNs = `keydown${eventNamespace}`;
+        const controlsChangeNs = `controls:change${eventNamespace}`;
+        const focusoutNs = `focusout${eventNamespace}`;
+        const MAX_UPLOAD_FILE_SIZE = 5242880;
+        const EMAIL_REGEXP = /^(([^<>()\[\].,;:\s@"]+(\.[^<>()\[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})$/i;
+        this.widgetCode = 'amo_getdoc';
+        this.debugMode = false;
+        this.utils = new Utils(self);
+        this.nopaper = new nopaper(self);
+        this.nopaperAdvanced = new nopaper_advanced(self);
+        this.version = manifest.widget.version;
+        let managersWithGroup;
+        let $rightWidget;
+        let placeholders;
+        let userRights;
+        let uploadGroupId;
+        let balanceNotifySettings;
+        let historyManagers;
+        let docs = [];
+        const userFilters = ['managers_filter', 'document_filter'];
+        const SUPPORTED_AREA = {
+            advancedSettings: 'widget.advanced_settings',
+            settings: 'settings.widgets',
+            lcard: 'leads.card'
+        };
+        this.entitiesASSOC = {
+            companies: 'Компания',
+            contacts: 'Контакт',
+            leads: 'Сделка'
+        }
+        let currentArea;
+        let buttonDisable = false;
+        Object.defineProperties(self, {
+            'cssPath': {
+                get() {
+                    const cssPath = self.params.path + '/css/';
+                    Object.defineProperty(this, 'cssPath', {
+                        value: cssPath
+                    });
+                    return cssPath;
+                },
+
+                configurable: true
+            },
+            'baseTemplates': {
+                get() {
+                    const templatePath = self.params.path.substr(1) + '/templates/';
+                    Object.defineProperty(this, 'baseTemplates', {
+                        value: templatePath
+                    });
+                    return templatePath;
+                },
+
+                configurable: true
+            },
+            'imagesPath': {
+                get() {
+                    const imagesPath = self.params.path + '/images/';
+                    Object.defineProperty(this, 'imagesPath', {
+                        value: imagesPath
+                    });
+                    return imagesPath;
+                },
+
+                configurable: true
+            }
+        });
+
+        this.buttonWithLoading = function (callback) {
+            return async function (e) {
+                e.stopPropagation();
+                e.preventDefault();
+                const $button = $(this);
+                const alreadyLoading = $button.data('get8-loading');
+
+                if (alreadyLoading) {
+                    return;
+                }
+
+                $button.data('get8-loading', true);
+                const callbackIsPromise = typeof callback === 'object' && 'then' in callback;
+                const promisedCallback = callbackIsPromise ? callback : Promise.resolve(callback.apply(this, e));
+                await promisedCallback;
+                $button.data('get8-loading', false);
+            };
+        };
+
+        this.duplicationCheck = function () {
+            const $advancedSettings = $('div.advanced_settings', `#work-area-${self.params.widget_code}`);
+
+            if ($advancedSettings.length > 1) {
+                $advancedSettings.each((index, setting) => {
+                    if (index > 0) {
+                        $(setting).remove();
+                    }
+                });
+            }
+        };
+
+        this.timerCallback = function (seconds, onTick, onFinish = () => {}) {
+            if (seconds < 1) {
+                onFinish();
+                return;
+            }
+
+            let restSeconds = seconds;
+            onTick(restSeconds);
+            const timerId = setInterval(() => {
+                restSeconds -= 1;
+                onTick(restSeconds);
+
+                if (restSeconds <= 0) {
+                    clearInterval(timerId);
+                    onFinish();
+                }
+            }, 1000);
+        };
+
+        this.createGetGetFileModal = async function () {
+            const userData = APP.constant('user');
+            return self.utils.createModal('getfile', {
+                name: userData.name,
+                phone: userData.personal_mobile,
+                email: userData.login
+            }, {
+                id: 'get8_getdoc_get_getfile_modal'
+            }).then(({
+                         $modalBody,
+                         modal
+                     }) => {
+                $modalBody.on('click', 'button.button-input.button-input_blue.button_get_getfile_request', async function () {
+                    const $button = $(this);
+                    const $email = $modalBody.find('input[name=email]');
+
+                    if (/^[\w]{1}[\w-\.]*@[\w-]+\.[a-z]{2,4}$/.test($email.val()) === false) {
+                        $email.addClass('get8-error');
+                        await self.utils.customErrorModal(self.i18n('error.error'), 'templates.getfile.modal.email.error_text');
+                        return;
+                    } else {
+                        $email.removeClass('get8-error');
+                    }
+
+                    const userData = [$modalBody.find('input[name=name]'), $modalBody.find('input[name=phone]'), $modalBody.find('input[name=email]')];
+                    let errors = false;
+                    $button.trigger('button:load:start');
+                    userData.forEach(function ($input) {
+                        if ($input.val() === '' || $input.val() === undefined) {
+                            $input.addClass('get8-error');
+                            errors = true;
+                        } else {
+                            $input.removeClass('get8-error');
+                        }
+                    });
+
+                    if (errors) {
+                        $button.trigger('button:load:stop').trigger('button:load:error');
+                        return;
+                    }
+
+                    try {
+                        const result = await self.utils.post(self.utils.getUrl('integration', 'get_getfile'), {
+                            getfile_params: {
+                                name: userData[0].val(),
+                                phone: userData[1].val(),
+                                email: userData[2].val()
+                            }
+                        });
+                        $button.trigger('button:load:stop').trigger('button:save:disabled');
+                        new Modal({}).showSuccess(self.i18n('templates.getfile.success_modal.text'), null, 3000);
+                        modal.destroy();
+                    } catch (e) {
+                        $button.trigger('button:load:stop').trigger('button:save:error');
+                        await self.utils.customErrorModal(self.i18n('error.error'), self.i18n('templates.getfile.error_modal.text'));
+                    }
+                }).trigger('modal:centrify').trigger('modal:loaded');
+            });
+        };
+
+        this.createGiftModal = async function () {
+            return self.utils.createModal('gift', giftData, {
+                id: 'get8_getdoc_gift_modal'
+            }).then(({
+                         $modalBody,
+                         modal
+                     }) => {
+                const $phone = $modalBody.find('input[name=phone]');
+                const $site = $modalBody.find('input[name=site]');
+                const $code = $modalBody.find('input[name=code]');
+                const $blockNotify = $modalBody.find('.error-notify');
+
+                const removeErrorClass = function ($el) {
+                    $el.removeClass('get8-error');
+                };
+
+                const errorNotify = function () {
+                    let lastTimerId = null;
+                    return function (errorText, timeout = 5000) {
+                        if (lastTimerId) {
+                            clearTimeout(lastTimerId);
+                            lastTimerId = null;
+                        }
+
+                        $blockNotify.text(errorText);
+                        lastTimerId = setTimeout(() => {
+                            $blockNotify.text('');
+                            lastTimerId = null;
+                        }, timeout);
+                    };
+                }();
+
+                $modalBody.on('click', '.get-code', async function () {
+                    const $button = $(this);
+                    const isLoading = $button.data('loading');
+                    const isDisabled = $button.hasClass('button-input-disabled');
+
+                    if (isLoading || isDisabled) {
+                        return false;
+                    }
+
+                    $button.trigger('button:load:start');
+                    const phone = $phone.val().trim() || null;
+
+                    try {
+                        await self.utils.get(self.utils.getUrl('settings', 'get_verification_code'), {
+                            phone
+                        });
+                        $button.trigger('button:load:stop').trigger('button:save:disable');
+                        const $buttonInnerText = $button.find('.button-input-inner__text');
+                        const buttonText = $buttonInnerText.text();
+                        self.timerCallback(60, restSeconds => {
+                            const normalizedSeconds = restSeconds >= 10 ? restSeconds : '0' + restSeconds;
+                            $buttonInnerText.text(`00:${normalizedSeconds}`);
+                        }, () => {
+                            $button.trigger('button:save:enable');
+                            $buttonInnerText.text(buttonText);
+                        });
+                    } catch (e) {
+                        if ('error' in e) {
+                            errorNotify(e.error);
+                        }
+
+                        $button.trigger('button:load:error').trigger('button:save:enable');
+                    }
+                }).on('click', '.deny', function () {
+                    self.utils.post(self.utils.getUrl('settings', 'deny_gift'));
+                }).on('click', '.delay', function () {
+                    modal.destroy();
+                }).on('click', '.agree', async function () {
+                    const $button = $(this);
+                    const site = $site.val() || '';
+                    const siteTrimmed = site.trim() || null;
+                    const phone = $phone.val() || '';
+                    const phoneTrimmed = phone.trim() || null;
+                    const code = $code.val() || '';
+                    const codeTrimmed = code.trim() || null;
+
+                    if (!phone && !site) {
+                        $phone.addClass('get8-error').one('focus', () => {
+                            removeErrorClass($site);
+                            removeErrorClass($phone);
+                        });
+                        $site.addClass('get8-error').one('focus', () => {
+                            removeErrorClass($site);
+                            removeErrorClass($phone);
+                        });
+                        $button.trigger('button:save:error');
+                        return;
+                    }
+
+                    if (phone && !code) {
+                        $code.addClass('get8-error').one('focus', () => {
+                            removeErrorClass($code);
+                        });
+                        $button.trigger('button:save:error');
+                        return;
+                    }
+
+                    $button.trigger('button:load:start');
+
+                    try {
+                        const response = await self.utils.post(self.utils.getUrl('settings', 'gift'), {
+                            phone: phoneTrimmed,
+                            site: siteTrimmed,
+                            code: codeTrimmed
+                        });
+                        $button.trigger('button:load:stop');
+                        giftData = { ...giftData,
+                            ...response
+                        };
+                        modal.destroy();
+
+                        if (giftData.gift_received) {
+                            $('#tab-control').find('.get-generations').remove();
+                        }
+                    } catch (e) {
+                        if ('error' in e) {
+                            errorNotify(e.error);
+                        }
+
+                        $button.trigger('button:save:error');
+                    }
+                }).trigger('modal:centrify').trigger('modal:loaded');
+            });
+        };
+
+        this.openPreviewIframe = function openPreviewIframe(documentUrl) {
+            return self.utils.createModal(null, null, {
+                add_class: 'getdoc-document-preview',
+                html: `<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(decodeURIComponent(documentUrl))}" frameborder='0'></iframe>`
+            }).then(({
+                         $modalBody
+                     }) => {
+                $modalBody.find('iframe').on('load', function () {
+                    $modalBody.trigger('modal:centrify').trigger('modal:loaded');
+                });
+            });
+        };
+
+        this.getSort = function getSort() {
+            self.duplicationCheck();
+
+            if (!self.$templateTable) {
+                self.$templateTable = $('.templates-table', '#work_area');
+            }
+
+            let sort = [];
+            const $templatesGroup = self.$templateTable.find('.templates-group');
+
+            if (!$templatesGroup.length) {
+                return sort;
+            }
+
+            $templatesGroup.each(function () {
+                const $this = $(this);
+                const fileNames = [];
+                $this.find('.getdoc-template:not(.templates-empty)').each(function () {
+                    fileNames.push($(this).find('.name').text().trim());
+                });
+                sort.push({
+                    files: fileNames,
+                    name: $this.find('.group-header .name').text().trim()
+                });
+            });
+            return sort;
+        };
+
+        this.saveSort = _.debounce(function saveSort() {
+            const sort = self.getSort();
+            return self.utils.post(self.utils.getUrl('sort', 'set'), {
+                sort
+            });
+        }, 1000);
+
+        this.saveDocumentGenerations = async function saveDocumentGenerations() {
+            if (buttonDisable) {
+                return;
+            }
+
+            buttonDisable = true;
+            let $template = $(this).parents('.getdoc-template');
+            let $generationNumber = $(this).prev();
+
+            try {
+                await self.utils.post(self.utils.getUrl('templates', 'change_generation_number'), {
+                    filename: $template.data('fileName'),
+                    number: $generationNumber[0].value
+                });
+                new Modal({}).showSuccess(self.i18n('templates.advanced_settings.tab_templates.modals.success_modal.text'), null, 3000);
+                buttonDisable = false;
+            } catch (error) {
+                await self.utils.customErrorModal(self.i18n('error.server'), error.error);
+                buttonDisable = false;
+            }
+        };
+
+        this.initSortableGroups = function initSortableGroups(mainElement) {
+            return Sortable.create(mainElement, {
+                group: {
+                    name: 'template-groups',
+                    pull: true,
+                    put: true
+                },
+                filter: '.getdoc-template, .templates-group:first-child',
+                draggable: '.templates-group',
+                handle: '.templates-table',
+                ghostClass: 'sortable-group-ghost',
+                chosenClass: 'sortable-group-chosen',
+                dragClass: 'sortable-group-drag',
+
+                onEnd() {
+                    self.saveSort();
+                }
+
+            });
+        };
+
+        this.initSortableFiles = function initSortableFiles(templatesNodes) {
+            templatesNodes.forEach(templates => {
+                Sortable.create(templates, {
+                    group: 'getdoc-templates',
+                    draggable: '.getdoc-template',
+                    handle: '.templates',
+                    ghostClass: 'sortable-template-ghost',
+                    chosenClass: 'sortable-template-chosen',
+                    dragClass: 'sortable-template-drag',
+                    fallbackClass: 'sortable-template-fallback',
+                    filter: 'ul.more-settings.show',
+
+                    onEnd() {
+                        self.saveSort();
+                    }
+
+                });
+            });
+        };
+
+        this.initFileUpload = function initFileUpload($fileUpload) {
+            $fileUpload.fileupload({
+                url: self.utils.getUrl('templates', 'add'),
+                type: 'POST',
+                dataType: 'json',
+                singleFileUploads: false,
+                acceptFileTypes: /(.|\/)(docx)$/i,
+                maxFileSize: MAX_UPLOAD_FILE_SIZE,
+
+                add(e, data) {
+                    self.advancedSettingsLoader(true);
+
+                    if (data.autoUpload || data.autoUpload !== false && $(this).fileupload('option', 'autoUpload')) {
+                        data.process().done(function () {
+                            data.submit();
+                        });
+                    }
+                },
+
+                done(e, data) {
+                    if (data.result.error) {
+                        self.utils.customErrorModal(self.i18n('error.error'), data.result.error);
+                        return;
+                    }
+
+                    $.each(data.result.data, function (index, template) {
+                        if (typeof template.error !== 'undefined') {
+                            self.utils.customErrorModal(self.i18n('error.error'), template.error);
+                            return;
+                        }
+
+                        self.appendTemplate(template, uploadGroupId);
+                    });
+                },
+
+                fail() {
+                    self.utils.customErrorModal(self.i18n('error.error'), self.i18n('error.download_template'));
+                },
+
+                always() {
+                    self.advancedSettingsLoader(false);
+                }
+
+            });
+        };
+
+        this.appendTemplate = async function appendTemplate(file, uploadGroupId) {
+            if (!this.templateTemplate) {
+                this.templateTemplate = await self.utils.getTemplatePromise('advanced_settings/tab_templates/template');
+            }
+
+            const $newTemplate = $(this.templateTemplate.render({
+                file
+            })).hide();
+            const $previousRenderedTemplate = $(`.getdoc-template[data-file-name="${file.name}"]`, '#tab-templates');
+
+            if ($previousRenderedTemplate.length) {
+                if ($previousRenderedTemplate.parents('.templates-group').index() === uploadGroupId) {
+                    window.requestAnimationFrame(function () {
+                        $previousRenderedTemplate.fadeOut('slow', function () {
+                            $(this).replaceWith($newTemplate);
+                            $newTemplate.fadeIn('slow');
+                        });
+                    });
+                } else {
+                    window.requestAnimationFrame(function () {
+                        $previousRenderedTemplate.fadeOut('slow', function () {
+                            $(this).remove();
+                            $newTemplate.appendTo($($('.templates-group', '#tab-templates')[uploadGroupId]).find('.templates')).fadeIn('slow');
+                            self.saveSort();
+                        });
+                    });
+                }
+            } else {
+                window.requestAnimationFrame(function () {
+                    $newTemplate.appendTo($($('.templates-group', '#tab-templates')[uploadGroupId]).find('.templates')).slideDown('slow');
+                });
+                self.saveSort();
+            }
+        };
+
+        this.checkTokens = async function checkTokens() {
+            let errorText = {};
+            await self.utils.get(self.utils.getUrl('settings', 'check_tokens')).catch(error => {
+                if (error.error.indexOf('Token has been') === -1) {
+                    errorText.message = self.i18n('error.another_error');
+                } else {
+                    errorText.title = self.i18n('error.invalid_token');
+                    errorText.message = self.i18n('error.reinstall_widget');
+                }
+            });
+            return errorText;
+        };
+
+        this.getCurrentLeadId = function getCurrentLeadId() {
+            if (currentArea === SUPPORTED_AREA.lcard) {
+                return parseInt(APP.data.current_card.id);
+            }
+
+            return null;
+        };
+
+        this.getContactsByCurrentLead = function getContactsByCurrentLead() {
+            let contacts = [];
+
+            if (currentArea === SUPPORTED_AREA.lcard) {
+                APP.data.current_card.linked_forms.form_models.models.forEach(function (item) {
+                    if (item.attributes.ELEMENT_TYPE == 1 && item.attributes.ID && item.attributes['contact[FN]']) {
+                        contacts.push({
+                            id: parseInt(item.attributes.ID),
+                            name: item.attributes['contact[FN]']
+                        });
+                    }
+                });
+            }
+
+            return contacts;
+        };
+
+        this.sleep = function (time) {
+            return new Promise(resolve => setTimeout(resolve, time));
+        };
+
+        this.autoClickLoader = function ($save) {
+            self.utils.getTemplatePromise('settings/loader').then(template => {
+                $save.parent().after(template.render({
+                    end_install: self.i18n('settings.end_install')
+                }));
+
+                for (let i = 1; i < 20; i++) {
+                    self.sleep(i * 1000).then(() => {
+                        if (i % 4 === 0) {
+                            $('.pre-loader span').text(self.i18n('settings.end_install'));
+                        } else {
+                            $('.pre-loader span').append('.');
+                        }
+
+                        if (i === 3) {
+                            $save.trigger('click');
+                        }
+                    });
+                }
+            });
+        };
+
+        this.firstInstallButton = function ($save) {
+            $save.closest('.widget-settings__desc-space').find('.get8-install-settings').show();
+            $save.text(`(3) ${self.i18n('settings.end_install')}`).show().attr('disabled', true);
+
+            for (let i = 1; i < 4; i++) {
+                self.sleep(i * 1000).then(() => {
+                    if (i === 3) {
+                        $save.trigger('button:save:enable').text(self.i18n('settings.end_install')).attr('disabled', false);
+                    } else {
+                        $save.text(`(${3 - i}) ${self.i18n('settings.end_install')}`);
+                    }
+                });
+            }
+        };
+
+        this.downloadFile = function downloadFile(documentUrl) {
+            $('<iframe/>').attr({
+                src: decodeURIComponent(documentUrl).replace(/#/g, '%23').replace(/\s/g, '%20'),
+                style: 'visibility:hidden;display:none'
+            }).appendTo('body');
+        };
+
+        this.appendDocument = async function appendDocument(document) {
+            if (!this.documentTemplate) {
+                this.documentTemplate = await self.utils.getTemplatePromise('document');
+            }
+
+            if (!this.$documents) {
+                this.$documents = $('.documents-block', self.utils.id());
+            }
+
+            window.requestAnimationFrame(() => {
+                this.$documents.append(this.documentTemplate.render({
+                    document,
+                    rights: userRights,
+                    timezone: APP.system.timezone
+                }));
+            });
+        };
+
+        this.prepareCFV = () => {
+            let cf = []
+            let assoc = {
+                1: 'contacts',
+                2: 'leads',
+                3: 'companies',
+            }
+
+            for (const [fieldName, field] of Object.entries($.extend(APP.constant('account').cf, APP.constant('account').predefined_cf))) {
+                for (const [typeId, type] of Object.entries(field.ELEMENT_TYPES)) {
+                    if (typeof cf[assoc[type]] == 'undefined') {
+                        cf[assoc[type]] = []
+                    }
+                    cf[assoc[type]][field.ID] = JSON.parse(JSON.stringify(field))
+
+                    if (typeof cf[assoc[type]][field.ID].ENUMS !== 'undefined') {
+                        if (cf[assoc[type]][field.ID].TYPE_CODE == 'MULTITEXT') {
+                            Object.entries(cf[assoc[type]][field.ID].ENUMS).forEach(([enumIndex, enumOptions]) => {
+                                cf[assoc[type]][field.ID + '|' + enumOptions.ID] = {
+                                    ID: field.ID,
+                                    ENUM: enumOptions.ID,
+                                    NAME: cf[assoc[type]][field.ID].ENUMS_NAMES[enumOptions.VALUE].FULL,
+                                    TYPE_CODE: cf[assoc[type]][field.ID].TYPE_CODE,
+                                    CODE: cf[assoc[type]][field.ID].CODE,
+                                    PARENT: cf[assoc[type]][field.ID]
+                                }
+                            })
+                        } else {
+                            cf[assoc[type]][field.ID].ENUMS = Object.entries(cf[assoc[type]][field.ID].ENUMS).map(([id, field]) => {
+                                return {id: id, option: field.VALUE}
+                            })
+                        }
+                    }
+
+                    if (cf[assoc[type]][field.ID].TYPE_CODE == 'legal_entity') {
+                        Object.entries(cf[assoc[type]][field.ID].sub_types).forEach(([stIndex, stTitle]) => {
+                            cf[assoc[type]][field.ID + '|' + stTitle] = {
+                                ID: field.ID,
+                                NAME: stTitle,
+                                ENUM: stTitle,
+                                TYPE_CODE: cf[assoc[type]][field.ID].TYPE_CODE,
+                                CODE: cf[assoc[type]][field.ID].CODE,
+                                PARENT: cf[assoc[type]][field.ID]
+                            }
+                        })
+                    }
+
+                    if (cf[assoc[type]][field.ID].TYPE_CODE == 'SMART_ADDRESS') {
+                        cf[assoc[type]][field.ID].VARIANTS.country = Object.entries(cf[assoc[type]][field.ID].VARIANTS.country).map(([varCode, varTitle]) => {
+                            return {id: varCode, option: varTitle}
+                        })
+                    }
+
+                    cf[assoc[type]] = Object.fromEntries(Object.entries(cf[assoc[type]]).filter(([_, v]) => v != null))
+                }
+            }
+
+            return cf
+        }
+
+        this.generateDocumentByLead = async function generateDocumentByLead(entity, leadId, contactId, filename, extension) {
+            self.loader($rightWidget.find('.widget-wrap'), true);
+            const user = APP.constant('user');
+            
+            try {
+                const document = await self.utils.post(self.utils.getUrl('templates', 'generate'), {
+                    'entity': entity,
+                    'lead_id': leadId,
+                    'contact_id': contactId,
+                    'filename': filename,
+                    'extension': extension,
+                    'user_name': user.name,
+                    'user_id': user.id
+                });
+                self.downloadFile(document.url);
+                self.appendDocument(document);
+            } catch (error) {
+                if (error.error_code == 1011) {
+                    self.cfv = self.prepareCFV()
+                    self.utils.createModal('modal/empty_fields', {
+                        cfv: self.cfv,
+                        entitiesASSOC: self.entitiesASSOC,
+                        errors: error.error.fields
+                    }).then(({
+                        $modalBody,
+                        modal
+                    }) => {
+
+                        self.bindActionsForModalEmtyFields(entity, leadId, contactId, filename, extension, $($modalBody).find('.empty-fields'), modal, 'generateDocumentByLead');
+                    
+                    });
+
+                } else {
+                    await self.utils.customErrorModal(self.i18n('error.generate'), error.error);
+                }
+            }
+
+            self.loader($rightWidget.find('.widget-wrap'), false);
+        };
+
+        this.saveEmptyFields = async function saveEmptyFields(entity, leadId, contactId, filename, extension, modal, parentModal, func) {
+            let filledFields = {}
+            for (const entity of Array.from($('.empty-fields').find('.empty-fields_entity'))) {
+                let entityName = $(entity).data('entity')
+                let entityId = ''
+                filledFields[entityName] = {}
+
+                if ($(entity).find('.TEXT')) {
+                    for (const field of Array.from($(entity).find('.TEXT'))) {
+                        if ($(field).val() != '') {
+                            entityId = $('label[for="'+($(field).attr('id'))+'"]').data('entity-id')
+                            if (!filledFields[entityName]?.[entityId])
+                                filledFields[entityName][entityId] = {fields: {}}
+
+                            filledFields[entityName][entityId]['fields'][$(field).attr('name')] = {
+                                value: $(field).val(),
+                                type: 'TEXT'
+                            }
+                        }
+                    }
+                }
+
+                if ($(entity).find('.DATE, .DATE_TIME, .BIRTHDAY')) {
+                    for (const field of Array.from($(entity).find('.DATE, .DATE_TIME, .BIRTHDAY'))) {
+                        if ($(field).val() != '') {
+                            entityId = $('label[for="'+($(field).attr('id'))+'"]').data('entity-id')
+                            if (!filledFields[entityName]?.[entityId])
+                                filledFields[entityName][entityId] = {fields: {}}
+
+                            filledFields[entityName][entityId]['fields'][$(field).attr('name')] = {
+                                value: $(field).val(),
+                                type: 'DATE'
+                            }
+                        }
+                    }
+                }
+
+                if ($(entity).find('.MULTITEXT')) {
+                    for (const field of Array.from($(entity).find('.MULTITEXT'))) {
+                        if ($(field).val() != '') {
+                            entityId = $('label[for="'+($(field).attr('id'))+'"]').data('entity-id')
+                            if (!filledFields[entityName]?.[entityId])
+                                filledFields[entityName][entityId] = {fields: {}}
+
+                            if (typeof filledFields[entityName][entityId]['fields'][$(field).attr('name')] == 'undefined') {
+                                filledFields[entityName][entityId]['fields'][$(field).attr('name')] = {
+                                    type: 'MULTITEXT',
+                                    values: []
+                                }
+                            }
+
+                            if ($(field).hasClass('PHONE')) {
+                                filledFields[entityName][entityId]['fields'][$(field).attr('name')].values.push({
+                                    value: $(field).intlTelInputGet8('getNumber'),
+                                    enum_id: Number($(field).data('enum'))
+                                })
+                            } else {
+                                filledFields[entityName][entityId]['fields'][$(field).attr('name')].values.push({
+                                    value: $(field).val(),
+                                    enum_id: Number($(field).data('enum'))
+                                })
+                            }
+                        }
+                    }
+                }
+
+                if ($(entity).find('.SMART_ADDRESS')) {
+                    for (const field of Array.from($(entity).find('.SMART_ADDRESS input'))) {
+                        if ($(field).val() != '') {
+                            entityId = $('label[for="'+($(field).closest('.SMART_ADDRESS').data('field-id'))+'"]').data('entity-id')
+                            if (!filledFields[entityName]?.[entityId])
+                                filledFields[entityName][entityId] = {fields: {}}
+
+                            if (typeof filledFields[entityName][entityId]['fields'][$(field).attr('name')] == 'undefined') {
+                                filledFields[entityName][entityId]['fields'][$(field).attr('name')] = {
+                                    type: 'MULTITEXT',
+                                    values: []
+                                }
+                            }
+
+                            filledFields[entityName][entityId]['fields'][$(field).attr('name')].values.push({
+                                value: $(field).val(),
+                                enum_id: Number($(field).data('enum'))
+                            })
+                        }
+                    }
+                }
+
+                if ($(entity).find('.legal_entity')) {
+                    for (const field of Array.from($(entity).find('.legal_entity'))) {
+                        if ($(field).val() != '') {
+                            entityId = $('label[for="'+($(field).attr('id'))+'"]').data('entity-id')
+                            if (!filledFields[entityName]?.[entityId])
+                                filledFields[entityName][entityId] = {fields: {}}
+
+                            if (typeof filledFields[entityName][entityId]['fields'][$(field).attr('name')] == 'undefined') {
+                                filledFields[entityName][entityId]['fields'][$(field).attr('name')] = {
+                                    type: 'legal_entity',
+                                    enums: []
+                                }
+                            }
+
+                            filledFields[entityName][entityId]['fields'][$(field).attr('name')].enums.push({
+                                value: $(field).val(),
+                                enum: $(field).data('enum')
+                            })
+                        }
+                    }
+                }
+
+                if ($(entity).find('.SELECT')) {
+                    for (const field of Array.from($(entity).find('.SELECT'))) {
+                        entityId = $('label[for="'+($(field).find('input').attr('id'))+'"]').data('entity-id')
+                        if (!filledFields[entityName]?.[entityId])
+                            filledFields[entityName][entityId] = {fields: {}}
+
+                        let select = $(field).find('input')
+                        filledFields[entityName][entityId]['fields'][$(select).attr('name')] = {
+                            value: Number($(select).val()),
+                            type: 'SELECT'
+                        }
+                    }
+                }
+
+                if ($(entity).find('input[type=radio]:checked')) {
+                    let radiobuttons = $(entity).find('input[type=radio]:checked')
+                    for (const radio of Array.from(radiobuttons)) {
+                        entityId = $('label[for="'+($(radio).data('id'))+'"]').data('entity-id')
+                        if (!filledFields[entityName]?.[entityId])
+                            filledFields[entityName][entityId] = {fields: {}}
+
+                        filledFields[entityName][entityId]['fields'][$(radio).attr('name')] = {
+                            value: $(radio).val(),
+                            type: 'RADIOBUTTON'
+                        }
+                    }
+                }
+
+                if ($(entity).find('.MULTISELECT').length) {
+                    let cfv = JSON.parse(JSON.stringify(self.cfv[entityName] || {}));
+                    
+                    $(entity).find('.MULTISELECT').each(function (i, select) {
+                        let allItems = $(select).find('.checkboxes_dropdown__item');
+                        let checkedItems = $(select).find('.checkboxes_dropdown__item input:checked');
+                        let allSelected = $(select).find('.checkboxes_dropdown__title_wrapper input')[0].checked;
+                        let fieldId = Number($(select).find('.checkboxes_dropdown__title_wrapper input').attr('id').split('-')[1]);
+
+                        entityId = $('label[for="'+($(select).find('.checkboxes_dropdown__title_wrapper input').attr('id'))+'"]').data('entity-id');
+                        
+                        if (!filledFields[entityName]?.[entityId]) {
+                            filledFields[entityName][entityId] = {fields: {}};
+                        }
+
+                        if (checkedItems.length > 0 || allSelected) {
+                            filledFields[entityName][entityId]['fields'][fieldId] = {values: [], type: 'MULTISELECT'};
+                            
+                            if (
+                                checkedItems.length == 1 && 
+                                allSelected === true &&
+                                (checkedItems.closest('.checkboxes_dropdown__item').text().trim() == 'Все' ||
+                                checkedItems.closest('.checkboxes_dropdown__item').text().trim() == 'All')
+                            ) {
+                                if (cfv[fieldId] && cfv[fieldId].ENUMS) {
+                                    filledFields[entityName][entityId]['fields'][fieldId].values = 
+                                        Object.values(cfv[fieldId].ENUMS).map(item => Number(item.id));
+                                }
+                            } 
+                            else if (checkedItems.length > 0) {
+                                let values = [];
+                                checkedItems.each(function(index, input) {
+                                    if ($(input).is(':checked')) {
+                                        values.push(Number($(input).val()));
+                                    }
+                                });
+                                
+                                filledFields[entityName][entityId]['fields'][fieldId].values = 
+                                    values.filter(value => !isNaN(value) && value !== null && value !== undefined);
+                            }
+                        }
+                    });
+                }
+            }
+
+            let companyHref = $(APP.data.card_page.el).find('.linked-form__field__link_company').data('href')?.split('/');
+
+            let enitiesIds = {
+                leads: leadId, 
+                contacts: contactId,
+                companies: (typeof companyHref != 'undefined') ? companyHref[companyHref.length - 1] : 0
+            }
+
+            const user = APP.constant('user');
+
+            Promise.all([
+                await self.utils.post(self.utils.getUrl('update', 'update_entities'), {entities_data: filledFields, entities_ids: enitiesIds}),
+                
+            ]).then(async () => {
+                parentModal.destroy();
+
+                if (func == 'generateDocumentByLead') {
+                    await self.generateDocumentByLead(entity, leadId, contactId, filename, extension)
+                } else if (func == 'generatePreview') {
+                    await self.generatePreview(entity, leadId, contactId, filename)
+                } else if (func == 'generateBatch') {
+                    await self.utils.customErrorModal(
+                        self.i18n('error.generate'),
+                        'Недостающие поля заполнены. Пожалуйста, повторите массовую генерацию.'
+                    );
+                }
+                
+            })
+        }
+
+        this.generatePreview = async function generatePreview(entity, leadId, contactId, filename) {
+            self.utils.getTemplatePromise('show-preview');
+            self.loader($rightWidget.find('.widget-wrap'), true);
+            let templatePreview;
+
+            try {
+                templatePreview = await self.utils.getJson(self.utils.getUrl('templates', 'preview'), {
+                    lead_id: leadId,
+                    contact_id: contactId,
+                    filename: filename,
+                    user_id: APP.constant('user').id
+                });
+                const modalData = {
+                    data: encodeURI(templatePreview)
+                };
+                const modalOptions = {
+                    id: self.utils.id('preview', false),
+                    addClass: 'modal-preview'
+                };
+                const modalResponse = await self.utils.createModal('show-preview', modalData, modalOptions);
+                modalResponse.$modalBody.trigger('modal:centrify').trigger('modal:loaded').on(clickNs, '.show-preview-generate', function () {
+                    self.generateDocumentByLead(entity, leadId, contactId, filename, this.dataset.ext);
+                    modalResponse.modal.destroy();
+                }).on(clickNs, '.show-preview-cancel', function () {
+                    modalResponse.modal.destroy();
+                });
+            } catch (error) {
+                if (error.error_code == 1011) {
+                    self.cfv = self.prepareCFV()
+
+                    self.utils.createModal('modal/empty_fields', {
+                        cfv: self.cfv,
+                        entitiesASSOC: self.entitiesASSOC,
+                        errors: error.error.fields
+                    }).then(({
+                        $modalBody,
+                        modal
+                    }) => {
+                        self.bindActionsForModalEmtyFields(entity, leadId, contactId, filename, null, $modalBody, modal, 'generatePreview');
+                    });
+
+
+
+                } else {
+                    await self.utils.customErrorModal(self.i18n('error.generate'), error.error);
+                }
+            }
+
+            self.loader($rightWidget.find('.widget-wrap'), false);
+        };
+
+        this.bindActionsForModalEmtyFields = function (entity, leadId, contactId, filename, extension, $modalBody, modal, func) {
+            let phoneInput = Array.from($($modalBody).find('.PHONE'))
+            if (phoneInput.length > 0) {
+                for(var i = 0; i < phoneInput.length; i++){
+                    $(phoneInput[i]).intlTelInputGet8({
+                        autoHideDialCode: false,
+                        autoPlaceholder: "aggressive" ,
+                        initialCountry: "auto",
+                        separateDialCode: true,
+                        preferredCountries: ['ru','kz', 'ua'],
+                        customPlaceholder:function(selectedCountryPlaceholder,selectedCountryData){
+                            return ''+selectedCountryPlaceholder.replace(/[0-9]/g,'X');
+                        },
+                        geoIpLookup: function(callback) {
+                            callback('ru')
+                        },
+                        utilsScript: itiUtils
+                    });
+
+                    $(phoneInput[i]).on("focus click countrychange", function(e, countryData) {
+                        let input = this;
+                        let pl = $(input).attr('placeholder') + '';
+                        let res = pl.replace( /X/g ,'9');
+                        if(res != 'undefined'){
+                            $(input).inputmask(res, {
+                                placeholder: "X", 
+                                clearMaskOnLostFocus: true, 
+                                clearIncomplete: true,
+                                oncomplete: function() { 
+                                    $(input).attr('data-phone', $(input).intlTelInputGet8('getNumber')) 
+                                },
+                                onincomplete: function() { 
+                                    $(input).attr('data-phone', '') 
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            let emailInput = Array.from($($modalBody).find('.EMAIL'))
+            if (emailInput.length > 0) {
+                for(var i = 0; i < emailInput.length; i++){
+                    $(emailInput[i]).inputmask({
+                        clearIncomplete: true,
+                        mask: "*{1,20}[.*{1,20}][.*{1,20}][.*{1,20}]@*{1,20}[.*{2,6}][.*{1,2}]",
+                        greedy: false,
+                        onBeforePaste: function (pastedValue, opts) {
+                            pastedValue = pastedValue.toLowerCase();
+                            return pastedValue.replace("mailto:", "");
+                        },
+                        definitions: {
+                            '*': {
+                                validator: "[0-9A-Za-z!#$%&'*+/=?^_`{|}~\-]",
+                                cardinality: 1,
+                                casing: "lower"
+                            }
+                        }
+                    });
+                }
+            }
+
+            $($modalBody)
+                .find('#save_empty-fields')
+                .on('click', () => { 
+                    self.saveEmptyFields(entity, leadId, contactId, filename, extension, $($modalBody).find('.empty-fields'), modal, func) 
+                });
+
+            $($modalBody)
+                .find('#cancel_empty-fields')
+                .on('click', () => { 
+                    modal.destroy();
+                });
+            
+            $modalBody.trigger('modal:centrify').trigger('modal:loaded');
+        }
+
+        this.loader = async function loader($block, show = true) {
+            if (!this.loaderTemplate) {
+                this.loaderTemplate = await self.utils.getTemplatePromise('loader');
+            }
+
+            if (show) {
+                if (!$block.find('.getdoc-overlay-loader').length) {
+                    $block.append(this.loaderTemplate.render());
+                }
+            } else {
+                $block.find('.getdoc-overlay-loader').remove();
+            }
+        };
+
+        this.prepareSort = function prepareSort(sort = [], responseFiles = []) {
+            if (!sort.length) {
+                sort.push({
+                    name: self.i18n('templates.advanced_settings.tab_templates.tab.templates_table.name'),
+                    files: [],
+                    sort: 0
+                });
+            }
+
+            let sortTmp = JSON.parse(JSON.stringify(sort));
+            $.each(sortTmp, function (index, group) {
+                let filesTmp = [];
+                group.files = typeof group.files !== 'undefined' && Array.isArray(group.files) ? group.files : [];
+                group.files = group.files || [];
+                $.each(group.files, function (index, file) {
+                    let responseFile = $.grep(responseFiles, function (dataFile) {
+                        return dataFile.name === file;
+                    });
+
+                    if (!responseFile.length) {
+                        return;
+                    }
+
+                    filesTmp.push(responseFile[0]);
+                    responseFiles.splice(responseFiles.indexOf(responseFile[0]), 1);
+
+                    if (typeof responseFile.error !== 'undefined') {
+                        APP.notifications.add_error({
+                            header: 'GetDoc: ' + self.i18n('error.error'),
+                            text: file.error,
+                            date: Math.ceil(Date.now() / 1000)
+                        });
+                    }
+                });
+                group.files = filesTmp;
+            });
+
+            if (responseFiles.length) {
+                sortTmp[0].files = sortTmp[0].files.concat(responseFiles);
+            }
+
+            return sortTmp;
+        };
+
+        this.getSettingsForRightWidget = function getSettingsForRightWidget() {
+            return self.utils.get(self.utils.getUrl('settings', 'get_widget_settings'), {
+                'entity_id': self.getCurrentLeadId(),
+                'entity': APP.data.current_entity
+            });
+        };
+
+        this.getHistoryOfGenerations = function getHistoryOfGenerations(filter = {}) {
+            filter['timezone'] = APP.system.timezone;
+            return self.utils.get(self.utils.getUrl('settings', 'get_history'), filter);
+        };
+
+        this.groupDelete = async function groupDelete() {
+            const $button = $(this);
+            const $templateGroup = $button.closest('.templates-group');
+            const $templates = $templateGroup.find('.getdoc-template:not(.templates-empty)');
+            $button.trigger('button:load:start');
+
+            if (!$templates.length) {
+                self.groupConfirmRemove($templateGroup, $templates);
+                return false;
+            }
+
+            const userDecision = await self.openConfirmationModal('group-remove', self.i18n('group_confirm_delete'));
+
+            if (userDecision === true) {
+                self.groupConfirmRemove($templateGroup, $templates);
+            }
+
+            return false;
+        };
+
+        this.groupConfirmRemove = function groupConfirmRemove($group, $templates) {
+            let $mainGroup = $('#work_area').find('.templates-group').first().find('.templates');
+            $templates.hide().appendTo($mainGroup).slideDown();
+            $group.slideUp('normal', function () {
+                $group.remove();
+            });
+            self.saveSort();
+        };
+
+        this.toggleTemplates = function() {
+            const $this = $(this);
+
+            requestAnimationFrame(() => {
+                let $target = null;
+
+                const $wrapper = $this.closest('.getdoc-template-wrapper');
+                if ($wrapper.length) {
+                    $target = $wrapper.find('.template-block, .templates');
+                }
+
+                if (!$target || !$target.length) {
+                    $target = $this.next('.template-block, .templates');
+                }
+
+                if (!$target || !$target.length) {
+                    $target = $this.closest('.templates-group').find('.template-block, .templates');
+                }
+
+                if (!$target || !$target.length) {
+                    $target = $this.next();
+                }
+
+                $target.toggle();
+
+                // Обновляем чекбоксы видимости
+                const $templates = $wrapper.length 
+                    ? $wrapper.find('.getdoc-template')
+                    : $this.closest('.templates-group').find('.getdoc-template');
+                $templates.each((index, template) => {
+                    const $template = $(template);
+                    const $checkbox = $template.find('.template-visibility');
+                    if ($checkbox.length) {
+                        $checkbox.prop('checked', $template.data('visible'));
+                    }
+                });
+
+                // Переключаем стрелку
+                const $arrow = $this.find('.template-title-arrow');
+                if ($arrow.length) {
+                    $arrow.children('span').toggleClass('icon-arrow-down').toggleClass('icon-arrow-top');
+                }
+            });
+            return false;
+        };
+
+        this.renameGroup = function renameGroup() {
+            const $groupName = $(this).parents('.templates-group').find('.group-header').find('.name');
+            $groupName.attr('contenteditable', true).data('oldName', $groupName.text().trim()).focus();
+            return false;
+        };
+
+        this.renameTemplate = function renameTemplate() {
+            const templateName = $(this).parents('.getdoc-template').find('.name');
+            templateName.attr('contenteditable', true).data('oldName', templateName.text().trim()).focus();
+            return false;
+        };
+
+        this.changeInTheNumberOfGenerations = function changeInTheNumberOfGenerations() {
+            const templateGenerations = $(this);
+            templateGenerations.attr('contenteditable', true).data('oldName', templateGenerations.text().trim()).focus();
+            return false;
+        };
+
+        this.blurRenameGroup = function blurRenameGroup() {
+            const $groupName = $(this);
+            $groupName.attr('contenteditable', false);
+
+            if (!$groupName.text()) {
+                $groupName.text($groupName.data('oldName'));
+                return true;
+            }
+
+            self.saveSort();
+            return false;
+        };
+
+        this.blurRenameTemplate = async function blurRenameTemplate() {
+            const $this = $(this);
+            const $getdocTemplate = $this.parents('.getdoc-template');
+            const oldTemplateName = $this.data('oldName');
+            const newTamplateName = $this.text().trim();
+            const newTamplateNameTrimmedDot = newTamplateName.replace(/^\.+/, '');
+            $this.attr('contenteditable', false);
+
+            if (!newTamplateNameTrimmedDot) {
+                $this.text(oldTemplateName);
+                return;
+            }
+
+            if (oldTemplateName === newTamplateNameTrimmedDot) {
+                $this.text(oldTemplateName);
+                return;
+            }
+
+            try {
+                let response = await self.utils.post(self.utils.getUrl('templates', 'rename'), {
+                    filename_old: oldTemplateName,
+                    filename_new: self.removeDocxExtension(newTamplateNameTrimmedDot),
+                    visible: $getdocTemplate.data('visible'),
+                    sort: self.getSort()
+                });
+                $this.text(response.name);
+                $getdocTemplate.data({
+                    fileName: response.name,
+                    fileUrl: response.url
+                });
+            } catch (error) {
+                await self.utils.customErrorModal(self.i18n('error.server'), error.error);
+                $this.text(oldTemplateName);
+            }
+        };
+
+        this.onPressEnter = function onPressEnter(e) {
+            if (e.which !== 13) {
+                return true;
+            }
+
+            $(this).focusout();
+            return false;
+        };
+
+        this.removeDocxExtension = function removeDocxExtension(filenameWithExt) {
+            if (!filenameWithExt.endsWith('.docx')) {
+                return filenameWithExt;
+            }
+
+            let filenameWithoutExt = filenameWithExt.split('.');
+            filenameWithoutExt.pop();
+            return filenameWithoutExt.join('.');
+        };
+
+        this.uploadTemplatesClick = function uploadTemplatesClick() {
+            uploadGroupId = $(this).parents('.templates-group').index();
+            $('#upload-templates').trigger(APP.click_event);
+            return false;
+        };
+
+        this.downloadTemplate = function downloadTemplate() {
+            let fileUrl = $(this).parents('.getdoc-template').data('fileUrl');
+            self.downloadFile(fileUrl);
+            return false;
+        };
+
+        this.toggleMoreInfo = function toggleMoreInfo() {
+            const $getdocTemplate = $(this).parents('.getdoc-template');
+            const $button = $(this).parents('.getdoc-template').find('button.getdoc_save_document_generations');
+            $button.attr('disabled') === undefined ? $button.prop('disabled', true) : $button.prop('disabled', false);
+            $getdocTemplate.find('.toggle-more-info').toggleClass('icon-more-rotate');
+            $getdocTemplate.find('.more-settings').toggleClass('show');
+            $getdocTemplate.find('.template-visibility').prop('checked', $getdocTemplate.data('visible'));
+            return true;
+        };
+
+        this.previewTemplate = function previewTemplate() {
+            self.openPreviewIframe($(this).parents('.getdoc-template').data('fileUrl'));
+            return false;
+        };
+
+        this.deleteTemplate = async function removeTemplate() {
+            let $template = $(this).parents('.getdoc-template');
+            const userDecision = await self.openConfirmationModal('template-remove', self.i18n('template_confirm_delete'));
+
+            if (userDecision === true) {
+                try {
+                    await self.utils.post(self.utils.getUrl('templates', 'remove'), {
+                        filename: $template.data('fileName'),
+                        sort: self.getSort(),
+                        visible: $template.data('visible')
+                    });
+                    $template.slideUp('normal', function () {
+                        $(this).remove();
+                    });
+                } catch (error) {
+                    await self.utils.customErrorModal(self.i18n('error.server'), error.error);
+                }
+            }
+
+            return false;
+        };
+
+        this.openModalChooseContact = async function (contacts) {
+            return new Promise(function (resolve, reject) {
+                const modalData = {
+                    contacts
+                };
+                const modalOptions = {
+                    id: self.utils.id('choose-contact', false),
+
+                    destroy() {
+                        reject();
+                    }
+
+                };
+                self.utils.createModal('choose-contact', modalData, modalOptions).then(({
+                                                                                            $modalBody,
+                                                                                            modal
+                                                                                        }) => {
+                    $modalBody.on('click', '.contact-choose-button', function () {
+                        resolve(this.dataset.id);
+                        modal.destroy();
+                    }).trigger('modal:centrify').trigger('modal:loaded');
+                }).catch(() => {
+                    reject();
+                });
+            });
+        };
+
+        this.downloadDocument = async function downloadDocument() {
+            self.downloadFile(this.dataset.url);
+        };
+
+        this.removeDocument = async function removeDocument() {
+            const $button = $(this);
+
+            try {
+                await self.utils.post(self.utils.getUrl('documents', 'remove'), {
+                    filename: $button.data('filename'),
+                    entity_id: APP.data.current_card.id,
+                    entity: APP.data.current_entity
+                });
+                $button.parents('.row-document').remove();
+            } catch (error) {
+                await self.utils.customErrorModal(self.i18n('error.server'), error.error);
+            }
+
+            $button.trigger('button:load:stop').trigger('button:enable');
+            return false;
+        };
+
+        this.generateTemplate = async function generateTemplate() {
+            const $this = $(this);
+            const filename = $this.closest('.row-button').data('filename');
+            const format = $this.data('format');
+            const contacts = self.getContactsByCurrentLead();
+            let contactId;
+
+            try {
+                contactId = contacts.length > 1 ? await self.openModalChooseContact(contacts) : null;
+            } catch (e) {
+                self.utils.debug.error(e);
+                return false;
+            }
+
+            contactId = contactId || !contacts.length ? contactId : contacts[0].id;
+            const generateParams = [APP.data.current_entity, String(self.getCurrentLeadId()), contactId, filename, format];
+
+            if (format === 'preview') {
+                self.generatePreview(...generateParams);
+            } else {
+                self.generateDocumentByLead(...generateParams);
+            }
+
+            return false;
+        };
+
+        this.mapSelectedItems = function mapSelectedItems(itemId) {
+            if (managersWithGroup.managers[itemId]) {
+                return {
+                    active: managersWithGroup.managers[itemId].active,
+                    group: managersWithGroup.managers[itemId].group,
+                    id: managersWithGroup.managers[itemId].id,
+                    is_group: false,
+                    name: managersWithGroup.managers[itemId].title,
+                    raw_title: managersWithGroup.managers[itemId].title,
+                    title: managersWithGroup.managers[itemId].title
+                };
+            } else {
+                return {
+                    group: 'y',
+                    id: itemId,
+                    is_group: true,
+                    name: managersWithGroup.groups[itemId],
+                    raw_title: managersWithGroup.groups[itemId],
+                    title: managersWithGroup.groups[itemId]
+                };
+            }
+        };
+
+        this.saveGeneralSettings = function saveGeneralSettings(settingName, value) {
+            return self.utils.post(self.utils.getUrl('settings', 'save_general_settings'), {
+                [settingName]: value
+            });
+        };
+
+        this.payTariff = async function payTariff() {
+            const tariffSlug = this.parentNode.parentNode.dataset.slug;
+            const response = await self.utils.post(self.utils.getUrl('payment', 'new_pay'), {
+                slug: tariffSlug,
+                promocode: $('#getdoc-promocode').val()
+            });
+            let form = '<form action="https:/' + '/auth.robokassa.ru/Merchant/Index.aspx" method="post">';
+
+            for (let key in response) {
+                if (response.hasOwnProperty(key)) {
+                    form += '<input type="hidden" name="' + key + '" value="' + response[key] + '" />';
+                }
+            }
+
+            form += '</form>';
+            form = $(form);
+            $('body').append(form);
+            form.submit();
+        };
+
+        this.addGroup = function () {
+            let $templatesTable = null;
+            let $readyTemplate = null;
+            return async function addGroup() {
+                if (!$templatesTable) {
+                    $templatesTable = $('.templates-table', '#tab-templates');
+                }
+
+                if (!$readyTemplate) {
+                    const template = await self.utils.getTemplatePromise('advanced_settings/tab_templates/template-group');
+                    $readyTemplate = $(template.render());
+                }
+
+                const $groupToAppend = $readyTemplate.clone();
+                self.initSortableFiles($groupToAppend.find('.templates').toArray());
+                $templatesTable.append($groupToAppend);
+                self.saveSort();
+                return false;
+            };
+        }();
+
+        this.hoverAddGroup = function () {
+            let $ghostTemplate = null;
+            return function hoverAddGroup(e) {
+                if (!$ghostTemplate) {
+                    $ghostTemplate = $('.templates-group.ghost', '#tab-templates');
+                }
+
+                $ghostTemplate[e.type === 'mouseenter' ? 'addClass' : 'removeClass']('hover');
+            };
+        }();
+
+        this.openConfirmationModal = function openConfirmationModal(id, text) {
+            return new Promise(async function (resolve) {
+                try {
+                    const {
+                              $modalBody,
+                              modal
+                          } = await self.utils.createModal('confirmation_modal', {
+                        text
+                    }, {
+                        id,
+
+                        destroy() {
+                            resolve(false);
+                        }
+
+                    });
+                    $modalBody.trigger('modal:centrify').trigger('modal:loaded').on(APP.click_event, '.cancel, .confirm', function () {
+                        resolve(this.classList.contains('confirm'));
+                        modal.destroy();
+                    });
+                } catch (e) {
+                    self.utils.debug.error('Ошибка модалки подтверждения', e);
+                }
+            });
+        };
+
+        this.reRenderTabPay = async function reRenderTabPay(response, promocode, cancel = false) {
+            const $tabPay = $('#tab-pay');
+
+            if (cancel) {
+                window.requestAnimationFrame(() => {
+                    if (this.$oldTabPay) {
+                        $tabPay.replaceWith(this.$oldTabPay);
+                    }
+                });
+                return;
+            }
+
+            this.$oldTabPay = $tabPay.clone();
+            const tabPayTemplate = await self.utils.getTemplatePromise('advanced_settings/tab_pay/tab');
+            const $newTabPay = $(tabPayTemplate.render({
+                code: response.code,
+                tariffs: {
+                    items: response.tariffs
+                },
+                promocode,
+                generation_notify: response.generation_notify
+            }));
+            window.requestAnimationFrame(() => {
+                $tabPay.replaceWith($newTabPay);
+            });
+            return $newTabPay;
+        };
+
+        this.onGroupClick = function (e) {
+            if (e.target !== this) {
+                return true;
+            }
+
+            const {
+                      groupId
+                  } = this.dataset;
+            const $group = $(this);
+            const groupItems = $group.siblings(`.checkboxes_dropdown__item[data-group-id="${groupId}"]`).add(this).toArray().map(item => $(item).find('.checkboxes_dropdown__label:not(.hidden)')).filter(found => found.length);
+            const checked = groupItems.map(item => item.hasClass('is-checked'));
+            const allChecked = checked.every(_.identity);
+            $(groupItems).each((index, item) => $(item).find('input[type="checkbox"]').prop('checked', !allChecked).trigger('change'));
+        };
+
+        this.searchManagersSelect = function () {
+            const $input = $(this);
+            const searchQuery = $input.val().toLocaleLowerCase();
+            const $chkDrd = $input.parents('.checkboxes_dropdown');
+            const $labels = $chkDrd.find('.checkboxes_dropdown__label');
+            const countManagersByGroup = {};
+            $labels.removeClass('hidden').toArray().map(label => label.querySelector('.checkboxes_dropdown__label_title')).forEach(labelTitle => {
+                if (labelTitle.title.toLowerCase().includes(searchQuery)) {
+                    labelTitle.parentNode.classList.remove('hidden');
+                } else {
+                    labelTitle.parentNode.classList.add('hidden');
+                    const {
+                              groupId
+                          } = labelTitle.parentNode.parentNode.dataset;
+
+                    if (_.isUndefined(countManagersByGroup[groupId])) {
+                        countManagersByGroup[groupId] = 0;
+                    }
+
+                    countManagersByGroup[groupId]++;
+                }
+            });
+            $chkDrd.find('.checkboxes_dropdown__label_title_divider_before').each((index, divider) => {
+                const {
+                          groupId,
+                          countManagers
+                      } = divider.dataset;
+
+                if (+countManagers + 1 === countManagersByGroup[groupId]) {
+                    divider.classList.add('hidden');
+                } else {
+                    divider.classList.remove('hidden');
+                }
+            });
+        };
+
+        this.debouncedSearchManagersSelect = _.debounce(self.searchManagersSelect, 200);
+
+        this.controlsHide = function (e) {
+            _.defer(() => {
+                const $dropdown = $(e.target);
+                const selectedIds = $dropdown.find('.manager-select-item input:checked').toArray().map(input => input.value);
+                $(this).parents('.manager-select').trigger('managerselect:change' + self.ns, [selectedIds]);
+            });
+        };
+
+        this.managerSelectChange = function (e, selectedIds) {
+            const $searchInput = $(e.target).find('.search-wrapper').find('input');
+            $searchInput.val() && $searchInput.val('').trigger('input');
+            self.saveGeneralSettings(e.target.dataset.id, _.isEmpty(selectedIds) ? null : selectedIds).then(function () {
+                const $accessRightsDisabled = $('.access-rights-disabled', '#tab-settings');
+
+                if ($accessRightsDisabled.length) {
+                    $accessRightsDisabled.remove();
+                }
+            });
+        };
+
+        this.activatePromocode = async function activePromocode() {
+            const $promocode = $('#getdoc-promocode');
+            const promocode = $promocode.val();
+
+            if (!promocode) {
+                await self.utils.customErrorModal(self.i18n('error.promocode.header'), self.i18n('error.promocode.not_empty'));
+                self.addWrongInputStyle($promocode);
+                return;
+            }
+
+            const response = await self.utils.post(self.utils.getUrl('payment', 'get_promocode_prices'), {
+                promocode
+            });
+            const $reRenderedTab = await self.reRenderTabPay(response, promocode);
+
+            if (!response.promocode_success) {
+                await self.utils.customErrorModal(self.i18n('error.promocode.header'), self.i18n('error.promocode.wrong'));
+                self.addWrongInputStyle($('#getdoc-promocode', $reRenderedTab));
+            }
+        };
+
+        this.addWrongInputStyle = function ($inputEl) {
+            $inputEl.addClass('get8-error').one('focus', () => $inputEl.removeClass('get8-error'));
+        };
+
+        this.clickMultisuggest = function clickMultisuggest() {
+            self.initManagersWithGroup({
+                currentTarget: $(this).closest('.manager-select')[0]
+            });
+        };
+
+        this.getPlaceholderCode = function getPlaceholderCode() {
+            let chosenField = $('#placeholder_field_select').val();
+            if (!chosenField) {
+                return '';
+            }
+
+            if ($('#extra-contact').is(':checked')) {
+                let tmp = chosenField.split('-');
+                if (tmp[0] == 'cn') {
+                    tmp[0] = 'extracn_' + $('#extra-contact-position').val();
+                }
+                chosenField = tmp.join('-');
+            }
+
+            const chosenFilters = $('.multichooser-to', '#tab-placeholders').find('li').toArray().map(li => li.dataset.id).join('-');
+            const required = $('#placeholder_reqiured').prop('checked');
+            return `{{${chosenField}${chosenFilters ? '-' + chosenFilters : ''}${required ? '' : '-not_require'}}}`;
+        };
+
+        this.updatePlaceholderFields = function updatePlaceholderFields(event, selectedValue) {
+            if (this.value == 'cn') {
+                $('#extra-contact-settings').show()
+            } else {
+                if ($('#extra-contact').is(':checked'))
+                   $('#extra-contact').trigger('click') 
+                    
+                $('#extra-contact-settings').hide()
+            }
+
+            const fields = placeholders[this.value] || [];
+            const selected = fields.find(item => item.value === selectedValue) || fields[0];
+            $('.ui.fluid.search.selection.dropdown.placeholder_field_select').dropdown({
+                values: fields.map(item => ({
+                    ...item,
+                    name: _.escape(item.name),
+                    value: _.escape(item.value),
+                    selected: item === selected
+                })),
+                useLabels: false,
+                fullTextSearch: true,
+                match: 'text',
+                message: {
+                    noResults: self.i18n('templates.advanced_settings.tab_placeholders.tab.not_find')
+                }
+            });
+        };
+
+        this.testPlaceholder = _.throttle(async function testPlaceholder() {
+            const placeholder = $('#placeholder-generated').val();
+            const testData = $('#test_placeholder_value').val();
+
+            if (!testData) {
+                return;
+            }
+
+            const testPromise = self.utils.post(self.utils.getUrl('placeholder', 'test'), {
+                data: testData,
+                placeholder: placeholder.trim().substr(2, placeholder.length - 4)
+            });
+            $('#test_placeholder_result').val(await testPromise);
+        }, 1000, {
+            leading: false
+        });
+
+        this.fillGeneratedPlaceholder = function fillGeneratedPlaceholder() {
+            window.requestAnimationFrame(function () {
+                $('#placeholder-generated').val(self.getPlaceholderCode());
+            });
+        };
+
+        this.fillGeneratedPlaceholderDebounced = _.debounce(self.fillGeneratedPlaceholder, 200);
+
+        this.flushMultichooser = function () {
+            if (!this.$multichooser) {
+                this.$multichooser = $('.getdoc-multichooser', '#tab-placeholders');
+            }
+
+            this.$multichooser.trigger('filter:flush');
+        };
+
+        this.copyPlaceholder = function () {
+            if (!this.$placeholderGenerated) {
+                this.$placeholderGenerated = $('#placeholder-generated');
+            }
+
+            this.$placeholderGenerated.select();
+
+            if (document.queryCommandSupported('copy')) {
+                document.execCommand('copy');
+            }
+        };
+
+        this.changeTemplateVisibility = async function changeTemplateVisibility() {
+            const $template = $(this).parents('.getdoc-template');
+
+            try {
+                const response = self.utils.post(self.utils.getUrl('templates', 'visible'), {
+                    filename: $template.data('fileName'),
+                    visible: this.checked
+                });
+                $template.data('visible', this.checked);
+                await $template.data('fileName', response.name);
+                await $template.data('fileUrl', response.url);
+            } catch (error) {
+                await self.utils.customErrorModal(self.i18n('error.server'), error.error);
+                this.checked = !this.checked;
+            }
+        };
+
+        this.getInputValue = function (input) {
+            switch (input.type) {
+                case 'checkbox':
+                    return input.checked;
+
+                case 'number':
+                    return +input.value;
+
+                default:
+                    return input.value;
+            }
+        };
+
+        this.setInputValue = function (input, value) {
+            switch (input.type) {
+                case 'checkbox':
+                    input.checked = !!value;
+                    break;
+
+                case 'number':
+                default:
+                    input.value = value;
+            }
+        };
+
+        this.getBalanceNotifySettings = function () {
+            // Надёжный вариант: собираем значения по известным id/атрибутам
+            const active = $('#notifications-show').prop('checked');
+            const emails = $('#generation_notify__emails').val();
+            const limitation = $('input[name="limitation"]').val();
+            
+            return {
+                active: active,
+                emails: emails || '',
+                limitation: limitation ? parseInt(limitation, 10) : 100
+            };
+        };
+
+        this.stringToLowerCase = function (string) {
+            return string.toLowerCase();
+        };
+
+        this.validateEmail = function (email) {
+            return EMAIL_REGEXP.test(email);
+        };
+
+        this.validateEmailString = function (emails) {
+            if (!emails) {
+                return true;
+            }
+
+            return emails.split(';').map(self.stringToLowerCase).every(self.validateEmail);
+        };
+
+        this.saveBalanceNotify = function (balanceNotify) {
+            return self.saveGeneralSettings('generation_notify', JSON.stringify(balanceNotify));
+        };
+
+        this.rollbackBalanceNotifySettings = function () {
+            const $notificationInputs = $('.package-notifications', '#tab-pay').find('.suboptions__content').find('input');
+            $notificationInputs.each(function (index, input) {
+                self.setInputValue(input, balanceNotifySettings[input.name]);
+            });
+        };
+
+        this.sectionHistoryAddEvents = function (dataHistory, managersNames) {
+            $('#work_area span.cell-head__title.slide-filter').on(APP.click_event, function () {
+                $(this).parent().prev().slideToggle();
+            });
+            $('section.getdoc-slide.tab-history .js-item-checkbox,' + 'section.getdoc-slide.tab-history input.js-form-changes-skip.js-master-checkbox,' + 'section.getdoc-slide.tab-history .manager-select-item.checkboxes_dropdown__item.checkboxes_dropdown__label_title_divider_before').on(APP.click_event, function () {
+                $('div.button_find_filter').show();
+            });
+            $('section.getdoc-slide.tab-history input.date_field__range_0, ' + 'section.getdoc-slide.tab-history input.date_field__range_1').on('change', function () {
+                $('div.button_find_filter').show();
+            });
+            $('a.generation_history_page_number').on(APP.click_event, function () {
+                const pageNumber = Number($(this).attr('data-page'));
+                self.utils.getTemplatePromise('advanced_settings/tab_history/tab').then(function (template) {
+                    $('section.getdoc-slide.tab-history').remove();
+                    $('main#tab-control').append($(template.render({
+                        histories: dataHistory['history'][pageNumber - 1],
+                        managers_names: managersNames,
+                        date_range: dataHistory['range_date']['from'] + ' - ' + dataHistory['range_date']['to'],
+                        managers: historyManagers,
+                        documents: docs,
+                        doc_count: dataHistory['documents_count'],
+                        end_page: dataHistory['end_page_number'],
+                        selected_page: pageNumber
+                    })));
+                    self.sectionHistoryAddEvents(dataHistory, managersNames);
+                });
+            });
+            $('button#send_filter_and_find').on(APP.click_event, async function () {
+                const filterData = self.createFilterData();
+                const filterObject = {
+                    managers_id: $('div#managers_filter').visible() ? filterData[0] : null,
+                    documents_names: $('div#document_filter').visible() ? filterData[1] : null,
+                    date_create_from: $('div.date-input.filter_date').visible() ? filterData[2] : null,
+                    date_create_to: $('div.date-input.filter_date').visible() ? filterData[3] : null
+                };
+                $('section.getdoc-slide.tab-history').remove();
+                await self.getHistory(null, filterObject);
+            });
+        };
+
+        this.validateAndSaveBalanceNotify = function () {
+            const newBalanceNotifySettings = self.getBalanceNotifySettings();
+
+            if (!self.validateEmailString(newBalanceNotifySettings.emails)) {
+                $('#generation_notify__emails', '#tab-pay').addClass('get8-error').one('input', function () {
+                    $(this).removeClass('get8-error');
+                });
+                newBalanceNotifySettings.emails = balanceNotifySettings.emails;
+            }
+
+            if (_.isEqual(balanceNotifySettings, newBalanceNotifySettings)) {
+                return Promise.resolve();
+            }
+
+            return self.saveBalanceNotify(newBalanceNotifySettings).then(function () {
+                balanceNotifySettings = newBalanceNotifySettings;
+            }).catch(error => {
+                self.rollbackBalanceNotifySettings();
+                self.utils.customErrorModal(self.i18n('error.error'), error);
+            });
+        };
+
+        this.validateAndSaveBalanceNotifyDebounced = _.debounce(self.validateAndSaveBalanceNotify, 500);
+
+        this.getManagersWithGroup = function getManagersWithGroup() {
+            if (APP.constant('loaded_users')) {
+                return Promise.resolve(APP.constant('loaded_users'));
+            }
+
+            return self.utils.post('/ajax/get_managers_with_group/');
+        };
+
+        this.slideSections = function slideSections() {
+            const allSectionsClass = 'main#tab-control section.getdoc-slide';
+            const currentClass = '.' + $(this).data('section');
+            const $otherSections = $(allSectionsClass).not(currentClass);
+            const $currentSection = $(allSectionsClass + currentClass);
+            const $currentDisplay = $currentSection.css('display');
+
+            if ($currentDisplay !== undefined) {
+                if ($currentDisplay !== 'none') {
+                    return true;
+                }
+
+                $currentSection.fadeIn();
+            }
+
+            $otherSections.fadeOut();
+            return true;
+        };
+
+        this.createFilterData = function createFilterData() {
+            const filter = userFilters.map(function (val) {
+                const result = [];
+                $(`div#${val} label.control-checkbox.checkboxes_dropdown__label`).each(function (i, val) {
+                    if (i > 0) {
+                        const id = $($($(val).children()[0]).children()[0]).val();
+
+                        if ($(val).hasClass('is-checked')) {
+                            result.push(id);
+                        }
+                    }
+                });
+                return result;
+            });
+            filter.push($('input.date_field__range_0').val(), $('input.date_field__range_1').val());
+            return filter;
+        };
+
+        this.changeFilterData = function changeFilterData(entityData, filter) {
+            entityData = entityData.map(function (manager) {
+                manager.is_checked = filter.indexOf(manager.id) !== -1;
+                return manager;
+            });
+            return entityData;
+        };
+
+        this.getHistory = async function getHistory(e, filterObject = {}) {
+            const $sectionHistory = $('section.getdoc-slide.tab-history');
+
+            if ($sectionHistory.css('display') === 'block') {
+                return true;
+            }
+
+            self.advancedSettingsLoader(true);
+
+            if ('date_create_to' in filterObject) {
+                historyManagers = filterObject.managers_id ? self.changeFilterData(historyManagers, filterObject.managers_id) : historyManagers;
+                docs = filterObject.documents_names ? self.changeFilterData(docs, filterObject.documents_names) : docs;
+            } else {
+                if ($sectionHistory.length > 0) {
+                    self.advancedSettingsLoader(false);
+                    return;
+                }
+            }
+
+            const managersNames = APP.constant('managers');
+            const [historyTemplate, dataHistory] = await Promise.all([self.utils.getTemplatePromise('advanced_settings/tab_history/tab'), self.getHistoryOfGenerations(filterObject)]);
+            const $historyTemplate = $(historyTemplate.render({
+                histories: dataHistory['history'][0],
+                managers_names: managersNames,
+                date_range: dataHistory['range_date']['from'] + ' - ' + dataHistory['range_date']['to'],
+                managers: historyManagers,
+                documents: docs,
+                doc_count: dataHistory['documents_count'],
+                end_page: dataHistory['end_page_number'],
+                selected_page: 1
+            }));
+            $('main#tab-control').append($historyTemplate);
+            self.sectionHistoryAddEvents(dataHistory, managersNames);
+            self.advancedSettingsLoader(false);
+        };
+
+        this.advancedSettingsLoader = function advancedSettingsLoader(show) {
+            if (show) {
+                $(document).trigger('page:overlay:show');
+            } else {
+                setTimeout(function () {
+                    $(document).trigger('page:overlay:hide');
+                }, 300);
+            }
+        };
+
+        this.prepareDataForAdvancedSettings = function prepareDataForAdvancedSettings(response) {
+            const gift = response.gift || {};
+            const groupNames = APP.constant('groups');
+
+            const managerToDropdown = _.chain(APP.constant('managers')).reduce(function (acc, item) {
+                if (item.active) {
+                    if (!acc[item.group]) {
+                        acc[item.group] = [];
+                    }
+
+                    acc[item.group].push(item);
+                }
+
+                return acc;
+            }, {}).map(function (groupItems, groupId) {
+                const restManagers = _.rest(groupItems);
+
+                const firstManager = { ...groupItems[0],
+                    divider_before: {
+                        title: groupNames[groupId]
+                    },
+                    additional_data: `data-count-managers=${restManagers.length} data-group-id=${groupId}`
+                };
+                return [firstManager, ...restManagers.map(item => ({ ...item,
+                    additional_data: `data-group-id=${groupId}`
+                }))];
+            }).flatten().value();
+
+            let groupsFilters = [];
+
+            if (response.filters) {
+                Object.entries(response.filters).forEach(([groupName, groupFilters]) => {
+                    groupsFilters.push({
+                        name: self.i18n('templates.advanced_settings.tab_placeholders.select.2.items.'+groupName),
+                        value: groupName
+                    })
+                })
+            }
+
+            const managerViewDocuments = new Set(response.settings.manager_view_documents);
+            const managerSendDocuments = new Set(response.settings.manager_send_documents);
+            const managerVisibility = new Set(response.settings.manager_visibility);
+            const generateManagers = new Set(response.settings.generate_managers);
+            const managersDeleteGenerated = new Set(response.settings.managers_delete_generated);
+
+            return {
+                gift_received: gift.gift_received === undefined ? true : gift.gift_received,
+                tab_nopaper: {
+                    manager_view_documents: managerToDropdown.map(item => ({ ...item,
+                        is_checked: managerViewDocuments.has(item.id)
+                    })),
+                    manager_send_documents: managerToDropdown.map(item => ({ ...item,
+                        is_checked: managerSendDocuments.has(item.id)
+                    }))
+                },
+                tab_description: {
+                    
+                },
+                tab_settings: {
+                    access_rights_enabled: response.settings.access_rights_enabled,
+                    manager_visibility: managerToDropdown.map(item => ({ ...item,
+                        is_checked: managerVisibility.has(item.id)
+                    })),
+                    generate_managers: managerToDropdown.map(item => ({ ...item,
+                        is_checked: generateManagers.has(item.id)
+                    })),
+                    managers_delete_generated: managerToDropdown.map(item => ({ ...item,
+                        is_checked: managersDeleteGenerated.has(item.id)
+                    })),
+                    active_getfile: response.settings.active_getfile,
+                    backup_on_getfile: response.settings.backup_on_getfile
+                },
+                tab_placeholders: {
+                    can_manage_global_placeholders: Array.isArray(response.settings.global_placeholders),
+                    placeholders_steps: [
+                        {
+                            items: [
+                                {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.0'),
+                                    value: 'gl'
+                                }, {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.1'),
+                                    value: 'ld'
+                                }, {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.2'),
+                                    value: 'cn'
+                                }, {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.3'),
+                                    value: 'cm'
+                                }, {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.4'),
+                                    value: 'us'
+                                }, {
+                                    name: self.i18n('templates.advanced_settings.tab_placeholders.select.0.items.5'),
+                                    value: 'ct'
+                                }
+                            ],
+                            id: 'placeholder_entity_select'
+                        }, 
+                        {
+                            items: response.placeholders.gl,
+                            id: 'placeholder_field_select'
+                        }, 
+                        {
+                            items: groupsFilters,
+                            selected: 'number',
+                            id: 'placeholder_filters_groups'
+                        },
+                        {
+                            items: response.filters,
+                            id: 'placeholder_filter_select'
+                        }
+                    ]
+                },
+                tab_templates: {
+                    entities: {
+                        us: self.i18n('js.user_fields'),
+                        ld: self.i18n('js.lead_fields'),
+                        cm: self.i18n('js.company_fields'),
+                        cn: self.i18n('js.contact_fields')
+                    },
+                    templates: {
+                        groups: self.prepareSort(response.sort, response.templates).map(function (group) {
+                            group.files.map(function (file) {
+                                docs.push({
+                                    option: file.name,
+                                    title: file.name,
+                                    id: file.name,
+                                    is_checked: true
+                                });
+                                return file;
+                            });
+                            return group;
+                        })
+                    }
+                },
+                tab_pay: {
+                    installed: true,
+                    number: response.tariffs.number,
+                    code: response.tariffs.code,
+                    tariffs: {
+                        items: response.tariffs.tariffs
+                    },
+                    generation_notify: response.settings.generation_notify || {}
+                },
+                tab_filter: {
+                    managers: managerToDropdown.map(item => ({ ...item,
+                        is_checked: true
+                    }))
+                }
+            };
+        };
+
+        this.renderWidget = function () {
+            let rendered = false;
+            return async function renderWidget() {
+                if (rendered) {
+                    return;
+                }
+
+                rendered = true;
+                self.utils.appendCss('https://fonts.googleapis.com/css?family=Montserrat:400,600&amp;subset=cyrillic', true);
+
+                try {
+                    const [template, {
+                        templates,
+                        sort,
+                        documents,
+                        paid,
+                        rights
+                    }, nopaper] = await Promise.all([self.utils.getTemplatePromise('widget'), self.getSettingsForRightWidget(), self.utils.get(self.utils.getUrl('nopaper', 'list_settings'), {
+                        user_id: APP.constant('user').id
+                    })]);
+                    let sortedTmp = self.prepareSort(sort, templates);
+                    userRights = rights;
+                    $rightWidget.find(' .widget-wrap').html(template.render({
+                        templates: sortedTmp,
+                        timezone: APP.system.timezone,
+                        nopaper_rights: nopaper.rights,
+                        nopaper_api: nopaper.api_key,
+                        documents,
+                        paid,
+                        rights
+                    })).css('min-height', 'auto').off(self.ns).on(APP.click_event + self.ns, ' .nopaper-button', function () {
+                        self.nopaper.init($rightWidget, nopaper.rights);
+                    });
+                    self.initMultiselect($rightWidget.find('.widget-wrap'));
+                } catch (error) {
+                    await self.utils.customErrorModal(self.i18n('error.get_templates'), error);
+                }
+            };
+        }();
+
+        this.initMultichooser = function initMultichooser($multichooser, filters) {
+            $multichooser.off()
+            Sortable.create($multichooser.find('.multichooser-to ul')[0], {
+                filter: '.delete',
+
+                onFilter(e) {
+                    const $item = $(e.item);
+                    const dataId = $item.data('id');
+                    $multichooser.find('.multichooser-from li[data-id="' + dataId + '"]').removeClass('used');
+                    $item.remove();
+                    self.fillGeneratedPlaceholderDebounced();
+                },
+
+                onEnd: self.fillGeneratedPlaceholderDebounced
+            });
+            $multichooser.on('filter:flush', function () {
+                $multichooser.find('.multichooser-to').find('li').remove();
+                $multichooser.find('.multichooser-from').find('li.used').removeClass('used');
+            });
+            $multichooser.find('.add').on('click', async function () {
+                const $filter = $(this).parent();
+                const filterId = $filter.data('id');
+                $filter.addClass('used');
+
+                if (!filters.hasOwnProperty(filterId)) {
+                    return false;
+                }
+
+                const filterData = filters[filterId];
+                const itemTemplate = await self.utils.getTemplatePromise('advanced_settings/tab_placeholders/multichooser-item');
+                $multichooser.find('.multichooser-to ul').append(itemTemplate.render({
+                    id: filterData.id,
+                    text: filterData.text,
+                    name: filterData.name,
+                    from: filterData.from,
+                    to: filterData.to,
+                    isDeletable: true
+                }));
+                self.fillGeneratedPlaceholderDebounced();
+                return false;
+            });
+            const liForSearch = $multichooser.find('.multichooser-from').find('li').toArray();
+            $multichooser.find('input[name="multichooser-from"]').off().on('input', _.debounce(function () {
+                const val = $(this).val().toLowerCase();
+
+                liForSearch.forEach(li => {
+                    const $li = $(li);
+                    
+                    if (filters[li.dataset.id].name.toLowerCase().includes(val) || filters[li.dataset.id].text.toLowerCase().includes(val)) {
+                        $li.show();
+                    } else {
+                        $li.hide();
+                    }
+                });
+            }, 300));
+        };
+
+        this.getSettingsForDp = function getSettingsForDp() {
+            return self.utils.get(self.utils.getUrl('settings', 'get_dp'), {
+                'entity_id': self.getCurrentLeadId(),
+                'entity': APP.data.current_entity
+            });
+        };
+
+        this.memoizedSettingsForDp = _.memoize(self.getSettingsForDp);
+
+        this.jsonParseWithDefaultValue = function (jsonString, defaultValue = null) {
+            try {
+                return JSON.parse(jsonString);
+            } catch (e) {
+                return defaultValue;
+            }
+        };
+
+        this.prepareDpSettings = async function ($settingsInput) {
+            const serverSettings = await self.memoizedSettingsForDp();
+            const templates = [...serverSettings.templates];
+            const extensions = [...serverSettings.extensions];
+            const dpSettings = {
+                accountId: APP.constant('account').id,
+                templates: {
+                    items: templates,
+                    name: 'filename'
+                },
+                extensions: {
+                    items: extensions,
+                    name: 'extension'
+                },
+                errors: {}
+            };
+            const currentSettings = self.jsonParseWithDefaultValue($settingsInput.val(), {});
+
+            if (currentSettings.filename && currentSettings.filename !== 'false') {
+                dpSettings.templates.selected = currentSettings.filename;
+
+                if (!_.pluck(templates, 'id').includes(currentSettings.filename)) {
+                    dpSettings.templates.items.unshift({
+                        id: currentSettings.filename,
+                        option: currentSettings.filename,
+                        disabled: true,
+                        class_name: 'deleted'
+                    });
+                    dpSettings.errors.filename = currentSettings.filename;
+                }
+            } else {
+                dpSettings.templates.selected = templates && templates[1] ? templates[1].id : null;
+            }
+
+            if (currentSettings.extension && currentSettings.extension !== 'false') {
+                dpSettings.extensions.selected = currentSettings.extension;
+
+                if (!_.pluck(extensions, 'id').includes(currentSettings.extension)) {
+                    dpSettings.extensions.items.unshift({
+                        id: currentSettings.extension,
+                        option: currentSettings.extension,
+                        disabled: true,
+                        class_name: 'deleted'
+                    });
+                    dpSettings.errors.extension = currentSettings.extension;
+                }
+            } else {
+                dpSettings.extensions.selected = extensions && extensions[1] ? extensions[1].id : null;
+            }
+
+            return dpSettings;
+        };
+
+        this.renderDpSettings = async function ({
+                                                    $dpEditBubble,
+                                                    $settingsBlock,
+                                                    $settingsInput,
+                                                    $saveBtn
+                                                }) {
+            $dpEditBubble.attr('id', self.widgetCode + '_dp');
+            self.utils.appendCss('dp');
+            const dpTemplate = self.utils.getTemplatePromise('dp/main');
+            const dpSettings = await self.prepareDpSettings($settingsInput);
+            const renderedTemplate = (await dpTemplate).render(dpSettings);
+            $settingsBlock.append(renderedTemplate);
+            $saveBtn.off(clickNs).trigger('button:load:stop').on(clickNs, () => {
+                const newSettings = $settingsBlock.find('input:not(:first)').toArray().reduce((obj, input) => (obj[input.name] = input.value, obj), {});
+                $settingsInput.val(JSON.stringify(newSettings));
+            });
+        };
+
+        this.stopPropagation = e => {
+            e.stopPropagation();
+        };
+
+        this.updateFiltersGroups = async function updateFiltersGroups() {
+            await Promise.all([
+                self.utils.getTemplatePromise('advanced_settings/tab_placeholders/multichooser-items')
+            ]).then(([template]) => {
+                $('.multichooser-from ul').html(template.render({items:self.filters[this.value]}))
+                self.initMultichooser($('#tab-placeholders').find('.getdoc-multichooser'), self.filters[this.value]);
+            })
+        }
+
+        this.callbacks = {
+            dpSettings() {
+                const $dpEditBubble = $(`[data-widget-code='` + self.params.widget_code + `']`, '#list_holder');
+                const $settingsBlock = $('.widget_settings_block__fields', $dpEditBubble);
+                const $settingsInput = $('#settings', $dpEditBubble);
+                const $saveBtn = $('.js-trigger-save', $dpEditBubble);
+                $settingsBlock.children().first().hide();
+                $saveBtn.trigger('button:load:start').on(clickNs, () => false);
+                self.renderDpSettings({
+                    $dpEditBubble,
+                    $settingsBlock,
+                    $settingsInput,
+                    $saveBtn
+                });
+            },
+
+            async advancedSettings() {
+                if (self.params.status !== 'installed' || $('div.advanced_settings', `#work-area-${self.params.widget_code}`).length > 0) {
+                    return;
+                }
+
+                self.utils.appendCss('advanced');
+                self.utils.appendCss('settings5');
+                self.advancedSettingsLoader(true);
+                let errorToken = await self.checkTokens();
+
+                if (errorToken.message) {
+                    await self.utils.customErrorModal(errorToken.title ?? self.i18n('error.error'), errorToken.message);
+
+                    self.advancedSettingsLoader(false);
+
+                    return;
+                }
+
+                const [settingsPromise, mainTemplatePromise] = await Promise.all([self.utils.getSettings(), self.utils.getTemplatePromise('advanced_settings/main')]);
+                managersWithGroup = await self.getManagersWithGroup();
+                balanceNotifySettings = settingsPromise.settings.generation_notify || {};
+                $('#work_area').addClass('amo_getdoc').find('.list__body-right__top').hide();
+                self.utils.appendCss('dropdown');
+                self.utils.appendCss('transition');
+                self.utils.appendCss('nopaper');
+                const templateSettings = self.prepareDataForAdvancedSettings(settingsPromise);
+                self.filters = settingsPromise.filters;
+                templateSettings.imagesPath = self.params.images_path + '/';
+                const $mainTemplate = $(mainTemplatePromise.render(templateSettings));
+                const $tabTemplates = $mainTemplate.find('#tab-templates');
+                const $tabPlaceholders = $mainTemplate.find('#tab-placeholders');
+                placeholders = settingsPromise.placeholders;
+                historyManagers = templateSettings.tab_filter.managers;
+                self.initSortableGroups($tabTemplates.find('.templates-table')[0]);
+                self.initSortableFiles($tabTemplates.find('.templates').toArray());
+                self.initFileUpload($tabTemplates.find('#upload-templates'));
+                self.initMultichooser($tabPlaceholders.find('.getdoc-multichooser'), settingsPromise.filters.number);
+                $mainTemplate.find('.manager-select .checkboxes_dropdown__list').on('controls:hide', self.controlsHide);
+                $('#work-area-' + self.params.widget_code).append($mainTemplate);
+                const globalPlaceholdersPanel = $tabPlaceholders.find('.getdoc-global-placeholders')[0];
+                if (globalPlaceholdersPanel) {
+                    initGlobalPlaceholders(
+                        self,
+                        globalPlaceholdersPanel,
+                        settingsPromise.settings.global_placeholders,
+                        () => {}
+                    );
+                }
+                self.fillGeneratedPlaceholderDebounced();
+                self.advancedSettingsLoader(false);
+                giftData = { ...settingsPromise.gift
+                };
+
+                if (settingsPromise.gift && settingsPromise.gift.first_show) {
+                    self.createGiftModal();
+                }
+
+                $('.ui.dropdown').dropdown({
+                    useLabels: false,
+                    fullTextSearch: true,
+                    match: 'text',
+                    message: {
+                        noResults: self.i18n('templates.advanced_settings.tab_placeholders.tab.not_find')
+                    }
+                });
+                self.duplicationCheck();
+            },
+
+            init() {
+                self.widgetIsActive = self.params.widget_active && self.params.widget_active === 'Y';
+
+                if (self.widgetIsActive && self.params.status === 'installed' && (currentArea === SUPPORTED_AREA.settings || currentArea === SUPPORTED_AREA.advancedSettings)) {
+                    self.utils.updateUserInfo().catch(e => self.utils.debug.error('Не удалось обновить данные пользователя ', e));
+                }
+
+                return true;
+            },
+
+            bind_actions() {
+                if (!self.widgetIsActive) {
+                    return true;
+                }
+
+                switch (currentArea) {
+                    case SUPPORTED_AREA.advancedSettings:
+                    {
+                        $(document).on('change', '#extra-contact, #extra-contact-position', self.fillGeneratedPlaceholderDebounced)
+                        $(document).on(clickNs, '.group-remove', self.groupDelete).on(clickNs, '.group-header', self.toggleTemplates).on(clickNs, '.group-rename', self.renameGroup).on(focusoutNs, '.group-header .name', self.blurRenameGroup).on(focusoutNs, '.getdoc-template .name[contenteditable=true]', self.blurRenameTemplate).on(keydownNs, '.group-header .name, .getdoc-template .name', self.onPressEnter).on(clickNs, '.group-template-upload', self.uploadTemplatesClick).on(clickNs, ' .download-template', self.downloadTemplate).on(clickNs, '.getdoc-template .name, .toggle-more-info', self.toggleMoreInfo).on(clickNs, ' .preview-template', self.previewTemplate).on(clickNs, ' .getdoc_save_document_generations', self.saveDocumentGenerations).on(clickNs, ' .delete-template', self.deleteTemplate).on(clickNs, ' .rename-template', self.renameTemplate).on(clickNs, '.package__pay button', self.payTariff).on(clickNs, '#btn-add-group', self.addGroup).on(hoverNs, '#btn-add-group', self.hoverAddGroup).on(clickNs, '#getdoc-active-promocode', self.activatePromocode).on(inputNs, '.managers-select-search', self.debouncedSearchManagersSelect).on(clickNs, '.managers-select-search', self.stopPropagation).on(clickNs, 'input.getdoc_input_file_generations', self.changeInTheNumberOfGenerations).on('mouseup', '.manager-select-item.checkboxes_dropdown__label_title_divider_before', self.onGroupClick).on('managerselect:change' + self.ns, self.managerSelectChange).on(changeNs, '#placeholder_filters_groups', self.updateFiltersGroups).on(changeNs, '#placeholder_entity_select', self.updatePlaceholderFields).on(clickNs, '#test_palceholder', self.testPlaceholder).on(changeNs, '#placeholder_entity_select,' + ' #placeholder_field_select,' + ' #placeholder_reqiured', self.fillGeneratedPlaceholderDebounced).on(changeNs, '#placeholder_entity_select,' + ' #placeholder_field_select', self.flushMultichooser).on(controlsChangeNs, '.checkboxes_dropdown', self.fillGeneratedPlaceholderDebounced).on(clickNs, '#placeholder-generated-copy', self.copyPlaceholder).on(changeNs, '.template-visibility', self.changeTemplateVisibility).on(changeNs, '#backup_on_getfile', function () {
+                            self.saveGeneralSettings(this.name, this.checked);
+                        }).on(changeNs, '.package-notifications .suboptions__content input', self.validateAndSaveBalanceNotifyDebounced).on(clickNs, '.get-generations', self.buttonWithLoading(self.createGiftModal)).on(clickNs, 'a#generation_history', self.getHistory).on(clickNs, 'a#nopaper_settings', self.nopaperAdvanced.render).on(clickNs, '.getdoc-nav-link', self.slideSections);
+                        break;
+                    }
+
+                    case SUPPORTED_AREA.lcard:
+                    {
+                        if (APP.data.current_card.id === 0) {
+                            return true;
+                        }
+
+                        $(document)
+                            .on(clickNs, self.utils.id() + ' .document-download', self.downloadDocument)
+                            .on(clickNs, self.utils.id() + ' .document-remove', self.removeDocument)
+                            .on(clickNs, self.utils.id() + ' .template-title, ' + self.utils.id() + ' .group-header', self.toggleTemplates)
+                            .on(clickNs, self.utils.id() + ' .generate-template', self.generateTemplate);
+
+                        $rightWidget.one(clickNs, self.renderWidget);
+
+                        break;
+                    }
+
+                    default:
+                    {
+                        return true;
+                    }
+                }
+            },
+
+            render() {
+                currentArea = APP.getV3WidgetsArea();
+
+                if (currentArea === SUPPORTED_AREA.settings || currentArea === SUPPORTED_AREA.advancedSettings || APP.data.is_card && APP.data.current_card.id === 0) {
+                    return true;
+                }
+
+                self.utils.appendCss('widget');
+                self.utils.appendCss('intTelInput');
+                self.utils.appendCss('nopaper');
+                self.render_template({
+                    caption: {
+                        class_name: 'title-wrap',
+                        html: ''
+                    },
+                    body: '',
+                    render: '<div class="wrapper"><div class="widget-wrap"></div></div>'
+                });
+                $rightWidget = $('.card-widgets__widget[data-code="' + self.params.widget_code + '"]', '#nano-card-widgets').attr('id', self.utils.id('', false));
+                const $sideGroup = $('#get8SideGroup', '#nano-card-widgets');
+
+                if ($sideGroup.length) {
+                    $sideGroup.append($rightWidget);
+                } else {
+                    $rightWidget.wrap('<div id="get8SideGroup" ' + 'style="background: linear-gradient(135.54deg, #138ff5 -15%, #d75298 50.01%, #ff0000 115%);">' + '</div>');
+                }
+
+                self.loader($rightWidget.find('.widget-wrap'));
+                return true;
+            },
+
+            async settings($modalBlock) {
+                self.utils.appendCss('settings5');
+                const $modalBody = $modalBlock.parents('.modal-body');
+                const $save = $modalBody.find(`#save_${self.params.widget_code}`);
+                let isSaveOnServer = false;
+                $save.hide();
+                $modalBody.attr('id', self.utils.id('', false));
+
+                if (self.params.status === 'installed') {
+                    let errorToken = await self.checkTokens();
+
+                    if (errorToken.message) {
+                        $(self.utils.id() + ' .widget_settings_block__fields').prepend('<div class="widget_settings_block__item_field account_disabled">' + (errorToken.title ? errorToken.title + '</br></br>' : '') + errorToken.message + '</div>');
+                        return;
+                    }
+                } else {
+                    self.utils.post(self.utils.getUrl('widget', 'check_is_set_widget')).then(function (response) {
+                        if (response === true) {
+                            self.autoClickLoader($save);
+                        } else {
+                            self.firstInstallButton($save);
+                        }
+                    });
+                }
+                const imagesPath = self.params.images_path + '/';
+                const widgetStatus = self.params.status;
+                let domain = APP.widgets.system.domain.match(/[^\.]+\.[^\.]+$/i);
+                $('.widget-settings__desc-space').css('font-family', '"Montserrat", sans-serif');
+
+                self.utils.getTemplatePromise('description').then(template => {
+                    $modalBody.find('.widget_settings_block .widget_settings_block__descr').after(template.render({
+                        widget_path: self.params.path,
+                        widget_installed: self.params.status === 'installed',
+                        widget_code: self.params.widget_code,
+                        first_install: self.params.status === 'not_configured',
+                        accountId: APP.constant("account").id,
+                        w_code: self.params.widget_code,
+                        imagesPath: imagesPath,
+                        widgetStatus: widgetStatus,
+                        main_domain : domain ? domain.shift() : null,
+                    }));
+                    $modalBody.show().trigger('modal:centrify');
+                });
+
+                $modalBody.off(self.ns).on(APP.click_event + self.ns, `button#save_${self.params.widget_code}`, function (e) {
+                    if (self.params.status !== 'not_configured' || isSaveOnServer) {
+                        isSaveOnServer = false;
+                        return true;
+                    }
+
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const $button = $(this);
+                    $button.trigger('button:load:start');
+                    self.utils.post(self.utils.getUrl('widget', 'status'), {
+                        status: 'install',
+                        agree_email_notify: $('#agree_email_notify', self.modal.$modal).is(':checked')
+                    }).then(function () {
+                        self.params.already_installed = 'Y';
+                        $('input#already_installed').val('Y');
+                        isSaveOnServer = true;
+                        self.params.status = 'installed';
+                    }).catch(function () {
+                        $button.trigger('button:load:stop').trigger('button:save:enable').trigger('button:save:error');
+                    });
+                }).on(APP.click_event + self.ns, `button#${self.params.widget_code}`, function () {});
+                
+                // Перемещение стандартного amo desciption в наш кастомный блок
+                const observer = new MutationObserver(function(mutations) {
+                    const source = document.querySelector('.widget_settings_block__descr');
+                    const target = document.querySelector('.settings-new-description');
+                    
+                    if (source && target && !target.contains(source)) {
+                            target.appendChild(source);
+                    }
+                });
+
+                observer.observe(document.body, {
+                    childList: true,
+                    subtree: true
+                });
+                return true;
+            },
+
+            onSave() {
+                return true;
+            },
+
+            destroy() {
+                $(document).off(eventNamespace);
+                return true;
+            }
+
+        };
+
+        if (self.debugMode) {
+            const functionWithDebug = function (func) {
+                return function () {
+                    const uniqName = _.uniqueId(`${func.name || 'anonymous'}_`);
+
+                    self.utils.debug.groupCollapsed(uniqName);
+                    self.utils.debug.log(`Вызов функции: ${func.name}. С аргументами:`, arguments);
+                    self.utils.debug.time(uniqName);
+                    const result = func.apply(this, arguments);
+                    self.utils.debug.log('Результат:', result);
+                    self.utils.debug.timeEnd(uniqName);
+                    self.utils.debug.groupEnd();
+                    return result;
+                };
+            };
+
+            const widgetOwnKeys = Reflect.ownKeys(self);
+            const excludedFunctions = ['utils'];
+
+            for (const prop in self) {
+                if (self.hasOwnProperty(prop) && !excludedFunctions.includes(prop) && widgetOwnKeys.includes(prop) && typeof self[prop] === 'function') {
+                    self[prop] = functionWithDebug(self[prop]);
+                }
+            }
+        }
+
+        // Множественный выбор
+
+        this.showGenerateConfirmModal = function(selectedFiles, $container, leadId, entity, contactId, user) {
+            return new Promise((resolve, reject) => {
+                self.utils.getTemplatePromise('generate_confirm').then(template => {
+                    const modalData = { files: selectedFiles };
+                    const modalOptions = {
+                        id: self.utils.id('generate_confirm', false),
+                        addClass: 'generate-confirm-modal',
+                        destroy() { reject(); }
+                    };
+                    self.utils.createModal('generate_confirm', modalData, modalOptions).then(({ $modalBody, modal }) => {
+                        // Удаление элемента из списка
+                        $modalBody.on('click', '.remove-from-generation', function() {
+                            const filename = $(this).data('filename');
+                            $(this).closest('.selected-file-item').remove();
+                            const $checkbox = $container.find(`.doc-checkbox[data-filename="${filename}"]`);
+                            if ($checkbox.length) {
+                                $checkbox.prop('checked', false).trigger('change');
+                            }
+                            if ($modalBody.find('.selected-file-item').length === 0) {
+                                modal.destroy();
+                                reject();
+                            }
+                        });
+
+                        // Генерация при нажатии на кнопку формата
+                        $modalBody.on('click', '.multigenerate', async function() {
+                            const format = $(this).data('format');
+                            const remainingFiles = [];
+                            $modalBody.find('.selected-file-item').each(function() {
+                                remainingFiles.push($(this).data('filename'));
+                            });
+                            if (remainingFiles.length === 0) {
+                                modal.destroy();
+                                reject();
+                                return;
+                            }
+
+                            const $buttons = $modalBody.find('.multigenerate');
+                            const $buttonsBlock = $modalBody.find('.generate-format-buttons');
+                            $buttons.prop('disabled', true).hide();
+                            $buttonsBlock.text(self.i18n('js.generation'));
+
+                            try {
+                                const batchUrl = self.utils.getUrl('templates', 'generateBatch');
+                                const formData = new FormData();
+                                formData.append('filenames', JSON.stringify(remainingFiles));
+                                formData.append('lead_id', leadId);
+                                formData.append('contact_id', contactId || '');
+                                formData.append('entity', entity);
+                                formData.append('format', format);
+                                formData.append('user_name', user.name);
+                                formData.append('user_id', user.id);
+                                const defaultParams = self.utils.defaultParams;
+                                for (let key in defaultParams) {
+                                    formData.append(key, defaultParams[key]);
+                                }
+
+                                const fetchResponse = await fetch(batchUrl, { method: 'POST', body: formData });
+
+                                let responseJson;
+                                try {
+                                    responseJson = await fetchResponse.json();
+                                } catch (e) {
+                                    const text = await fetchResponse.text();
+                                    await self.utils.customErrorModal(self.i18n('error.error_generation'), text.substring(0, 300));
+                                    modal.destroy();
+                                    reject(new Error(text));
+                                    return;
+                                }
+
+                                if (responseJson.type === 'zip') {
+                                    const binaryString = atob(responseJson.data);
+                                    const bytes = new Uint8Array(binaryString.length);
+                                    for (let i = 0; i < binaryString.length; i++) {
+                                        bytes[i] = binaryString.charCodeAt(i);
+                                    }
+                                    const blob = new Blob([bytes], { type: 'application/zip' });
+                                    const link = document.createElement('a');
+                                    const url = URL.createObjectURL(blob);
+                                    link.href = url;
+                                    link.download = responseJson.name;
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                    URL.revokeObjectURL(url);
+                                    modal.destroy();
+                                    resolve({ success: true });
+                                    return;
+                                }
+
+                                // Обработка валидационных ошибок
+                                const validationData = responseJson.error && responseJson.error.error === 'validation_failed'
+                                    ? responseJson.error
+                                    : null;
+                                if (validationData && validationData.details) {
+                                    const escapeHtml = (str) => {
+                                        if (!str) return '';
+                                        return str.replace(/[&<>]/g, (m) => {
+                                            if (m === '&') return '&amp;';
+                                            if (m === '<') return '&lt;';
+                                            if (m === '>') return '&gt;';
+                                            return m;
+                                        });
+                                    };
+                                    let html = '<ul style="margin: 10px 0 0 20px; max-height: 300px; overflow-y: auto;">';
+                                    for (const [file, errors] of Object.entries(validationData.details)) {
+                                        html += `<li><div class='error_document-name'>${escapeHtml(file)}: </div>`;
+                                        if (errors.__error__) {
+                                            html += escapeHtml(errors.__error__);
+                                        } else if (typeof errors === 'object') {
+                                            html += '<ul class="error-ul">';
+                                            for (const [placeholder, msg] of Object.entries(errors)) {
+                                                html += `<li>${escapeHtml(msg)}</li>`;
+                                            }
+                                            html += '</ul>';
+                                        } else {
+                                            html += escapeHtml(errors);
+                                        }
+                                        html += '</li>';
+                                    }
+                                    html += '</ul>';
+                                    await self.utils.customErrorModal(self.i18n('error.error_generation'), 'Ошибка массовой генерации' + html);
+                                    modal.destroy();
+                                    reject(new Error('validation_failed'));
+                                    return;
+                                }
+
+                                if (responseJson.error_code === 1011 && responseJson.error && responseJson.error.fields) {
+                                    self.cfv = self.prepareCFV();
+                                    self.utils.createModal('modal/empty_fields', {
+                                        cfv: self.cfv,
+                                        entitiesASSOC: self.entitiesASSOC,
+                                        errors: responseJson.error.fields
+                                    }).then(({ $modalBody, modal: emptyModal }) => {
+                                        self.bindActionsForModalEmtyFields(
+                                            entity, leadId, contactId,
+                                            responseJson.error.filename || '',
+                                            format,
+                                            $modalBody, emptyModal, 'generateBatch'
+                                        );
+                                    });
+                                    return;
+                                }
+
+                                const errorText = responseJson.error || responseJson.message || 'Ошибка массовой генерации';
+                                await self.utils.customErrorModal(self.i18n('error.error_generation'), errorText);
+                                modal.destroy();
+                                reject(new Error(errorText));
+                            } catch (e) {
+                                console.error('Batch generation error', e);
+                                await self.utils.customErrorModal(self.i18n('error.error_generation'), e.message || self.i18n('error.error_generation'));
+                                modal.destroy();
+                                reject(e);
+                            } finally {
+                                $buttons.prop('disabled', false).text('');
+                            }
+                        });
+
+                        $modalBody.trigger('modal:centrify').trigger('modal:loaded');
+                    }).catch(reject);
+                }).catch(reject);
+            });
+        };
+        
+        this.initMultiselect = function($container) {
+            const $batchActions = $container.find('.batch-actions');
+            const $toggleBtn = $batchActions.find('.toggle-multiselect');
+            const $selectAllBtn = $batchActions.find('.select-all');
+            const $generateSelectedBtn = $batchActions.find('.generate-selected');
+            let multiselectActive = false;
+
+            // Функция обновления текста кнопки "Выбрать все / Отменить выбор"
+            const updateSelectAllButton = () => {
+                const $allDocCheckboxes = $container.find('.doc-checkbox');
+                const allChecked = $allDocCheckboxes.length === $allDocCheckboxes.filter(':checked').length;
+                $selectAllBtn.text(allChecked ? self.i18n('general.deselect') : self.i18n('general.select_all'));
+            };
+
+            const updateGenerateButton = () => {
+                const anyChecked = $container.find('.doc-checkbox:checked').length > 0;
+                $generateSelectedBtn.prop('disabled', !anyChecked);
+            };
+
+            // Временное раскрытие всех групп
+            const temporarilyExpandGroups = () => {
+                const $blocks = $container.find('.template-block');
+                const $arrows = $container.find('.template-title-arrow .icon-arrow-down');
+                const wasVisible = $blocks.map((i, el) => $(el).is(':visible')).get();
+
+                $blocks.show();
+                $arrows.removeClass('icon-arrow-down').addClass('icon-arrow-top');
+
+                setTimeout(() => {
+                    $blocks.each((i, el) => {
+                        if (!wasVisible[i]) $(el).hide();
+                    });
+                    $arrows.each((i, el) => {
+                        if (!wasVisible[i]) $(el).removeClass('icon-arrow-top').addClass('icon-arrow-down');
+                    });
+                }, 150);
+            };
+
+            $toggleBtn.on(clickNs, () => {
+                multiselectActive = !multiselectActive;
+                const $allCheckboxes = $container.find('.group-checkbox, .doc-checkbox');
+                const $groupHeaders = $container.find('.group-header-with-checkbox');
+                const $selectAll = $batchActions.find('.select-all');
+                const $generateSelected = $batchActions.find('.generate-selected');
+                const $rowButton = $container.find('.row-button'); 
+
+                if (multiselectActive) {
+                    // Временно раскрываеn все группы
+                    temporarilyExpandGroups();
+
+                    $allCheckboxes.css('display', 'inline-block');
+                    $groupHeaders.css('display', 'inline-flex');
+                    $container.find('.file-buttons').hide();
+                    $selectAll.show();
+                    $rowButton.css('flex-direction', 'row-reverse')
+                    $rowButton.css('padding-left', '16px')
+
+                    $generateSelected.show();
+                    $toggleBtn.text(self.i18n('general.cancel'));
+                    updateSelectAllButton();
+                    updateGenerateButton();
+                } else {
+                    $allCheckboxes.prop('checked', false).hide();
+                    $groupHeaders.hide();
+                    $container.find('.file-buttons').show();
+                    $rowButton.css('flex-direction', 'column')
+                    $rowButton.css('padding-left', '0px')
+                    $selectAll.hide();
+                    $generateSelected.hide();
+                    $toggleBtn.text(self.i18n('general.multigeneration'));
+                    updateGenerateButton();
+                }
+            });
+
+            // Обработка кнопки "Выбрать все / Отменить выбор"
+            $selectAllBtn.on(clickNs, () => {
+                const $allDocCheckboxes = $container.find('.doc-checkbox');
+                const allChecked = $allDocCheckboxes.length === $allDocCheckboxes.filter(':checked').length;
+                if (allChecked) {
+                    $allDocCheckboxes.prop('checked', false);
+                    $container.find('.group-checkbox').prop('checked', false);
+                } else {
+                    $allDocCheckboxes.prop('checked', true);
+                    $container.find('.getdoc-template-wrapper').each((i, wrapper) => {
+                        const $wrapper = $(wrapper);
+                        const $groupCheckbox = $wrapper.find('.group-checkbox');
+                        const $docInGroup = $wrapper.find('.doc-checkbox');
+                        $groupCheckbox.prop('checked', $docInGroup.length === $docInGroup.filter(':checked').length);
+                    });
+                }
+                updateSelectAllButton();
+                updateGenerateButton();
+            });
+
+            // Обработка группового чекбокса
+            $container.on('change', '.group-checkbox', function() {
+                const $group = $(this).closest('.getdoc-template-wrapper');
+                const $docCheckboxes = $group.find('.doc-checkbox');
+                $docCheckboxes.prop('checked', $(this).is(':checked'));
+                updateSelectAllButton();
+                updateGenerateButton();
+            });
+
+            // Обработка чекбоксов документов
+            $container.on('change', '.doc-checkbox', function() {
+                const $group = $(this).closest('.getdoc-template-wrapper');
+                const $groupCheckbox = $group.find('.group-checkbox');
+                const $docInGroup = $group.find('.doc-checkbox');
+                const allChecked = $docInGroup.length === $docInGroup.filter(':checked').length;
+                $groupCheckbox.prop('checked', allChecked);
+                updateSelectAllButton();
+                updateGenerateButton();
+            });
+
+            // Генерация выбранных документов
+            $generateSelectedBtn.on(clickNs, async () => {
+                const $selectedCheckboxes = $container.find('.doc-checkbox:checked');
+                if ($selectedCheckboxes.length === 0) return;
+
+                // Формируем массив выбранных файлов
+                const selectedFiles = [];
+                $selectedCheckboxes.each(function() {
+                    const $row = $(this).closest('.row-button');
+                    const filename = $row.data('filename');
+                    const name = $row.find('.file-label').text().trim();
+                    selectedFiles.push({ filename, name });
+                    $(this).attr('data-filename', filename);
+                });
+
+                // Получаем контакт
+                const contacts = self.getContactsByCurrentLead();
+                let contactId = null;
+                if (contacts.length > 1) {
+                    try {
+                        contactId = await self.openModalChooseContact(contacts);
+                    } catch (e) {
+                        self.utils.debug.error(e);
+                        return;
+                    }
+                } else if (contacts.length === 1) {
+                    contactId = contacts[0].id;
+                }
+
+                const leadId = self.getCurrentLeadId();
+                const entity = APP.data.current_entity;
+                const user = APP.constant('user');
+
+                // Открываем модалку подтверждения 
+                try {
+                    await self.showGenerateConfirmModal(selectedFiles, $container, leadId, entity, contactId, user);
+                    // После успешной генерации выходим из режима множественного выбора
+                    if (multiselectActive) {
+                        $toggleBtn.trigger(clickNs);
+                    } else {
+                        $container.find('.doc-checkbox').prop('checked', false);
+                        updateGenerateButton();
+                    }
+                } catch (e) {
+                    // Пользователь закрыл модалку или удалил все элементы
+                }
+            });
+        };
+
+        this.updateGenerateButton = function($button, $container) {
+            const anyChecked = $container.find('.doc-checkbox:checked').length > 0;
+            $button.prop('disabled', !anyChecked);
+        };
+
+        return this;
+    };
+});

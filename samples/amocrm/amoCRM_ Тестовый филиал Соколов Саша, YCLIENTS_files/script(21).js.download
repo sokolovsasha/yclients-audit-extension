@@ -1,0 +1,533 @@
+'use strict';
+define([
+        'jquery',
+        './lib/Utils.js',
+        './lib/WidgetActions.js',
+        './plugins/transitionize.min.js',
+        './plugins/jquery.dropdown.min.js',
+        './lib/dropdown_getdeal.js',
+    ], 
+    function ($, Utils, Actions) {
+
+        return function () {
+            const self = this;
+
+            this.connectUtils = async function () {
+                self.utils         = self.utils ? self.utils : await new Utils(self);
+                self.widgetActions = self.widgetActions ? self.widgetActions : await new Actions(self);
+            };
+
+            this.verificationStatus = async function(){
+
+                await self.connectUtils();
+
+                const checkVerification = await new Promise((resolve, reject) => {
+                    self.utils.get(self.utils.getUrl('phone_verification', 'check_phone_verification'))
+                        .then(response => resolve(response))
+                        .catch(error => reject(error));
+                });
+
+                return checkVerification;
+            }
+
+            Object.defineProperties(self, {
+                'cssPath'       : {
+                    get() {
+                        const cssPath = self.params.path + '/css/';
+
+                        Object.defineProperty(this, 'cssPath', {
+                            value : cssPath,
+                        });
+
+                        return cssPath;
+                    },
+                    configurable : true,
+                },
+                'baseTemplates' : {
+                    get() {
+                        const templatePath = self.params.path.substr(1) + '/templates/';
+
+                        Object.defineProperty(this, 'baseTemplates', {
+                            value : templatePath,
+                        });
+
+                        return templatePath;
+                    },
+                    configurable : true,
+                },
+            });
+
+            this.renderSettings = async () => {
+                const verifiedStatus = await self.verificationStatus();
+                let $input = $(self.utils.id() + ' input[name=get_leads_tab_id]');
+                Promise.all([
+                    self.utils.get(self.utils.getUrl('settings', 'list')),
+                    self.utils.getTemplatePromise('settings'),
+                ]).then(([response, settings]) => {
+
+                    let items = response.pipelines.map(pipe => {
+                        response.checked_pipelines = response.checked_pipelines ?? [];
+                        response.checked_pipelines = typeof response.checked_pipelines === 'string'
+                            ? []
+                            : response.checked_pipelines;
+
+                        let is_checked = response.checked_pipelines.some(el => el === String(pipe.id));
+
+                        return {
+                            id         : pipe.id,
+                            option     : pipe.name,
+                            name       : pipe.name,
+                            is_checked : is_checked,
+                        };
+                    });
+
+                    const imagesPath = self.params.images_path + '/' + APP.lang_id;
+                    let domain = APP.widgets.system.domain.match(/[^\.]+\.[^\.]+$/i);
+                    const widgetStatus = self.params.status;
+                    $('.widget-settings__desc-space').css('font-family', '"Montserrat", sans-serif');
+
+                    $input.closest('.widget_settings_block__item_field').append(settings.render({
+                        multiple : true,
+                        items    : items,
+                        disabled : false,
+                        selected : response.checked_pipelines ? response.checked_pipelines : '',
+                        accountId: AMOCRM.constant("account").id,
+                        w_code: self.params.widget_code,
+                        imagesPath: imagesPath,
+                        widgetStatus: widgetStatus,
+                        verifiedStatus,
+                        main_domain : domain ? domain.shift() : null,
+                    }));
+                    $('.ui.dropdown').dropdown_getlink();
+
+                    if(verifiedStatus){
+                        $('.phone_verification_block').hide();
+                    }
+                    else{
+                        $('.widget_settings_block__after_verification').hide();
+                    }
+                    
+                    // Перемещение стандартного amo desciption в наш кастомный блок (ВОЗМОЖНО КОСТЫЛЬ)
+                    $(".widget_settings_block__descr").appendTo(".settings-new-description");
+
+                }).catch(error => {
+                    self.utils.WindowError(error);
+                });
+            };
+
+            this.timerCallback = function (seconds, onTick, onFinish = () => {
+            }) {
+                if (seconds < 1) {
+                    onFinish();
+    
+                    return;
+                }
+    
+                let restSeconds = seconds;
+    
+                onTick(restSeconds);
+                const timerId = setInterval(() => {
+                    restSeconds -= 1;
+                    onTick(restSeconds);
+                    if (restSeconds <= 0) {
+                        clearInterval(timerId);
+                        onFinish();
+                    }
+                }, 1000);
+            };
+
+            this.callbacks = {
+                init : function () {
+                    return true;
+                },
+
+                settings : async function ($modalDescr) {
+                    await self.connectUtils();
+
+                    const $modalBody        = $modalDescr.parents('.modal-body');
+                    const widgetIsInstalled = self.params.status === 'installed';
+                    const $alreadyInstalled = $('#already_installed', $modalDescr);
+                    const $saveButton       = $(`#save_${self.params.widget_code}`, $modalDescr);
+
+                    await Promise.all([
+                        self.utils.appendCss('settings'),
+                        self.utils.appendCss('dropdown.min'),
+                        self.utils.appendCss('transition.min'),
+                    ]);
+
+                    $alreadyInstalled.parents('.widget_settings_block__item_field').hide();
+                    $modalBody.attr('id', self.utils.id('', false)).addClass('get8widget-settings');
+
+                    $modalBody.find('.widget_settings_block__title_field').eq(0).hide();
+                    $modalBody.find('.widget_settings_block__input_field').eq(0).hide();
+
+                    if (widgetIsInstalled) {
+                        await self.renderSettings();
+                    } else {
+                        await self.utils.renderLoader($saveButton);
+                    }
+
+                    $modalDescr.addClass('editing');
+
+                    $modalBody
+                        .off(self.ns)
+                        .on(
+                            AMOCRM.click_event + self.ns,
+                            `#save_${self.params.widget_code}`,
+                            async function (e, saveOnServer) {
+                                const $button = $(this);
+
+                                if (self.get_install_status() === 'not_configured') {
+                                    return false;
+                                }
+
+                                let pipelineSelected = Array
+                                    .from(document.querySelectorAll('#getdeal_public .is-checked .js-item-checkbox'))
+                                    .map(el => el.value);
+
+                                $button.trigger('button:save:disable');
+                                $button.trigger('button:load:start');
+
+                                pipelineSelected = pipelineSelected.length > 0 ? pipelineSelected : null;
+
+                                await $.post(
+                                    self.utils.getUrl('settings', 'save'),
+                                    {checked_pipelines : pipelineSelected},
+                                ).done(function (response) {
+                                    if (!response.success) {
+                                        $button.trigger('button:load:stop');
+                                        $button.trigger('button:save:enable');
+
+                                        self.utils.error(response.error, self.i18n('error.general'));
+
+                                        return;
+                                    }
+
+                                    $button
+                                        .trigger('button:load:stop')
+                                        .trigger('button:save:enable');
+                                }).fail(function () {
+                                    $button.trigger('button:load:stop');
+                                    $button.trigger('button:save:enable');
+
+                                    self.utils.error(self.i18n('error.server_error'), self.i18n('error.general'));
+                                });
+
+                            },
+                        ).on(
+                            AMOCRM.click_event + self.ns,
+                            '.get-code',
+                            function (e) {
+                                const $phone          = $(document).find('input[name=phone]');
+                                const $blockNotify    = $(document).find('.error-notify');
+                                const phone = $phone.val().trim() || null;
+        
+                                if (!phone) {
+                                    $blockNotify.text('Не указан телефон');
+                                
+                                    return false;
+                                }
+                            
+                                const $button    = $(this);
+                                const isLoading  = $button.data('loading');
+                                const isDisabled = $button.hasClass('button-input-disabled');
+                            
+                                if (isLoading || isDisabled) {
+                                    return false;
+                                }
+                            
+                                $button.trigger('button:load:start');
+                            
+                                const errorNotify      = (function () {
+                                    const $blockNotify   = $(document).find('.error-notify');
+                                    let lastTimerId = null;
+                                    return function (errorText, timeout = 5000) {
+                                        if (lastTimerId) {
+                                            clearTimeout(lastTimerId);
+                                            lastTimerId = null;
+                                        }
+                                    
+                                        $blockNotify.text(errorText);
+                                        lastTimerId = setTimeout(() => {
+                                            $blockNotify.text('');
+                                            lastTimerId = null;
+                                        }, timeout);
+                                    };
+                                })();
+                            
+                                try {
+                                    self.utils.get(self.utils.getUrl('phone_verification', 'get_verification_code'), {
+                                        phone,
+                                    });
+                                
+                                    $button
+                                        .trigger('button:load:stop')
+                                        .trigger('button:save:disable');
+                                
+                                    const $buttonInnerText = $button.find('.button-input-inner__text');
+                                    const buttonText       = $buttonInnerText.text();
+                                    self.timerCallback(
+                                        60,
+                                        restSeconds => {
+                                            const normalizedSeconds = restSeconds >= 10
+                                                ? restSeconds
+                                                : '0' + restSeconds;
+                                            $buttonInnerText.text(`00:${normalizedSeconds}`);
+                                        },
+                                        () => {
+                                            $button.trigger('button:save:enable');
+                                            $buttonInnerText.text(buttonText);
+                                        },
+                                    );
+                                } catch (e) {
+                                    if ('error' in e) {
+                                        errorNotify(e.error);
+                                    }
+                                
+                                    $button
+                                        .trigger('button:load:error')
+                                        .trigger('button:save:enable');
+                                }
+                            }
+                        ).on(
+                            AMOCRM.click_event + self.ns, 
+                            '.code-verificate', 
+                            function (e) {
+                                const $button      = $(this);
+                                const removeErrorClass = function ($el) {
+                                    $el.removeClass('get8-error');
+                                };
+                                const $phone       = $(document).find('input[name=phone]');
+                                const $code        = $(document).find('input[name=code]');
+                                const phone        = $phone.val() || '';
+                                const code         = $code.val() || '';
+                                const $blockNotify = $(document).find('.error-notify');
+                            
+                                const phoneTrimmed = phone.trim() || null;
+                                const codeTrimmed  = code.trim() || null;
+                            
+                                if (!phone) {
+                                    $blockNotify.text('Не указан телефон');
+                                    $phone
+                                        .addClass('get8-error')
+                                        .one('focus', () => {
+                                            removeErrorClass($phone);
+                                        });
+                                    $button.trigger('button:save:error');
+                                    
+                                    return;
+                                }
+                            
+                                if (phone && !code) {
+                                    $blockNotify.text('Не указан код');
+                                    $code
+                                        .addClass('get8-error')
+                                        .one('focus', () => {
+                                            removeErrorClass($code);
+                                        });
+                                    $button.trigger('button:save:error');
+                                    
+                                    return;
+                                }
+                            
+                                $button.trigger('button:load:start');
+                                
+                                $.post(
+                                    self.utils.getUrl('phone_verification', 'check_code'),
+                                    {
+                                        phone : phoneTrimmed,
+                                        code  : codeTrimmed,
+                                    },
+                                ).done(function (response) {
+                                    $button.trigger('button:load:stop');
+                                
+                                    if (response.hasOwnProperty("success") && !response.success) {
+                                        $blockNotify.text(self.i18n('verification_phone.error_code'));
+                                    }
+                                
+                                    if (response.hasOwnProperty("success") && response.success) {
+                                        $(document).find('.widget_settings_block__after_verification').show();
+                                        $(document).find('.phone_verification_block')[0].remove();
+
+                                    }
+
+                                }).fail(function () {
+                                    self.utils.error(self.i18n('error.server_error'));
+
+                                    $button.trigger('button:load:stop').trigger('button:load:error');
+                                });
+                            }
+                        )
+                        .on(
+                            AMOCRM.click_event + self.ns,
+                            '.widget-rating-box-add-review .button-input.widget-settings-block__user-btn.integration-item-button',
+                            function() {
+                                if(
+                                    !$('.widget-rating-box-add-review .button-input.widget-settings-block__user-btn.integration-item-button')
+                                    .hasClass('button-input-disabled')
+                                ){
+                                    self.utils.get(self.utils.getUrl('check_review', 'close_review'));
+                                }
+                            }
+                        );
+
+                    return true;
+                },
+
+                render : async function () {
+                    if (AMOCRM.getV3WidgetsArea() === 'settings.widgets') {
+                        return true;
+                    }
+
+                    if (AMOCRM.getV3WidgetsArea() === 'leads.card' && AMOCRM.data.current_card.id === 0) {
+                        return true;
+                    }
+
+                    await self.connectUtils();
+
+                    const verifiedStatus = self.verificationStatus();
+                    let contactsId  = []; 
+                    let companiesId = [];
+                    let thisLead    = AMOCRM.data.current_card;
+
+                    await self.utils.get(`/api/v4/leads/${thisLead.id}?with=contacts`)
+                        .then(({_embedded : {contacts, companies}}) => {
+
+                            if (contacts.length !== 0) {
+                                contacts.forEach(contact => {
+                                    contactsId.push(contact.id);
+                                });
+                            }
+
+                            if (companies.length !== 0) {
+                                companies.forEach(company => {
+                                    companiesId.push(company.id);
+                                });
+                            }
+                        });
+
+                    Promise.all([
+                        self.widgetActions.getLinkedLeads(contactsId, companiesId),
+                        self.utils.get(self.utils.getUrl('settings', 'list')),
+                    ]).then(async ([leads, response]) => {
+                        let leadsTabId = response.leads_tab_id ? response.leads_tab_id : '';
+
+                        if (!leadsTabId) {
+                            return true;
+                        }
+
+                        let $workplace = $('.linked-forms__group-wrapper[data-id=' + leadsTabId + ']');
+                        $workplace.find('.linked-form__field').hide();
+
+                            let checkedPipelines = response.checked_pipelines === undefined
+                                ? null
+                                : Array.from(response.checked_pipelines);
+
+                            let pipelines = response.pipelines === undefined ? [] : response.pipelines;
+
+                            if (checkedPipelines) {
+                                checkedPipelines = checkedPipelines.map(function (currentValue) {
+                                    return parseInt(currentValue);
+                                });
+                            }
+
+                            let active_leads     = new Set();
+                            let successes_leads  = new Set();
+                            let successes_sum    = 0;
+                            let failed_leads     = new Set();
+                            let failed_sum       = 0;
+                            let pipelineTemplate = {};
+                            let statuses         = {};
+
+                            leads = leads.leads === undefined ? leads : leads.leads;
+
+                                for (let lead of leads) {
+                                    if ((checkedPipelines && checkedPipelines.indexOf(lead.pipeline_id) < 0)
+                                        || (thisLead.id === lead.id)) {
+                                        continue;
+                                    }
+
+                                    if (lead.status_id === 142) {
+                                        successes_leads = await self.widgetActions.checkingById(
+                                            successes_leads,
+                                            lead,
+                                            contactsId,
+                                            companiesId,
+                                        );
+                                        successes_sum += parseInt(lead.price);
+
+                                        continue;
+                                    }
+                                    if (lead.status_id === 143) {
+                                        failed_leads = await self.widgetActions.checkingById(
+                                            failed_leads,
+                                            lead,
+                                            contactsId,
+                                            companiesId,
+                                        );
+                                        failed_sum += parseInt(lead.price);
+                                        continue;
+                                    }
+
+                                    active_leads = await self.widgetActions.checkingById(
+                                        active_leads,
+                                        lead,
+                                        contactsId,
+                                        companiesId,
+                                    );
+                                }
+
+                            pipelines.forEach(pipeline => {
+                                pipelineTemplate[pipeline.id] = pipeline;
+                                pipeline._embedded.statuses.forEach(status => {
+                                    statuses[status.id] = status;
+                                });
+                            });
+
+                            await self.utils.getTemplatePromise('leads').then(template => {
+                                $workplace.append(
+                                    template.render({
+                                        base_templates  : self.baseTemplates,
+                                        active_leads    : Array.from(active_leads),
+                                        successes_leads : Array.from(successes_leads),
+                                        successes_sum   : successes_sum,
+                                        failed_leads    : Array.from(failed_leads),
+                                        failed_sum      : failed_sum,
+                                        currency        : AMOCRM.system.locale.currency_symbol,
+                                        pipelines       : pipelineTemplate,
+                                        statuses        : statuses,
+                                    }),
+                                );
+                            });
+                        },
+
+                        function () { 
+                            self.utils.error(self.i18n('error.server_error'), self.i18n('error.general'));
+                        },
+                    );
+
+                    if(verifiedStatus){
+                        self.utils.threeDayPassed();
+                    }
+                    
+                    return true;
+                },
+
+                bind_actions : function () {
+                    $(document).off(self.ns);
+                    $(document).on('click' + self.ns, 'a.ui.label.transition.visible', function () {
+                        $(this).find('.delete').trigger('click');
+                    });
+
+                    return true;
+                },
+
+                onSave : function () {
+                    return true;
+                },
+            };
+
+            return this;
+        };
+    },
+);

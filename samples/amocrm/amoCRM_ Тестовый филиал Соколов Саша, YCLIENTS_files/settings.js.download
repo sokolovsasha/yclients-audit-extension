@@ -1,0 +1,600 @@
+define(['jquery', 'underscore'], function ($, _) {
+    return function (widget) {
+        const CF_TYPE_TEXT              = '1';
+        const CF_TYPE_NUMBER            = '2';
+        const CF_TYPE_MULTITEXT         = '9';
+        const CF_TYPE_EMAIL_PHONE       = '8';
+        const EXCLUDED_CFS_CODES        = ['ADDRESS'];
+        const BUTTON_LOAD_START_EVENT   = 'button:load:start';
+        const BUTTON_LOAD_STOP_EVENT    = 'button:load:stop';
+        const BUTTON_SAVE_ERROR_EVENT   = 'button:save:error';
+        const BUTTON_SAVE_ENABLE_EVENT  = 'button:save:enable';
+        const BUTTON_SAVE_DISABLE_EVENT = 'button:save:disable';
+
+        const self = this;
+
+        /**
+         * Настройки виджета
+         *
+         * @type {{
+         *     custom_fields: array?,
+         *     manager_disabled: array?,
+         *     hide_doubles: boolean?,
+         *     company_hide_linked_contacts: boolean?,
+         *     contact_hide_linked_companies: boolean?,
+         *     single_list: boolean?
+         * }}
+         */
+        let settings = {};
+
+        /**
+         * Получение Кастомных полей разбитых по сущностям
+         *
+         * @param {string[]} neededType Искомый тип кастомных полей
+         *
+         * @return Object
+         */
+        const getCfsByEntities = (neededType = null) => {
+            const companies = {
+                name               : widget.langs.settings.entities.companies,
+                custom_fields_data : [],
+            };
+            const contacts  = {
+                name               : widget.langs.settings.entities.contacts,
+                custom_fields_data : [],
+            };
+
+            const leads = {
+                name               : widget.langs.settings.entities.leads,
+                custom_fields_data : [],
+            };
+
+            const cfs = Object.values(widget.core.getAllAmocrmCfs());
+
+            for (const cf of cfs) {
+                if (neededType && !neededType.includes(cf.TYPE_ID.toString())) {
+                    continue;
+                }
+
+                if (cf.CODE && EXCLUDED_CFS_CODES.includes(cf.CODE)) {
+                    continue;
+                }
+
+                if (+cf.ENTREE_COMPANY) {
+                    companies.custom_fields_data.push(cf);
+                }
+
+                if (+cf.ENTREE_CONTACTS) {
+                    contacts.custom_fields_data.push(cf);
+                }
+
+                if (+cf.ENTREE_DEALS) {
+                    leads.custom_fields_data.push(cf);
+                }
+            }
+
+            return {
+                companies : companies,
+                contacts  : contacts,
+                leads     : leads,
+            };
+        };
+
+        /**
+         * Получение кастомных поля для удобной вставки в Dropdown amoCRM
+         *
+         * @return {{id, option, divider_before?}[]}
+         */
+        this.getCfsForDropdown = () => {
+            const result        = [];
+            const cfsByEntities = getCfsByEntities([
+                CF_TYPE_TEXT,
+                CF_TYPE_NUMBER,
+                CF_TYPE_MULTITEXT,
+                CF_TYPE_EMAIL_PHONE,
+            ]);
+
+            for (const entityName in cfsByEntities) {
+                const cfs = cfsByEntities[entityName].custom_fields_data;
+
+                if (!cfs || !cfs.length) {
+                    continue;
+                }
+
+                const preparedCfs        = cfs.map(cf => ({
+                    id     : `${entityName}_${cf.ID}${cf.PREDEFINED === 'Y' ? '_' + cf.CODE : ''}`,
+                    option : cf.NAME,
+                }));
+                const firstCf            = _.first(preparedCfs);
+                const firstCfWithDivider = {
+                    ...firstCf,
+                    divider_before : {title : cfsByEntities[entityName].name},
+                };
+
+                result.push(firstCfWithDivider, ..._.rest(preparedCfs));
+            }
+
+            return result;
+        };
+
+        this.payTariff = async function payTariff() {
+            const tariffSlug = this.parentNode.parentNode.dataset.slug;
+
+            const response = await widget.core.post(widget.core.getUrl('transaction', 'new_pay'), {
+                slug : tariffSlug,
+            });
+
+            let form = '<form action="https:/' + '/auth.robokassa.ru/Merchant/Index.aspx" method="post">';
+            for (let key in response.data) {
+                if (response.data.hasOwnProperty(key)) {
+                    form += '<input type="hidden" name="' + key + '" value="' + response.data[key] + '" />';
+                }
+            }
+            form += '</form>';
+            form = $(form);
+
+            $('body').append(form);
+            form.submit();
+        };
+
+        /**
+         * Пользователи amoCRM
+         */
+        const MANAGERS = APP.constant('managers');
+
+        /**
+         * Преобразование выбранных значений для отображение в amoCRM'вском шаблоне
+         * выбора менеджеров
+         *
+         * @param itemId Id выбранного значения
+         *
+         * @return {object}
+         */
+        const mapSelectedItems = function mapSelectedItems(itemId) {
+            const manager = MANAGERS[itemId];
+            return {
+                active    : manager.active,
+                group     : manager.group,
+                id        : manager.id,
+                is_group  : false,
+                name      : manager.title,
+                raw_title : manager.title,
+                title     : manager.title,
+            };
+        };
+
+        /**
+         * Инициализация компонента amoCRM выбора менеджера
+         *
+         * @param {event} e Событие DOM
+         *
+         * @return {Object}
+         */
+        const initManagersWithGroup = function initManagersWithGroup(e) {
+            const UsersSelect = require('lib/interface/users_select');
+
+            const multisuggestData = {
+                el    : e.currentTarget,
+                id    : 'getdouble_manager_disabled',
+                $el   : $(e.currentTarget),
+                _data : {
+                    multisuggestId : $(e.currentTarget)
+                        .children('.multisuggest')
+                        .data('multisuggestId'),
+                },
+                onInit() {
+                    this.$list
+                        .on(
+                            APP.click_event,
+                            '.users-select__head-title',
+                            e => $(e.toElement).parent().hasClass('users-select__head-allgroup'),
+                        );
+                },
+                onDestroy(selectedItems) {
+                    settings.manager_disabled = _.pluck(selectedItems, 'id');
+                    $('.js-widget-save').trigger(BUTTON_SAVE_ENABLE_EVENT);
+                },
+            };
+
+            return new UsersSelect($.extend({}, multisuggestData));
+        };
+
+        const saveSettings = (settings) => {
+            return widget.core.post(widget.core.getUrl('settings', 'save'), settings);
+        };
+
+        this.timerCallback = function (seconds, onTick, onFinish = () => {
+        }) {
+            if (seconds < 1) {
+                onFinish();
+
+                return;
+            }
+
+            let restSeconds = seconds;
+
+            onTick(restSeconds);
+            const timerId = setInterval(() => {
+                restSeconds -= 1;
+                onTick(restSeconds);
+                if (restSeconds <= 0) {
+                    clearInterval(timerId);
+                    onFinish();
+                }
+            }, 1000);
+        };
+
+        const bindActions = ($settingsBlock) => {
+            $settingsBlock
+                .off(widget.core.constants.EVENT_NS)
+                .on(APP.click_event + widget.core.constants.EVENT_NS, '.js-widget-save', (e, saveOnServer) => self.saveSettingsInit($(this), saveOnServer))
+                .on(APP.click_event + widget.core.constants.EVENT_NS, '.button-input-disabled', _.identity(false))
+                .on(APP.click_event + widget.core.constants.EVENT_NS, '.manager-select', function (e) {
+                    initManagersWithGroup(e);
+                })
+                .on(
+                    'change' + widget.core.constants.EVENT_NS,
+                    'input[name=hide_doubles], '
+                    + 'input[name=contact_hide_linked_companies], '
+                    + 'input[name=single_list], '
+                    + 'input[name=company_hide_linked_contacts]',
+                    function () {
+                        settings[this.name] = +this.checked;
+                    },
+                )
+                .on(
+                    APP.click_event + widget.core.constants.EVENT_NS,
+                    `.tab-pay__packages .package button`,
+                    self.payTariff,
+                ).on(
+                    APP.click_event + widget.core.constants.EVENT_NS,
+                    `.get-code`, 
+                    function (e) {
+                        const $phone          = $(document).find('input[name=phone]');
+                        const $blockNotify    = $(document).find('.error-notify');
+                        const phone = $phone.val().trim() || null;
+
+                        if (!phone) {
+                            $blockNotify.text('Не указан телефон');
+                        
+                            return false;
+                        }
+                    
+                        const $button    = $(this);
+                        const isLoading  = $button.data('loading');
+                        const isDisabled = $button.hasClass('button-input-disabled');
+                    
+                        if (isLoading || isDisabled) {
+                            return false;
+                        }
+                    
+                        $button.trigger('button:load:start');
+                    
+                        const errorNotify      = (function () {
+                            const $blockNotify   = $(document).find('.error-notify');
+                            let lastTimerId = null;
+                            return function (errorText, timeout = 5000) {
+                                if (lastTimerId) {
+                                    clearTimeout(lastTimerId);
+                                    lastTimerId = null;
+                                }
+                            
+                                $blockNotify.text(errorText);
+                                lastTimerId = setTimeout(() => {
+                                    $blockNotify.text('');
+                                    lastTimerId = null;
+                                }, timeout);
+                            };
+                        })();
+                    
+                        try {
+                            widget.core.get(widget.core.getUrl('phone_verification', 'get_verification_code'), {
+                                phone,
+                            });
+                        
+                            $button
+                                .trigger('button:load:stop')
+                                .trigger('button:save:disable');
+                        
+                            const $buttonInnerText = $button.find('.button-input-inner__text');
+                            const buttonText       = $buttonInnerText.text();
+                            self.timerCallback(
+                                60,
+                                restSeconds => {
+                                    const normalizedSeconds = restSeconds >= 10
+                                        ? restSeconds
+                                        : '0' + restSeconds;
+                                    $buttonInnerText.text(`00:${normalizedSeconds}`);
+                                },
+                                () => {
+                                    $button.trigger('button:save:enable');
+                                    $buttonInnerText.text(buttonText);
+                                },
+                            );
+                        } catch (e) {
+                            if ('error' in e) {
+                                errorNotify(e.error);
+                            }
+                        
+                            $button
+                                .trigger('button:load:error')
+                                .trigger('button:save:enable');
+                        }
+                    }
+                ).on(
+                    APP.click_event + widget.core.constants.EVENT_NS,
+                    '.code-verificate', 
+                    function (e) {
+                        const $button      = $(this);
+                        const removeErrorClass = function ($el) {
+                            $el.removeClass('get8-error');
+                        };
+                        const $phone       = $(document).find('input[name=phone]');
+                        const $code        = $(document).find('input[name=code]');
+                        const phone        = $phone.val() || '';
+                        const code         = $code.val() || '';
+                        const $blockNotify = $(document).find('.error-notify');
+                    
+                        const phoneTrimmed = phone.trim() || null;
+                        const codeTrimmed  = code.trim() || null;
+                    
+                        if (!phone) {
+                            $blockNotify.text('Не указан телефон');
+                            $phone
+                                .addClass('get8-error')
+                                .one('focus', () => {
+                                    removeErrorClass($phone);
+                                });
+                            $button.trigger('button:save:error');
+                            
+                            return;
+                        }
+                    
+                        if (phone && !code) {
+                            $blockNotify.text('Не указан код');
+                            $code
+                                .addClass('get8-error')
+                                .one('focus', () => {
+                                    removeErrorClass($code);
+                                });
+                            $button.trigger('button:save:error');
+                            
+                            return;
+                        }
+                    
+                        $button.trigger('button:load:start');
+                    
+                        widget.core.post(
+                            widget.core.getUrl('phone_verification', 'check_code'),
+                            {
+                                phone : phoneTrimmed,
+                                code  : codeTrimmed,
+                            },
+                        ).then((response) => {
+                            $button.trigger('button:load:stop');
+                        
+                            if (!response.success) {
+                                $blockNotify.text(widget.i18n('verification_phone.error_code'));
+                            }
+                        
+                            if (response.success) {
+                                $(document).find('.visibility-hidden').removeClass('visibility-hidden');
+                                $(document).find('.settings-row')[0].remove();
+                            }
+                        }).catch((error) => {
+                            widget.core.error(widget.i18n('error.server_error'));
+                        
+                            $button.trigger('button:load:stop').trigger('button:load:error');
+                        });
+                }
+            ).on(
+                APP.click_event + widget.core.constants.EVENT_NS,
+                `.widget-rating-box-add-review .button-input.widget-settings-block__user-btn.integration-item-button`,
+                function() {
+                    if(
+                        !$('.widget-rating-box-add-review .button-input.widget-settings-block__user-btn.integration-item-button')
+                        .hasClass('button-input-disabled')) 
+                        {
+                            widget.core.get(widget.core.getUrl('check_review', 'update_review_status'));
+                    }
+                }
+            );
+        };
+
+        /**
+         * Сохраняет настройки виджета при клике на button
+         *
+         * @param $button
+         * @param dontSave не сохранять настройки виджета: true - не сохранять, false - сохранять
+         */
+        this.saveSettingsInit = ($button, dontSave) => {
+            if (dontSave) {
+                return;
+            }
+
+            $button.trigger(BUTTON_LOAD_START_EVENT);
+
+            const customFields     = $('#getdouble_custom_fields')
+                .find('.js-item-checkbox:checked')
+                .toArray()
+                .map(input => input.dataset.value);
+            const managersDisabled = settings.manager_disabled || [];
+
+            saveSettings({
+                active           : true,
+                ...settings,
+                custom_fields    : customFields.length ? customFields : null,
+                manager_disabled : managersDisabled.length ? managersDisabled : null,
+            })
+                .then(() => {
+                    $button
+                        .trigger(BUTTON_LOAD_STOP_EVENT)
+                        .trigger(BUTTON_SAVE_DISABLE_EVENT);
+                })
+                .catch(() => {
+                    $button
+                        .trigger(BUTTON_LOAD_STOP_EVENT)
+                        .trigger(BUTTON_SAVE_ERROR_EVENT)
+                        .trigger(BUTTON_SAVE_ENABLE_EVENT);
+                });
+        };
+
+        /**
+         * Первоначальная установка виджета
+         *
+         * @param $saveButton
+         */
+        this.widgetInstall = async function ($saveButton) {
+            const loaderTemplate = await widget.core.getWidgetTemplate('loader');
+
+            $saveButton.hide();
+            $saveButton.parent().append(
+                loaderTemplate.render({
+                    end_install : widget.i18n('settings.end_install'),
+                }),
+            );
+
+            for (let i = 1; i < 20; i++) {
+                self.sleep(i * 1000).then(() => {
+                    if (i % 4 === 0) {
+                        $('.pre-loader span').text(widget.i18n('settings.end_install'));
+                    } else {
+                        $('.pre-loader span').append('.');
+                    }
+
+                    if (i === 3) {
+                        $saveButton.trigger('click', [true]);
+                    }
+                });
+            }
+
+        };
+
+        /**
+         * Пауза
+         *
+         * @param {int} time время задержки в милисекундах
+         *
+         * @return {Promise}
+         */
+        this.sleep = function (time) {
+            return new Promise((resolve) => setTimeout(resolve, time));
+        };
+
+        this.render = async ($settingsBlock) => {
+            widget.core.appendCss('settings');
+            bindActions($settingsBlock);
+
+            const $saveButton = $(`#save_${widget.core.constants.CODE}`, $settingsBlock);
+
+            const widgetIsInstalled = widget.params.status === 'installed';
+
+            if (!widgetIsInstalled) {
+                self.widgetInstall($saveButton);
+
+                return;
+            }
+
+            const [settingsTemplate, settingsFromServerResponse, verifiedStatus] = await Promise.all([
+                widget.core.getWidgetTemplate('settings'), 
+                widget.core.getSettings(),
+                widget.core.get(widget.core.getUrl('phone_verification', 'check_phone_verification')),
+            ],
+            );
+
+            if (settingsFromServerResponse.hasOwnProperty('status') && settingsFromServerResponse.status === 401) {
+                $(`#save_${widget.params.widget_code}`).hide();
+                $('#getdouble_settings .widget_settings_block__fields').prepend(
+                    '<div class="widget_settings_block__item_field account_disabled">'
+                    + widget.langs.error.error_token_revoked
+                    + '</div>',
+                );
+
+                return;
+            }
+
+            const settingsFromServer = settingsFromServerResponse.data ?? '';
+
+            const filteredSettingsCfs = [];
+            const tempCfs             = new Set(settingsFromServer.custom_fields || []);
+            const cfs                 = self.getCfsForDropdown();
+            const preparedCfs         = [];
+
+            cfs.forEach(cf => {
+                filteredSettingsCfs.push(cf.id);
+                preparedCfs.push({
+                    ...cf,
+                    is_checked : tempCfs.has(cf.id),
+                });
+            });
+
+            settings = {
+                payment_status                : settingsFromServer.payment_status
+                    ? settingsFromServer.payment_status
+                    : 'undefined',
+                paid_before                   : settingsFromServer.paid_before,
+                tariffs                       : settingsFromServer.tariffs,
+                hide_doubles                  : settingsFromServer.hide_doubles === undefined
+                    ? 0
+                    : +settingsFromServer.hide_doubles,
+                company_hide_linked_contacts  : settingsFromServer.company_hide_linked_contacts === undefined
+                    ? 0
+                    : +settingsFromServer.company_hide_linked_contacts,
+                contact_hide_linked_companies : settingsFromServer.contact_hide_linked_companies === undefined
+                    ? 0
+                    : +settingsFromServer.contact_hide_linked_companies,
+                manager_disabled              : (settingsFromServer.manager_disabled || []),
+                single_list                   : settingsFromServer.single_list === undefined
+                    ? 0
+                    : +settingsFromServer.single_list,
+                custom_fields                 : filteredSettingsCfs,
+            };
+            const imagesPath = widget.params.images_path + '/';
+            const widgetStatus = widget.params.status;
+
+            $('.widget-settings__desc-space').css('font-family', '"Montserrat", sans-serif');
+
+            const $renderedTemplate = $(settingsTemplate.render(
+                {
+                    verified                      : verifiedStatus.data,
+                    payment_status                : settings.payment_status,
+                    paid_before                   : settings.paid_before,
+                    tariffs                       : settings.tariffs,
+                    hide_doubles                  : settings.hide_doubles,
+                    contact_hide_linked_companies : settings.contact_hide_linked_companies,
+                    single_list                   : settings.single_list,
+                    company_hide_linked_contacts  : settings.company_hide_linked_contacts,
+                    cfs                           : preparedCfs,
+                    managers                      : settings.manager_disabled.reduce((acc, managerId) => {
+                        if (MANAGERS[managerId]) {
+                            acc.push(mapSelectedItems(managerId));
+                        }
+
+                        return acc;
+                    }, []),
+                    balance: settings.tariffs ? settings.tariffs.balance : 0,
+                    accountId: APP.constant("account").id,
+                    w_code: widget.params.widget_code,
+                    imagesPath: imagesPath,
+                    widgetStatus: widgetStatus,
+                },
+            ));
+
+            $('.widget_settings_block__item_field', $settingsBlock)
+                .after($renderedTemplate);
+            // Перемещение стандартного amo desciption в наш кастомный блок
+            $(".widget_settings_block__descr").appendTo(".settings-new-description");
+
+            const allCheckboxTexts = document.querySelectorAll('.control-checkbox__text.element__text');
+            for (const elem of allCheckboxTexts) {
+                const plainText = elem.innerText || elem.textContent;
+                if (plainText && plainText.includes('Показывать дубликаты в одном списке') || plainText && plainText.includes('Show duplicates in the same list')) {
+
+                    elem.title = widget.i18n('settings.single_list_notify');
+                    break;
+                }
+            }
+
+        };
+    };
+});

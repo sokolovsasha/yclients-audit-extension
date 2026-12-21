@@ -1,0 +1,93 @@
+define([
+	'underscore',
+	'.././support/Collection.js', 
+	'.././lib/SocketClient.js',
+	'.././lib/SocketConnector.js',
+], function(_, Collection, SocketClient, SocketConnector) {
+	"use strict";
+	
+	let $this,
+		SmartResp,
+		Widget,
+		F5,
+		_ready_resolves = [],
+		Connector,
+		Socket;
+	
+	function SocketService(SmartRespObj, CustomWidget, F5js, LangPack)
+	{
+		$this = this;
+		SmartResp = SmartRespObj;
+		Widget = CustomWidget;
+		F5 = F5js;
+
+		Connector = new SocketConnector({
+			name: Widget.name,
+			url: Widget.url
+		});
+		$this.authorized = false;
+		this.connect();
+	};
+	
+	SocketService.prototype.connect = async function()
+	{
+		Socket = new SocketClient();
+		Socket.setAuthParams(async function() {
+			const token = await F5.getDisposableToken();
+			const url = await Connector.getSocketUrl();
+			const widget_id = SmartResp.id;
+
+			return { url, widget_id, token }
+		});
+		Socket.on('open', function(e) {
+			// ready callback
+			$this.authorized = true;
+			$.each(_ready_resolves, function(i, resolve) {
+				resolve($this);
+			});
+			_ready_resolves = [];
+		})
+		.connect();
+	};
+
+	SocketService.prototype.ready = function()
+	{
+		return new Promise((resolve) => {
+			if (this.authorized) {
+				return resolve(this);
+			}
+			_ready_resolves.push(resolve);
+		});
+	};
+
+	SocketService.prototype.send = function(command)
+	{
+		Socket.send(command);
+		return this;
+	};
+
+	SocketService.prototype.on = function(ev, callback)
+	{
+		Socket.on(ev, callback);
+		return this;
+	};
+
+	SocketService.prototype.onEvent = function(ev, callback)
+	{
+		Socket.onEvent(ev, callback);
+		return this;
+	};
+
+	SocketService.prototype.onCmd = function(cmd, callback)
+	{
+		Socket.onCmd(cmd, callback);
+		return this;
+	};
+
+	SocketService.prototype.cmd = function(cmd, arg = null)
+	{
+		return Socket.cmd(cmd, arg);
+	};
+	
+	return SocketService;
+});

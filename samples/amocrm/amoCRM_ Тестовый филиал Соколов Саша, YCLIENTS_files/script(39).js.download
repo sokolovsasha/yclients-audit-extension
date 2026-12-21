@@ -1,0 +1,2290 @@
+/* Вендоренный socket.io-client 4.8.3 (MIT). Локальные define/module/exports
+   нейтрализуют UMD-детект AMD/CommonJS на страницах amoCRM, библиотека
+   гарантированно экспортируется в window.io. */
+(function(){var define,module,exports;
+/*!
+ * Socket.IO v4.8.3
+ * (c) 2014-2025 Guillermo Rauch
+ * Released under the MIT License.
+ */
+!function(t,n){"object"==typeof exports&&"undefined"!=typeof module?module.exports=n():"function"==typeof define&&define.amd?define(n):(t="undefined"!=typeof globalThis?globalThis:t||self).io=n()}(this,(function(){"use strict";function t(t,n){(null==n||n>t.length)&&(n=t.length);for(var i=0,r=Array(n);i<n;i++)r[i]=t[i];return r}function n(t,n){for(var i=0;i<n.length;i++){var r=n[i];r.enumerable=r.enumerable||!1,r.configurable=!0,"value"in r&&(r.writable=!0),Object.defineProperty(t,f(r.key),r)}}function i(t,i,r){return i&&n(t.prototype,i),r&&n(t,r),Object.defineProperty(t,"prototype",{writable:!1}),t}function r(n,i){var r="undefined"!=typeof Symbol&&n[Symbol.iterator]||n["@@iterator"];if(!r){if(Array.isArray(n)||(r=function(n,i){if(n){if("string"==typeof n)return t(n,i);var r={}.toString.call(n).slice(8,-1);return"Object"===r&&n.constructor&&(r=n.constructor.name),"Map"===r||"Set"===r?Array.from(n):"Arguments"===r||/^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(r)?t(n,i):void 0}}(n))||i&&n&&"number"==typeof n.length){r&&(n=r);var e=0,o=function(){};return{s:o,n:function(){return e>=n.length?{done:!0}:{done:!1,value:n[e++]}},e:function(t){throw t},f:o}}throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.")}var s,u=!0,h=!1;return{s:function(){r=r.call(n)},n:function(){var t=r.next();return u=t.done,t},e:function(t){h=!0,s=t},f:function(){try{u||null==r.return||r.return()}finally{if(h)throw s}}}}function e(){return e=Object.assign?Object.assign.bind():function(t){for(var n=1;n<arguments.length;n++){var i=arguments[n];for(var r in i)({}).hasOwnProperty.call(i,r)&&(t[r]=i[r])}return t},e.apply(null,arguments)}function o(t){return o=Object.setPrototypeOf?Object.getPrototypeOf.bind():function(t){return t.__proto__||Object.getPrototypeOf(t)},o(t)}function s(t,n){t.prototype=Object.create(n.prototype),t.prototype.constructor=t,h(t,n)}function u(){try{var t=!Boolean.prototype.valueOf.call(Reflect.construct(Boolean,[],(function(){})))}catch(t){}return(u=function(){return!!t})()}function h(t,n){return h=Object.setPrototypeOf?Object.setPrototypeOf.bind():function(t,n){return t.__proto__=n,t},h(t,n)}function f(t){var n=function(t,n){if("object"!=typeof t||!t)return t;var i=t[Symbol.toPrimitive];if(void 0!==i){var r=i.call(t,n||"default");if("object"!=typeof r)return r;throw new TypeError("@@toPrimitive must return a primitive value.")}return("string"===n?String:Number)(t)}(t,"string");return"symbol"==typeof n?n:n+""}function c(t){return c="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(t){return typeof t}:function(t){return t&&"function"==typeof Symbol&&t.constructor===Symbol&&t!==Symbol.prototype?"symbol":typeof t},c(t)}function a(t){var n="function"==typeof Map?new Map:void 0;return a=function(t){if(null===t||!function(t){try{return-1!==Function.toString.call(t).indexOf("[native code]")}catch(n){return"function"==typeof t}}(t))return t;if("function"!=typeof t)throw new TypeError("Super expression must either be null or a function");if(void 0!==n){if(n.has(t))return n.get(t);n.set(t,i)}function i(){return function(t,n,i){if(u())return Reflect.construct.apply(null,arguments);var r=[null];r.push.apply(r,n);var e=new(t.bind.apply(t,r));return i&&h(e,i.prototype),e}(t,arguments,o(this).constructor)}return i.prototype=Object.create(t.prototype,{constructor:{value:i,enumerable:!1,writable:!0,configurable:!0}}),h(i,t)},a(t)}var v=Object.create(null);v.open="0",v.close="1",v.ping="2",v.pong="3",v.message="4",v.upgrade="5",v.noop="6";var l=Object.create(null);Object.keys(v).forEach((function(t){l[v[t]]=t}));var p,d={type:"error",data:"parser error"},y="function"==typeof Blob||"undefined"!=typeof Blob&&"[object BlobConstructor]"===Object.prototype.toString.call(Blob),b="function"==typeof ArrayBuffer,w=function(t){return"function"==typeof ArrayBuffer.isView?ArrayBuffer.isView(t):t&&t.buffer instanceof ArrayBuffer},g=function(t,n,i){var r=t.type,e=t.data;return y&&e instanceof Blob?n?i(e):m(e,i):b&&(e instanceof ArrayBuffer||w(e))?n?i(e):m(new Blob([e]),i):i(v[r]+(e||""))},m=function(t,n){var i=new FileReader;return i.onload=function(){var t=i.result.split(",")[1];n("b"+(t||""))},i.readAsDataURL(t)};function k(t){return t instanceof Uint8Array?t:t instanceof ArrayBuffer?new Uint8Array(t):new Uint8Array(t.buffer,t.byteOffset,t.byteLength)}for(var A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",j="undefined"==typeof Uint8Array?[]:new Uint8Array(256),E=0;E<64;E++)j[A.charCodeAt(E)]=E;var O,B="function"==typeof ArrayBuffer,S=function(t,n){if("string"!=typeof t)return{type:"message",data:C(t,n)};var i=t.charAt(0);return"b"===i?{type:"message",data:N(t.substring(1),n)}:l[i]?t.length>1?{type:l[i],data:t.substring(1)}:{type:l[i]}:d},N=function(t,n){if(B){var i=function(t){var n,i,r,e,o,s=.75*t.length,u=t.length,h=0;"="===t[t.length-1]&&(s--,"="===t[t.length-2]&&s--);var f=new ArrayBuffer(s),c=new Uint8Array(f);for(n=0;n<u;n+=4)i=j[t.charCodeAt(n)],r=j[t.charCodeAt(n+1)],e=j[t.charCodeAt(n+2)],o=j[t.charCodeAt(n+3)],c[h++]=i<<2|r>>4,c[h++]=(15&r)<<4|e>>2,c[h++]=(3&e)<<6|63&o;return f}(t);return C(i,n)}return{base64:!0,data:t}},C=function(t,n){return"blob"===n?t instanceof Blob?t:new Blob([t]):t instanceof ArrayBuffer?t:t.buffer},T=String.fromCharCode(30);function U(){return new TransformStream({transform:function(t,n){!function(t,n){y&&t.data instanceof Blob?t.data.arrayBuffer().then(k).then(n):b&&(t.data instanceof ArrayBuffer||w(t.data))?n(k(t.data)):g(t,!1,(function(t){p||(p=new TextEncoder),n(p.encode(t))}))}(t,(function(i){var r,e=i.length;if(e<126)r=new Uint8Array(1),new DataView(r.buffer).setUint8(0,e);else if(e<65536){r=new Uint8Array(3);var o=new DataView(r.buffer);o.setUint8(0,126),o.setUint16(1,e)}else{r=new Uint8Array(9);var s=new DataView(r.buffer);s.setUint8(0,127),s.setBigUint64(1,BigInt(e))}t.data&&"string"!=typeof t.data&&(r[0]|=128),n.enqueue(r),n.enqueue(i)}))}})}function M(t){return t.reduce((function(t,n){return t+n.length}),0)}function x(t,n){if(t[0].length===n)return t.shift();for(var i=new Uint8Array(n),r=0,e=0;e<n;e++)i[e]=t[0][r++],r===t[0].length&&(t.shift(),r=0);return t.length&&r<t[0].length&&(t[0]=t[0].slice(r)),i}function I(t){if(t)return function(t){for(var n in I.prototype)t[n]=I.prototype[n];return t}(t)}I.prototype.on=I.prototype.addEventListener=function(t,n){return this.t=this.t||{},(this.t["$"+t]=this.t["$"+t]||[]).push(n),this},I.prototype.once=function(t,n){function i(){this.off(t,i),n.apply(this,arguments)}return i.fn=n,this.on(t,i),this},I.prototype.off=I.prototype.removeListener=I.prototype.removeAllListeners=I.prototype.removeEventListener=function(t,n){if(this.t=this.t||{},0==arguments.length)return this.t={},this;var i,r=this.t["$"+t];if(!r)return this;if(1==arguments.length)return delete this.t["$"+t],this;for(var e=0;e<r.length;e++)if((i=r[e])===n||i.fn===n){r.splice(e,1);break}return 0===r.length&&delete this.t["$"+t],this},I.prototype.emit=function(t){this.t=this.t||{};for(var n=new Array(arguments.length-1),i=this.t["$"+t],r=1;r<arguments.length;r++)n[r-1]=arguments[r];if(i){r=0;for(var e=(i=i.slice(0)).length;r<e;++r)i[r].apply(this,n)}return this},I.prototype.emitReserved=I.prototype.emit,I.prototype.listeners=function(t){return this.t=this.t||{},this.t["$"+t]||[]},I.prototype.hasListeners=function(t){return!!this.listeners(t).length};var R="function"==typeof Promise&&"function"==typeof Promise.resolve?function(t){return Promise.resolve().then(t)}:function(t,n){return n(t,0)},L="undefined"!=typeof self?self:"undefined"!=typeof window?window:Function("return this")();function _(t){for(var n=arguments.length,i=new Array(n>1?n-1:0),r=1;r<n;r++)i[r-1]=arguments[r];return i.reduce((function(n,i){return t.hasOwnProperty(i)&&(n[i]=t[i]),n}),{})}var D=L.setTimeout,P=L.clearTimeout;function $(t,n){n.useNativeTimers?(t.setTimeoutFn=D.bind(L),t.clearTimeoutFn=P.bind(L)):(t.setTimeoutFn=L.setTimeout.bind(L),t.clearTimeoutFn=L.clearTimeout.bind(L))}function F(){return Date.now().toString(36).substring(3)+Math.random().toString(36).substring(2,5)}var V=function(t){function n(n,i,r){var e;return(e=t.call(this,n)||this).description=i,e.context=r,e.type="TransportError",e}return s(n,t),n}(a(Error)),q=function(t){function n(n){var i;return(i=t.call(this)||this).writable=!1,$(i,n),i.opts=n,i.query=n.query,i.socket=n.socket,i.supportsBinary=!n.forceBase64,i}s(n,t);var i=n.prototype;return i.onError=function(n,i,r){return t.prototype.emitReserved.call(this,"error",new V(n,i,r)),this},i.open=function(){return this.readyState="opening",this.doOpen(),this},i.close=function(){return"opening"!==this.readyState&&"open"!==this.readyState||(this.doClose(),this.onClose()),this},i.send=function(t){"open"===this.readyState&&this.write(t)},i.onOpen=function(){this.readyState="open",this.writable=!0,t.prototype.emitReserved.call(this,"open")},i.onData=function(t){var n=S(t,this.socket.binaryType);this.onPacket(n)},i.onPacket=function(n){t.prototype.emitReserved.call(this,"packet",n)},i.onClose=function(n){this.readyState="closed",t.prototype.emitReserved.call(this,"close",n)},i.pause=function(t){},i.createUri=function(t){var n=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{};return t+"://"+this.i()+this.o()+this.opts.path+this.u(n)},i.i=function(){var t=this.opts.hostname;return-1===t.indexOf(":")?t:"["+t+"]"},i.o=function(){return this.opts.port&&(this.opts.secure&&443!==Number(this.opts.port)||!this.opts.secure&&80!==Number(this.opts.port))?":"+this.opts.port:""},i.u=function(t){var n=function(t){var n="";for(var i in t)t.hasOwnProperty(i)&&(n.length&&(n+="&"),n+=encodeURIComponent(i)+"="+encodeURIComponent(t[i]));return n}(t);return n.length?"?"+n:""},n}(I),X=function(t){function n(){var n;return(n=t.apply(this,arguments)||this).h=!1,n}s(n,t);var r=n.prototype;return r.doOpen=function(){this.v()},r.pause=function(t){var n=this;this.readyState="pausing";var i=function(){n.readyState="paused",t()};if(this.h||!this.writable){var r=0;this.h&&(r++,this.once("pollComplete",(function(){--r||i()}))),this.writable||(r++,this.once("drain",(function(){--r||i()})))}else i()},r.v=function(){this.h=!0,this.doPoll(),this.emitReserved("poll")},r.onData=function(t){var n=this;(function(t,n){for(var i=t.split(T),r=[],e=0;e<i.length;e++){var o=S(i[e],n);if(r.push(o),"error"===o.type)break}return r})(t,this.socket.binaryType).forEach((function(t){if("opening"===n.readyState&&"open"===t.type&&n.onOpen(),"close"===t.type)return n.onClose({description:"transport closed by the server"}),!1;n.onPacket(t)})),"closed"!==this.readyState&&(this.h=!1,this.emitReserved("pollComplete"),"open"===this.readyState&&this.v())},r.doClose=function(){var t=this,n=function(){t.write([{type:"close"}])};"open"===this.readyState?n():this.once("open",n)},r.write=function(t){var n=this;this.writable=!1,function(t,n){var i=t.length,r=new Array(i),e=0;t.forEach((function(t,o){g(t,!1,(function(t){r[o]=t,++e===i&&n(r.join(T))}))}))}(t,(function(t){n.doWrite(t,(function(){n.writable=!0,n.emitReserved("drain")}))}))},r.uri=function(){var t=this.opts.secure?"https":"http",n=this.query||{};return!1!==this.opts.timestampRequests&&(n[this.opts.timestampParam]=F()),this.supportsBinary||n.sid||(n.b64=1),this.createUri(t,n)},i(n,[{key:"name",get:function(){return"polling"}}])}(q),H=!1;try{H="undefined"!=typeof XMLHttpRequest&&"withCredentials"in new XMLHttpRequest}catch(t){}var z=H;function J(){}var K=function(t){function n(n){var i;if(i=t.call(this,n)||this,"undefined"!=typeof location){var r="https:"===location.protocol,e=location.port;e||(e=r?"443":"80"),i.xd="undefined"!=typeof location&&n.hostname!==location.hostname||e!==n.port}return i}s(n,t);var i=n.prototype;return i.doWrite=function(t,n){var i=this,r=this.request({method:"POST",data:t});r.on("success",n),r.on("error",(function(t,n){i.onError("xhr post error",t,n)}))},i.doPoll=function(){var t=this,n=this.request();n.on("data",this.onData.bind(this)),n.on("error",(function(n,i){t.onError("xhr poll error",n,i)})),this.pollXhr=n},n}(X),Y=function(t){function n(n,i,r){var e;return(e=t.call(this)||this).createRequest=n,$(e,r),e.l=r,e.p=r.method||"GET",e.m=i,e.k=void 0!==r.data?r.data:null,e.A(),e}s(n,t);var i=n.prototype;return i.A=function(){var t,i=this,r=_(this.l,"agent","pfx","key","passphrase","cert","ca","ciphers","rejectUnauthorized","autoUnref");r.xdomain=!!this.l.xd;var e=this.j=this.createRequest(r);try{e.open(this.p,this.m,!0);try{if(this.l.extraHeaders)for(var o in e.setDisableHeaderCheck&&e.setDisableHeaderCheck(!0),this.l.extraHeaders)this.l.extraHeaders.hasOwnProperty(o)&&e.setRequestHeader(o,this.l.extraHeaders[o])}catch(t){}if("POST"===this.p)try{e.setRequestHeader("Content-type","text/plain;charset=UTF-8")}catch(t){}try{e.setRequestHeader("Accept","*/*")}catch(t){}null===(t=this.l.cookieJar)||void 0===t||t.addCookies(e),"withCredentials"in e&&(e.withCredentials=this.l.withCredentials),this.l.requestTimeout&&(e.timeout=this.l.requestTimeout),e.onreadystatechange=function(){var t;3===e.readyState&&(null===(t=i.l.cookieJar)||void 0===t||t.parseCookies(e.getResponseHeader("set-cookie"))),4===e.readyState&&(200===e.status||1223===e.status?i.O():i.setTimeoutFn((function(){i.B("number"==typeof e.status?e.status:0)}),0))},e.send(this.k)}catch(t){return void this.setTimeoutFn((function(){i.B(t)}),0)}"undefined"!=typeof document&&(this.S=n.requestsCount++,n.requests[this.S]=this)},i.B=function(t){this.emitReserved("error",t,this.j),this.N(!0)},i.N=function(t){if(void 0!==this.j&&null!==this.j){if(this.j.onreadystatechange=J,t)try{this.j.abort()}catch(t){}"undefined"!=typeof document&&delete n.requests[this.S],this.j=null}},i.O=function(){var t=this.j.responseText;null!==t&&(this.emitReserved("data",t),this.emitReserved("success"),this.N())},i.abort=function(){this.N()},n}(I);if(Y.requestsCount=0,Y.requests={},"undefined"!=typeof document)if("function"==typeof attachEvent)attachEvent("onunload",G);else if("function"==typeof addEventListener){addEventListener("onpagehide"in L?"pagehide":"unload",G,!1)}function G(){for(var t in Y.requests)Y.requests.hasOwnProperty(t)&&Y.requests[t].abort()}var Q,W=(Q=tt({xdomain:!1}))&&null!==Q.responseType,Z=function(t){function n(n){var i;i=t.call(this,n)||this;var r=n&&n.forceBase64;return i.supportsBinary=W&&!r,i}return s(n,t),n.prototype.request=function(){var t=arguments.length>0&&void 0!==arguments[0]?arguments[0]:{};return e(t,{xd:this.xd},this.opts),new Y(tt,this.uri(),t)},n}(K);function tt(t){var n=t.xdomain;try{if("undefined"!=typeof XMLHttpRequest&&(!n||z))return new XMLHttpRequest}catch(t){}if(!n)try{return new(L[["Active"].concat("Object").join("X")])("Microsoft.XMLHTTP")}catch(t){}}var nt="undefined"!=typeof navigator&&"string"==typeof navigator.product&&"reactnative"===navigator.product.toLowerCase(),it=function(t){function n(){return t.apply(this,arguments)||this}s(n,t);var r=n.prototype;return r.doOpen=function(){var t=this.uri(),n=this.opts.protocols,i=nt?{}:_(this.opts,"agent","perMessageDeflate","pfx","key","passphrase","cert","ca","ciphers","rejectUnauthorized","localAddress","protocolVersion","origin","maxPayload","family","checkServerIdentity");this.opts.extraHeaders&&(i.headers=this.opts.extraHeaders);try{this.ws=this.createSocket(t,n,i)}catch(t){return this.emitReserved("error",t)}this.ws.binaryType=this.socket.binaryType,this.addEventListeners()},r.addEventListeners=function(){var t=this;this.ws.onopen=function(){t.opts.autoUnref&&t.ws.C.unref(),t.onOpen()},this.ws.onclose=function(n){return t.onClose({description:"websocket connection closed",context:n})},this.ws.onmessage=function(n){return t.onData(n.data)},this.ws.onerror=function(n){return t.onError("websocket error",n)}},r.write=function(t){var n=this;this.writable=!1;for(var i=function(){var i=t[r],e=r===t.length-1;g(i,n.supportsBinary,(function(t){try{n.doWrite(i,t)}catch(t){}e&&R((function(){n.writable=!0,n.emitReserved("drain")}),n.setTimeoutFn)}))},r=0;r<t.length;r++)i()},r.doClose=function(){void 0!==this.ws&&(this.ws.onerror=function(){},this.ws.close(),this.ws=null)},r.uri=function(){var t=this.opts.secure?"wss":"ws",n=this.query||{};return this.opts.timestampRequests&&(n[this.opts.timestampParam]=F()),this.supportsBinary||(n.b64=1),this.createUri(t,n)},i(n,[{key:"name",get:function(){return"websocket"}}])}(q),rt=L.WebSocket||L.MozWebSocket,et=function(t){function n(){return t.apply(this,arguments)||this}s(n,t);var i=n.prototype;return i.createSocket=function(t,n,i){return nt?new rt(t,n,i):n?new rt(t,n):new rt(t)},i.doWrite=function(t,n){this.ws.send(n)},n}(it),ot=function(t){function n(){return t.apply(this,arguments)||this}s(n,t);var r=n.prototype;return r.doOpen=function(){var t=this;try{this.T=new WebTransport(this.createUri("https"),this.opts.transportOptions[this.name])}catch(t){return this.emitReserved("error",t)}this.T.closed.then((function(){t.onClose()})).catch((function(n){t.onError("webtransport error",n)})),this.T.ready.then((function(){t.T.createBidirectionalStream().then((function(n){var i=function(t,n){O||(O=new TextDecoder);var i=[],r=0,e=-1,o=!1;return new TransformStream({transform:function(s,u){for(i.push(s);;){if(0===r){if(M(i)<1)break;var h=x(i,1);o=!(128&~h[0]),e=127&h[0],r=e<126?3:126===e?1:2}else if(1===r){if(M(i)<2)break;var f=x(i,2);e=new DataView(f.buffer,f.byteOffset,f.length).getUint16(0),r=3}else if(2===r){if(M(i)<8)break;var c=x(i,8),a=new DataView(c.buffer,c.byteOffset,c.length),v=a.getUint32(0);if(v>Math.pow(2,21)-1){u.enqueue(d);break}e=v*Math.pow(2,32)+a.getUint32(4),r=3}else{if(M(i)<e)break;var l=x(i,e);u.enqueue(S(o?l:O.decode(l),n)),r=0}if(0===e||e>t){u.enqueue(d);break}}}})}(Number.MAX_SAFE_INTEGER,t.socket.binaryType),r=n.readable.pipeThrough(i).getReader(),e=U();e.readable.pipeTo(n.writable),t.U=e.writable.getWriter();!function n(){r.read().then((function(i){var r=i.done,e=i.value;r||(t.onPacket(e),n())})).catch((function(t){}))}();var o={type:"open"};t.query.sid&&(o.data='{"sid":"'.concat(t.query.sid,'"}')),t.U.write(o).then((function(){return t.onOpen()}))}))}))},r.write=function(t){var n=this;this.writable=!1;for(var i=function(){var i=t[r],e=r===t.length-1;n.U.write(i).then((function(){e&&R((function(){n.writable=!0,n.emitReserved("drain")}),n.setTimeoutFn)}))},r=0;r<t.length;r++)i()},r.doClose=function(){var t;null===(t=this.T)||void 0===t||t.close()},i(n,[{key:"name",get:function(){return"webtransport"}}])}(q),st={websocket:et,webtransport:ot,polling:Z},ut=/^(?:(?![^:@\/?#]+:[^:@\/]*@)(http|https|ws|wss):\/\/)?((?:(([^:@\/?#]*)(?::([^:@\/?#]*))?)?@)?((?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|[^:\/?#]*)(?::(\d*))?)(((\/(?:[^?#](?![^?#\/]*\.[^?#\/.]+(?:[?#]|$)))*\/?)?([^?#\/]*))(?:\?([^#]*))?(?:#(.*))?)/,ht=["source","protocol","authority","userInfo","user","password","host","port","relative","path","directory","file","query","anchor"];function ft(t){if(t.length>8e3)throw"URI too long";var n=t,i=t.indexOf("["),r=t.indexOf("]");-1!=i&&-1!=r&&(t=t.substring(0,i)+t.substring(i,r).replace(/:/g,";")+t.substring(r,t.length));for(var e,o,s=ut.exec(t||""),u={},h=14;h--;)u[ht[h]]=s[h]||"";return-1!=i&&-1!=r&&(u.source=n,u.host=u.host.substring(1,u.host.length-1).replace(/;/g,":"),u.authority=u.authority.replace("[","").replace("]","").replace(/;/g,":"),u.ipv6uri=!0),u.pathNames=function(t,n){var i=/\/{2,9}/g,r=n.replace(i,"/").split("/");"/"!=n.slice(0,1)&&0!==n.length||r.splice(0,1);"/"==n.slice(-1)&&r.splice(r.length-1,1);return r}(0,u.path),u.queryKey=(e=u.query,o={},e.replace(/(?:^|&)([^&=]*)=?([^&]*)/g,(function(t,n,i){n&&(o[n]=i)})),o),u}var ct="function"==typeof addEventListener&&"function"==typeof removeEventListener,at=[];ct&&addEventListener("offline",(function(){at.forEach((function(t){return t()}))}),!1);var vt=function(t){function n(n,i){var r;if((r=t.call(this)||this).binaryType="arraybuffer",r.writeBuffer=[],r.M=0,r.I=-1,r.R=-1,r.L=-1,r._=1/0,n&&"object"===c(n)&&(i=n,n=null),n){var o=ft(n);i.hostname=o.host,i.secure="https"===o.protocol||"wss"===o.protocol,i.port=o.port,o.query&&(i.query=o.query)}else i.host&&(i.hostname=ft(i.host).host);return $(r,i),r.secure=null!=i.secure?i.secure:"undefined"!=typeof location&&"https:"===location.protocol,i.hostname&&!i.port&&(i.port=r.secure?"443":"80"),r.hostname=i.hostname||("undefined"!=typeof location?location.hostname:"localhost"),r.port=i.port||("undefined"!=typeof location&&location.port?location.port:r.secure?"443":"80"),r.transports=[],r.D={},i.transports.forEach((function(t){var n=t.prototype.name;r.transports.push(n),r.D[n]=t})),r.opts=e({path:"/engine.io",agent:!1,withCredentials:!1,upgrade:!0,timestampParam:"t",rememberUpgrade:!1,addTrailingSlash:!0,rejectUnauthorized:!0,perMessageDeflate:{threshold:1024},transportOptions:{},closeOnBeforeunload:!1},i),r.opts.path=r.opts.path.replace(/\/$/,"")+(r.opts.addTrailingSlash?"/":""),"string"==typeof r.opts.query&&(r.opts.query=function(t){for(var n={},i=t.split("&"),r=0,e=i.length;r<e;r++){var o=i[r].split("=");n[decodeURIComponent(o[0])]=decodeURIComponent(o[1])}return n}(r.opts.query)),ct&&(r.opts.closeOnBeforeunload&&(r.P=function(){r.transport&&(r.transport.removeAllListeners(),r.transport.close())},addEventListener("beforeunload",r.P,!1)),"localhost"!==r.hostname&&(r.$=function(){r.F("transport close",{description:"network connection lost"})},at.push(r.$))),r.opts.withCredentials&&(r.V=void 0),r.q(),r}s(n,t);var i=n.prototype;return i.createTransport=function(t){var n=e({},this.opts.query);n.EIO=4,n.transport=t,this.id&&(n.sid=this.id);var i=e({},this.opts,{query:n,socket:this,hostname:this.hostname,secure:this.secure,port:this.port},this.opts.transportOptions[t]);return new this.D[t](i)},i.q=function(){var t=this;if(0!==this.transports.length){var i=this.opts.rememberUpgrade&&n.priorWebsocketSuccess&&-1!==this.transports.indexOf("websocket")?"websocket":this.transports[0];this.readyState="opening";var r=this.createTransport(i);r.open(),this.setTransport(r)}else this.setTimeoutFn((function(){t.emitReserved("error","No transports available")}),0)},i.setTransport=function(t){var n=this;this.transport&&this.transport.removeAllListeners(),this.transport=t,t.on("drain",this.X.bind(this)).on("packet",this.H.bind(this)).on("error",this.B.bind(this)).on("close",(function(t){return n.F("transport close",t)}))},i.onOpen=function(){this.readyState="open",n.priorWebsocketSuccess="websocket"===this.transport.name,this.emitReserved("open"),this.flush()},i.H=function(t){if("opening"===this.readyState||"open"===this.readyState||"closing"===this.readyState)switch(this.emitReserved("packet",t),this.emitReserved("heartbeat"),t.type){case"open":this.onHandshake(JSON.parse(t.data));break;case"ping":this.J("pong"),this.emitReserved("ping"),this.emitReserved("pong"),this.K();break;case"error":var n=new Error("server error");n.code=t.data,this.B(n);break;case"message":this.emitReserved("data",t.data),this.emitReserved("message",t.data)}},i.onHandshake=function(t){this.emitReserved("handshake",t),this.id=t.sid,this.transport.query.sid=t.sid,this.I=t.pingInterval,this.R=t.pingTimeout,this.L=t.maxPayload,this.onOpen(),"closed"!==this.readyState&&this.K()},i.K=function(){var t=this;this.clearTimeoutFn(this.Y);var n=this.I+this.R;this._=Date.now()+n,this.Y=this.setTimeoutFn((function(){t.F("ping timeout")}),n),this.opts.autoUnref&&this.Y.unref()},i.X=function(){this.writeBuffer.splice(0,this.M),this.M=0,0===this.writeBuffer.length?this.emitReserved("drain"):this.flush()},i.flush=function(){if("closed"!==this.readyState&&this.transport.writable&&!this.upgrading&&this.writeBuffer.length){var t=this.G();this.transport.send(t),this.M=t.length,this.emitReserved("flush")}},i.G=function(){if(!(this.L&&"polling"===this.transport.name&&this.writeBuffer.length>1))return this.writeBuffer;for(var t,n=1,i=0;i<this.writeBuffer.length;i++){var r=this.writeBuffer[i].data;if(r&&(n+="string"==typeof(t=r)?function(t){for(var n=0,i=0,r=0,e=t.length;r<e;r++)(n=t.charCodeAt(r))<128?i+=1:n<2048?i+=2:n<55296||n>=57344?i+=3:(r++,i+=4);return i}(t):Math.ceil(1.33*(t.byteLength||t.size))),i>0&&n>this.L)return this.writeBuffer.slice(0,i);n+=2}return this.writeBuffer},i.W=function(){var t=this;if(!this._)return!0;var n=Date.now()>this._;return n&&(this._=0,R((function(){t.F("ping timeout")}),this.setTimeoutFn)),n},i.write=function(t,n,i){return this.J("message",t,n,i),this},i.send=function(t,n,i){return this.J("message",t,n,i),this},i.J=function(t,n,i,r){if("function"==typeof n&&(r=n,n=void 0),"function"==typeof i&&(r=i,i=null),"closing"!==this.readyState&&"closed"!==this.readyState){(i=i||{}).compress=!1!==i.compress;var e={type:t,data:n,options:i};this.emitReserved("packetCreate",e),this.writeBuffer.push(e),r&&this.once("flush",r),this.flush()}},i.close=function(){var t=this,n=function(){t.F("forced close"),t.transport.close()},i=function i(){t.off("upgrade",i),t.off("upgradeError",i),n()},r=function(){t.once("upgrade",i),t.once("upgradeError",i)};return"opening"!==this.readyState&&"open"!==this.readyState||(this.readyState="closing",this.writeBuffer.length?this.once("drain",(function(){t.upgrading?r():n()})):this.upgrading?r():n()),this},i.B=function(t){if(n.priorWebsocketSuccess=!1,this.opts.tryAllTransports&&this.transports.length>1&&"opening"===this.readyState)return this.transports.shift(),this.q();this.emitReserved("error",t),this.F("transport error",t)},i.F=function(t,n){if("opening"===this.readyState||"open"===this.readyState||"closing"===this.readyState){if(this.clearTimeoutFn(this.Y),this.transport.removeAllListeners("close"),this.transport.close(),this.transport.removeAllListeners(),ct&&(this.P&&removeEventListener("beforeunload",this.P,!1),this.$)){var i=at.indexOf(this.$);-1!==i&&at.splice(i,1)}this.readyState="closed",this.id=null,this.emitReserved("close",t,n),this.writeBuffer=[],this.M=0}},n}(I);vt.protocol=4;var lt=function(t){function n(){var n;return(n=t.apply(this,arguments)||this).Z=[],n}s(n,t);var i=n.prototype;return i.onOpen=function(){if(t.prototype.onOpen.call(this),"open"===this.readyState&&this.opts.upgrade)for(var n=0;n<this.Z.length;n++)this.tt(this.Z[n])},i.tt=function(t){var n=this,i=this.createTransport(t),r=!1;vt.priorWebsocketSuccess=!1;var e=function(){r||(i.send([{type:"ping",data:"probe"}]),i.once("packet",(function(t){if(!r)if("pong"===t.type&&"probe"===t.data){if(n.upgrading=!0,n.emitReserved("upgrading",i),!i)return;vt.priorWebsocketSuccess="websocket"===i.name,n.transport.pause((function(){r||"closed"!==n.readyState&&(c(),n.setTransport(i),i.send([{type:"upgrade"}]),n.emitReserved("upgrade",i),i=null,n.upgrading=!1,n.flush())}))}else{var e=new Error("probe error");e.transport=i.name,n.emitReserved("upgradeError",e)}})))};function o(){r||(r=!0,c(),i.close(),i=null)}var s=function(t){var r=new Error("probe error: "+t);r.transport=i.name,o(),n.emitReserved("upgradeError",r)};function u(){s("transport closed")}function h(){s("socket closed")}function f(t){i&&t.name!==i.name&&o()}var c=function(){i.removeListener("open",e),i.removeListener("error",s),i.removeListener("close",u),n.off("close",h),n.off("upgrading",f)};i.once("open",e),i.once("error",s),i.once("close",u),this.once("close",h),this.once("upgrading",f),-1!==this.Z.indexOf("webtransport")&&"webtransport"!==t?this.setTimeoutFn((function(){r||i.open()}),200):i.open()},i.onHandshake=function(n){this.Z=this.nt(n.upgrades),t.prototype.onHandshake.call(this,n)},i.nt=function(t){for(var n=[],i=0;i<t.length;i++)~this.transports.indexOf(t[i])&&n.push(t[i]);return n},n}(vt),pt=function(t){function n(n){var i=arguments.length>1&&void 0!==arguments[1]?arguments[1]:{},r="object"===c(n)?n:i;return(!r.transports||r.transports&&"string"==typeof r.transports[0])&&(r.transports=(r.transports||["polling","websocket","webtransport"]).map((function(t){return st[t]})).filter((function(t){return!!t}))),t.call(this,n,r)||this}return s(n,t),n}(lt);pt.protocol;var dt="function"==typeof ArrayBuffer,yt=function(t){return"function"==typeof ArrayBuffer.isView?ArrayBuffer.isView(t):t.buffer instanceof ArrayBuffer},bt=Object.prototype.toString,wt="function"==typeof Blob||"undefined"!=typeof Blob&&"[object BlobConstructor]"===bt.call(Blob),gt="function"==typeof File||"undefined"!=typeof File&&"[object FileConstructor]"===bt.call(File);function mt(t){return dt&&(t instanceof ArrayBuffer||yt(t))||wt&&t instanceof Blob||gt&&t instanceof File}function kt(t,n){if(!t||"object"!==c(t))return!1;if(Array.isArray(t)){for(var i=0,r=t.length;i<r;i++)if(kt(t[i]))return!0;return!1}if(mt(t))return!0;if(t.toJSON&&"function"==typeof t.toJSON&&1===arguments.length)return kt(t.toJSON(),!0);for(var e in t)if(Object.prototype.hasOwnProperty.call(t,e)&&kt(t[e]))return!0;return!1}function At(t){var n=[],i=t.data,r=t;return r.data=jt(i,n),r.attachments=n.length,{packet:r,buffers:n}}function jt(t,n){if(!t)return t;if(mt(t)){var i={_placeholder:!0,num:n.length};return n.push(t),i}if(Array.isArray(t)){for(var r=new Array(t.length),e=0;e<t.length;e++)r[e]=jt(t[e],n);return r}if("object"===c(t)&&!(t instanceof Date)){var o={};for(var s in t)Object.prototype.hasOwnProperty.call(t,s)&&(o[s]=jt(t[s],n));return o}return t}function Et(t,n){return t.data=Ot(t.data,n),delete t.attachments,t}function Ot(t,n){if(!t)return t;if(t&&!0===t._placeholder){if("number"==typeof t.num&&t.num>=0&&t.num<n.length)return n[t.num];throw new Error("illegal attachments")}if(Array.isArray(t))for(var i=0;i<t.length;i++)t[i]=Ot(t[i],n);else if("object"===c(t))for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(t[r]=Ot(t[r],n));return t}var Bt,St=["connect","connect_error","disconnect","disconnecting","newListener","removeListener"];!function(t){t[t.CONNECT=0]="CONNECT",t[t.DISCONNECT=1]="DISCONNECT",t[t.EVENT=2]="EVENT",t[t.ACK=3]="ACK",t[t.CONNECT_ERROR=4]="CONNECT_ERROR",t[t.BINARY_EVENT=5]="BINARY_EVENT",t[t.BINARY_ACK=6]="BINARY_ACK"}(Bt||(Bt={}));var Nt=function(){function t(t){this.replacer=t}var n=t.prototype;return n.encode=function(t){return t.type!==Bt.EVENT&&t.type!==Bt.ACK||!kt(t)?[this.encodeAsString(t)]:this.encodeAsBinary({type:t.type===Bt.EVENT?Bt.BINARY_EVENT:Bt.BINARY_ACK,nsp:t.nsp,data:t.data,id:t.id})},n.encodeAsString=function(t){var n=""+t.type;return t.type!==Bt.BINARY_EVENT&&t.type!==Bt.BINARY_ACK||(n+=t.attachments+"-"),t.nsp&&"/"!==t.nsp&&(n+=t.nsp+","),null!=t.id&&(n+=t.id),null!=t.data&&(n+=JSON.stringify(t.data,this.replacer)),n},n.encodeAsBinary=function(t){var n=At(t),i=this.encodeAsString(n.packet),r=n.buffers;return r.unshift(i),r},t}(),Ct=function(t){function n(n){var i;return(i=t.call(this)||this).reviver=n,i}s(n,t);var i=n.prototype;return i.add=function(n){var i;if("string"==typeof n){if(this.reconstructor)throw new Error("got plaintext data when reconstructing a packet");var r=(i=this.decodeString(n)).type===Bt.BINARY_EVENT;r||i.type===Bt.BINARY_ACK?(i.type=r?Bt.EVENT:Bt.ACK,this.reconstructor=new Tt(i),0===i.attachments&&t.prototype.emitReserved.call(this,"decoded",i)):t.prototype.emitReserved.call(this,"decoded",i)}else{if(!mt(n)&&!n.base64)throw new Error("Unknown type: "+n);if(!this.reconstructor)throw new Error("got binary data when not reconstructing a packet");(i=this.reconstructor.takeBinaryData(n))&&(this.reconstructor=null,t.prototype.emitReserved.call(this,"decoded",i))}},i.decodeString=function(t){var i=0,r={type:Number(t.charAt(0))};if(void 0===Bt[r.type])throw new Error("unknown packet type "+r.type);if(r.type===Bt.BINARY_EVENT||r.type===Bt.BINARY_ACK){for(var e=i+1;"-"!==t.charAt(++i)&&i!=t.length;);var o=t.substring(e,i);if(o!=Number(o)||"-"!==t.charAt(i))throw new Error("Illegal attachments");r.attachments=Number(o)}if("/"===t.charAt(i+1)){for(var s=i+1;++i;){if(","===t.charAt(i))break;if(i===t.length)break}r.nsp=t.substring(s,i)}else r.nsp="/";var u=t.charAt(i+1);if(""!==u&&Number(u)==u){for(var h=i+1;++i;){var f=t.charAt(i);if(null==f||Number(f)!=f){--i;break}if(i===t.length)break}r.id=Number(t.substring(h,i+1))}if(t.charAt(++i)){var c=this.tryParse(t.substr(i));if(!n.isPayloadValid(r.type,c))throw new Error("invalid payload");r.data=c}return r},i.tryParse=function(t){try{return JSON.parse(t,this.reviver)}catch(t){return!1}},n.isPayloadValid=function(t,n){switch(t){case Bt.CONNECT:return Mt(n);case Bt.DISCONNECT:return void 0===n;case Bt.CONNECT_ERROR:return"string"==typeof n||Mt(n);case Bt.EVENT:case Bt.BINARY_EVENT:return Array.isArray(n)&&("number"==typeof n[0]||"string"==typeof n[0]&&-1===St.indexOf(n[0]));case Bt.ACK:case Bt.BINARY_ACK:return Array.isArray(n)}},i.destroy=function(){this.reconstructor&&(this.reconstructor.finishedReconstruction(),this.reconstructor=null)},n}(I),Tt=function(){function t(t){this.packet=t,this.buffers=[],this.reconPack=t}var n=t.prototype;return n.takeBinaryData=function(t){if(this.buffers.push(t),this.buffers.length===this.reconPack.attachments){var n=Et(this.reconPack,this.buffers);return this.finishedReconstruction(),n}return null},n.finishedReconstruction=function(){this.reconPack=null,this.buffers=[]},t}();var Ut=Number.isInteger||function(t){return"number"==typeof t&&isFinite(t)&&Math.floor(t)===t};function Mt(t){return"[object Object]"===Object.prototype.toString.call(t)}var xt=Object.freeze({__proto__:null,protocol:5,get PacketType(){return Bt},Encoder:Nt,Decoder:Ct,isPacketValid:function(t){return"string"==typeof t.nsp&&(void 0===(n=t.id)||Ut(n))&&function(t,n){switch(t){case Bt.CONNECT:return void 0===n||Mt(n);case Bt.DISCONNECT:return void 0===n;case Bt.EVENT:return Array.isArray(n)&&("number"==typeof n[0]||"string"==typeof n[0]&&-1===St.indexOf(n[0]));case Bt.ACK:return Array.isArray(n);case Bt.CONNECT_ERROR:return"string"==typeof n||Mt(n);default:return!1}}(t.type,t.data);var n}});function It(t,n,i){return t.on(n,i),function(){t.off(n,i)}}var Rt=Object.freeze({connect:1,connect_error:1,disconnect:1,disconnecting:1,newListener:1,removeListener:1}),Lt=function(t){function n(n,i,r){var o;return(o=t.call(this)||this).connected=!1,o.recovered=!1,o.receiveBuffer=[],o.sendBuffer=[],o.it=[],o.rt=0,o.ids=0,o.acks={},o.flags={},o.io=n,o.nsp=i,r&&r.auth&&(o.auth=r.auth),o.l=e({},r),o.io.et&&o.open(),o}s(n,t);var o=n.prototype;return o.subEvents=function(){if(!this.subs){var t=this.io;this.subs=[It(t,"open",this.onopen.bind(this)),It(t,"packet",this.onpacket.bind(this)),It(t,"error",this.onerror.bind(this)),It(t,"close",this.onclose.bind(this))]}},o.connect=function(){return this.connected||(this.subEvents(),this.io.ot||this.io.open(),"open"===this.io.st&&this.onopen()),this},o.open=function(){return this.connect()},o.send=function(){for(var t=arguments.length,n=new Array(t),i=0;i<t;i++)n[i]=arguments[i];return n.unshift("message"),this.emit.apply(this,n),this},o.emit=function(t){var n,i,r;if(Rt.hasOwnProperty(t))throw new Error('"'+t.toString()+'" is a reserved event name');for(var e=arguments.length,o=new Array(e>1?e-1:0),s=1;s<e;s++)o[s-1]=arguments[s];if(o.unshift(t),this.l.retries&&!this.flags.fromQueue&&!this.flags.volatile)return this.ut(o),this;var u={type:Bt.EVENT,data:o,options:{}};if(u.options.compress=!1!==this.flags.compress,"function"==typeof o[o.length-1]){var h=this.ids++,f=o.pop();this.ht(h,f),u.id=h}var c=null===(i=null===(n=this.io.engine)||void 0===n?void 0:n.transport)||void 0===i?void 0:i.writable,a=this.connected&&!(null===(r=this.io.engine)||void 0===r?void 0:r.W());return this.flags.volatile&&!c||(a?(this.notifyOutgoingListeners(u),this.packet(u)):this.sendBuffer.push(u)),this.flags={},this},o.ht=function(t,n){var i,r=this,e=null!==(i=this.flags.timeout)&&void 0!==i?i:this.l.ackTimeout;if(void 0!==e){var o=this.io.setTimeoutFn((function(){delete r.acks[t];for(var i=0;i<r.sendBuffer.length;i++)r.sendBuffer[i].id===t&&r.sendBuffer.splice(i,1);n.call(r,new Error("operation has timed out"))}),e),s=function(){r.io.clearTimeoutFn(o);for(var t=arguments.length,i=new Array(t),e=0;e<t;e++)i[e]=arguments[e];n.apply(r,i)};s.withError=!0,this.acks[t]=s}else this.acks[t]=n},o.emitWithAck=function(t){for(var n=this,i=arguments.length,r=new Array(i>1?i-1:0),e=1;e<i;e++)r[e-1]=arguments[e];return new Promise((function(i,e){var o=function(t,n){return t?e(t):i(n)};o.withError=!0,r.push(o),n.emit.apply(n,[t].concat(r))}))},o.ut=function(t){var n,i=this;"function"==typeof t[t.length-1]&&(n=t.pop());var r={id:this.rt++,tryCount:0,pending:!1,args:t,flags:e({fromQueue:!0},this.flags)};t.push((function(t){if(i.it[0],null!==t)r.tryCount>i.l.retries&&(i.it.shift(),n&&n(t));else if(i.it.shift(),n){for(var e=arguments.length,o=new Array(e>1?e-1:0),s=1;s<e;s++)o[s-1]=arguments[s];n.apply(void 0,[null].concat(o))}return r.pending=!1,i.ft()})),this.it.push(r),this.ft()},o.ft=function(){var t=arguments.length>0&&void 0!==arguments[0]&&arguments[0];if(this.connected&&0!==this.it.length){var n=this.it[0];n.pending&&!t||(n.pending=!0,n.tryCount++,this.flags=n.flags,this.emit.apply(this,n.args))}},o.packet=function(t){t.nsp=this.nsp,this.io.ct(t)},o.onopen=function(){var t=this;"function"==typeof this.auth?this.auth((function(n){t.vt(n)})):this.vt(this.auth)},o.vt=function(t){this.packet({type:Bt.CONNECT,data:this.lt?e({pid:this.lt,offset:this.dt},t):t})},o.onerror=function(t){this.connected||this.emitReserved("connect_error",t)},o.onclose=function(t,n){this.connected=!1,delete this.id,this.emitReserved("disconnect",t,n),this.yt()},o.yt=function(){var t=this;Object.keys(this.acks).forEach((function(n){if(!t.sendBuffer.some((function(t){return String(t.id)===n}))){var i=t.acks[n];delete t.acks[n],i.withError&&i.call(t,new Error("socket has been disconnected"))}}))},o.onpacket=function(t){if(t.nsp===this.nsp)switch(t.type){case Bt.CONNECT:t.data&&t.data.sid?this.onconnect(t.data.sid,t.data.pid):this.emitReserved("connect_error",new Error("It seems you are trying to reach a Socket.IO server in v2.x with a v3.x client, but they are not compatible (more information here: https://socket.io/docs/v3/migrating-from-2-x-to-3-0/)"));break;case Bt.EVENT:case Bt.BINARY_EVENT:this.onevent(t);break;case Bt.ACK:case Bt.BINARY_ACK:this.onack(t);break;case Bt.DISCONNECT:this.ondisconnect();break;case Bt.CONNECT_ERROR:this.destroy();var n=new Error(t.data.message);n.data=t.data.data,this.emitReserved("connect_error",n)}},o.onevent=function(t){var n=t.data||[];null!=t.id&&n.push(this.ack(t.id)),this.connected?this.emitEvent(n):this.receiveBuffer.push(Object.freeze(n))},o.emitEvent=function(n){if(this.bt&&this.bt.length){var i,e=r(this.bt.slice());try{for(e.s();!(i=e.n()).done;){i.value.apply(this,n)}}catch(t){e.e(t)}finally{e.f()}}t.prototype.emit.apply(this,n),this.lt&&n.length&&"string"==typeof n[n.length-1]&&(this.dt=n[n.length-1])},o.ack=function(t){var n=this,i=!1;return function(){if(!i){i=!0;for(var r=arguments.length,e=new Array(r),o=0;o<r;o++)e[o]=arguments[o];n.packet({type:Bt.ACK,id:t,data:e})}}},o.onack=function(t){var n=this.acks[t.id];"function"==typeof n&&(delete this.acks[t.id],n.withError&&t.data.unshift(null),n.apply(this,t.data))},o.onconnect=function(t,n){this.id=t,this.recovered=n&&this.lt===n,this.lt=n,this.connected=!0,this.emitBuffered(),this.ft(!0),this.emitReserved("connect")},o.emitBuffered=function(){var t=this;this.receiveBuffer.forEach((function(n){return t.emitEvent(n)})),this.receiveBuffer=[],this.sendBuffer.forEach((function(n){t.notifyOutgoingListeners(n),t.packet(n)})),this.sendBuffer=[]},o.ondisconnect=function(){this.destroy(),this.onclose("io server disconnect")},o.destroy=function(){this.subs&&(this.subs.forEach((function(t){return t()})),this.subs=void 0),this.io.wt(this)},o.disconnect=function(){return this.connected&&this.packet({type:Bt.DISCONNECT}),this.destroy(),this.connected&&this.onclose("io client disconnect"),this},o.close=function(){return this.disconnect()},o.compress=function(t){return this.flags.compress=t,this},o.timeout=function(t){return this.flags.timeout=t,this},o.onAny=function(t){return this.bt=this.bt||[],this.bt.push(t),this},o.prependAny=function(t){return this.bt=this.bt||[],this.bt.unshift(t),this},o.offAny=function(t){if(!this.bt)return this;if(t){for(var n=this.bt,i=0;i<n.length;i++)if(t===n[i])return n.splice(i,1),this}else this.bt=[];return this},o.listenersAny=function(){return this.bt||[]},o.onAnyOutgoing=function(t){return this.gt=this.gt||[],this.gt.push(t),this},o.prependAnyOutgoing=function(t){return this.gt=this.gt||[],this.gt.unshift(t),this},o.offAnyOutgoing=function(t){if(!this.gt)return this;if(t){for(var n=this.gt,i=0;i<n.length;i++)if(t===n[i])return n.splice(i,1),this}else this.gt=[];return this},o.listenersAnyOutgoing=function(){return this.gt||[]},o.notifyOutgoingListeners=function(t){if(this.gt&&this.gt.length){var n,i=r(this.gt.slice());try{for(i.s();!(n=i.n()).done;){n.value.apply(this,t.data)}}catch(t){i.e(t)}finally{i.f()}}},i(n,[{key:"disconnected",get:function(){return!this.connected}},{key:"active",get:function(){return!!this.subs}},{key:"volatile",get:function(){return this.flags.volatile=!0,this}}])}(I);function _t(t){t=t||{},this.ms=t.min||100,this.max=t.max||1e4,this.factor=t.factor||2,this.jitter=t.jitter>0&&t.jitter<=1?t.jitter:0,this.attempts=0}_t.prototype.duration=function(){var t=this.ms*Math.pow(this.factor,this.attempts++);if(this.jitter){var n=Math.random(),i=Math.floor(n*this.jitter*t);t=1&Math.floor(10*n)?t+i:t-i}return 0|Math.min(t,this.max)},_t.prototype.reset=function(){this.attempts=0},_t.prototype.setMin=function(t){this.ms=t},_t.prototype.setMax=function(t){this.max=t},_t.prototype.setJitter=function(t){this.jitter=t};var Dt=function(t){function n(n,i){var r,e;(r=t.call(this)||this).nsps={},r.subs=[],n&&"object"===c(n)&&(i=n,n=void 0),(i=i||{}).path=i.path||"/socket.io",r.opts=i,$(r,i),r.reconnection(!1!==i.reconnection),r.reconnectionAttempts(i.reconnectionAttempts||1/0),r.reconnectionDelay(i.reconnectionDelay||1e3),r.reconnectionDelayMax(i.reconnectionDelayMax||5e3),r.randomizationFactor(null!==(e=i.randomizationFactor)&&void 0!==e?e:.5),r.backoff=new _t({min:r.reconnectionDelay(),max:r.reconnectionDelayMax(),jitter:r.randomizationFactor()}),r.timeout(null==i.timeout?2e4:i.timeout),r.st="closed",r.uri=n;var o=i.parser||xt;return r.encoder=new o.Encoder,r.decoder=new o.Decoder,r.et=!1!==i.autoConnect,r.et&&r.open(),r}s(n,t);var i=n.prototype;return i.reconnection=function(t){return arguments.length?(this.kt=!!t,t||(this.skipReconnect=!0),this):this.kt},i.reconnectionAttempts=function(t){return void 0===t?this.At:(this.At=t,this)},i.reconnectionDelay=function(t){var n;return void 0===t?this.jt:(this.jt=t,null===(n=this.backoff)||void 0===n||n.setMin(t),this)},i.randomizationFactor=function(t){var n;return void 0===t?this.Et:(this.Et=t,null===(n=this.backoff)||void 0===n||n.setJitter(t),this)},i.reconnectionDelayMax=function(t){var n;return void 0===t?this.Ot:(this.Ot=t,null===(n=this.backoff)||void 0===n||n.setMax(t),this)},i.timeout=function(t){return arguments.length?(this.Bt=t,this):this.Bt},i.maybeReconnectOnOpen=function(){!this.ot&&this.kt&&0===this.backoff.attempts&&this.reconnect()},i.open=function(t){var n=this;if(~this.st.indexOf("open"))return this;this.engine=new pt(this.uri,this.opts);var i=this.engine,r=this;this.st="opening",this.skipReconnect=!1;var e=It(i,"open",(function(){r.onopen(),t&&t()})),o=function(i){n.cleanup(),n.st="closed",n.emitReserved("error",i),t?t(i):n.maybeReconnectOnOpen()},s=It(i,"error",o);if(!1!==this.Bt){var u=this.Bt,h=this.setTimeoutFn((function(){e(),o(new Error("timeout")),i.close()}),u);this.opts.autoUnref&&h.unref(),this.subs.push((function(){n.clearTimeoutFn(h)}))}return this.subs.push(e),this.subs.push(s),this},i.connect=function(t){return this.open(t)},i.onopen=function(){this.cleanup(),this.st="open",this.emitReserved("open");var t=this.engine;this.subs.push(It(t,"ping",this.onping.bind(this)),It(t,"data",this.ondata.bind(this)),It(t,"error",this.onerror.bind(this)),It(t,"close",this.onclose.bind(this)),It(this.decoder,"decoded",this.ondecoded.bind(this)))},i.onping=function(){this.emitReserved("ping")},i.ondata=function(t){try{this.decoder.add(t)}catch(t){this.onclose("parse error",t)}},i.ondecoded=function(t){var n=this;R((function(){n.emitReserved("packet",t)}),this.setTimeoutFn)},i.onerror=function(t){this.emitReserved("error",t)},i.socket=function(t,n){var i=this.nsps[t];return i?this.et&&!i.active&&i.connect():(i=new Lt(this,t,n),this.nsps[t]=i),i},i.wt=function(t){for(var n=0,i=Object.keys(this.nsps);n<i.length;n++){var r=i[n];if(this.nsps[r].active)return}this.St()},i.ct=function(t){for(var n=this.encoder.encode(t),i=0;i<n.length;i++)this.engine.write(n[i],t.options)},i.cleanup=function(){this.subs.forEach((function(t){return t()})),this.subs.length=0,this.decoder.destroy()},i.St=function(){this.skipReconnect=!0,this.ot=!1,this.onclose("forced close")},i.disconnect=function(){return this.St()},i.onclose=function(t,n){var i;this.cleanup(),null===(i=this.engine)||void 0===i||i.close(),this.backoff.reset(),this.st="closed",this.emitReserved("close",t,n),this.kt&&!this.skipReconnect&&this.reconnect()},i.reconnect=function(){var t=this;if(this.ot||this.skipReconnect)return this;var n=this;if(this.backoff.attempts>=this.At)this.backoff.reset(),this.emitReserved("reconnect_failed"),this.ot=!1;else{var i=this.backoff.duration();this.ot=!0;var r=this.setTimeoutFn((function(){n.skipReconnect||(t.emitReserved("reconnect_attempt",n.backoff.attempts),n.skipReconnect||n.open((function(i){i?(n.ot=!1,n.reconnect(),t.emitReserved("reconnect_error",i)):n.onreconnect()})))}),i);this.opts.autoUnref&&r.unref(),this.subs.push((function(){t.clearTimeoutFn(r)}))}},i.onreconnect=function(){var t=this.backoff.attempts;this.ot=!1,this.backoff.reset(),this.emitReserved("reconnect",t)},n}(I),Pt={};function $t(t,n){"object"===c(t)&&(n=t,t=void 0);var i,r=function(t){var n=arguments.length>1&&void 0!==arguments[1]?arguments[1]:"",i=arguments.length>2?arguments[2]:void 0,r=t;i=i||"undefined"!=typeof location&&location,null==t&&(t=i.protocol+"//"+i.host),"string"==typeof t&&("/"===t.charAt(0)&&(t="/"===t.charAt(1)?i.protocol+t:i.host+t),/^(https?|wss?):\/\//.test(t)||(t=void 0!==i?i.protocol+"//"+t:"https://"+t),r=ft(t)),r.port||(/^(http|ws)$/.test(r.protocol)?r.port="80":/^(http|ws)s$/.test(r.protocol)&&(r.port="443")),r.path=r.path||"/";var e=-1!==r.host.indexOf(":")?"["+r.host+"]":r.host;return r.id=r.protocol+"://"+e+":"+r.port+n,r.href=r.protocol+"://"+e+(i&&i.port===r.port?"":":"+r.port),r}(t,(n=n||{}).path||"/socket.io"),e=r.source,o=r.id,s=r.path,u=Pt[o]&&s in Pt[o].nsps;return n.forceNew||n["force new connection"]||!1===n.multiplex||u?i=new Dt(e,n):(Pt[o]||(Pt[o]=new Dt(e,n)),i=Pt[o]),r.query&&!n.query&&(n.query=r.queryKey),i.socket(r.path,n)}return e($t,{Manager:Dt,Socket:Lt,io:$t,connect:$t}),$t}));
+
+}).call(window);
+define(['jquery'], function ($) {
+    var CustomWidget = function () {
+        var self = this;
+
+        var DEFAULT_SOCKET_PATH = '/api/public/api/amocrm/widget-socket';
+        var OPEN_ENTITY_EVENT = 'call:open-entity';
+        var RINGING_EVENT = 'call:ringing';
+        var CALL_FINISHED_EVENT = 'call:finished';
+        var EVENT_TTL_MS = 10 * 60 * 1000;
+        var PANEL_TTL_MS = 30 * 60 * 1000;
+        var STORE_KEY = 'do_last_call_v1';
+        var MAX_HISTORY_LEADS = 50;
+        var MAX_DEALS_IN_LIST = 3;
+        var MAX_RECORDINGS = 10;
+        var NEW_DEAL_WINDOW_MS = 24 * 60 * 60 * 1000;
+        // Страховка, пока сервер не присылает call:finished: статус гасим сами.
+        var CALL_ACTIVE_FALLBACK_MS = 15 * 60 * 1000;
+        var PANEL_TICK_MS = 15 * 1000;
+        var ENTITY_PLURAL = { lead: 'leads', contact: 'contacts', company: 'companies', customer: 'customers' };
+        var STATUS_WON = 142;
+        var STATUS_LOST = 143;
+        var NAV_LOCK_KEY = 'do_nav_lock_v1';
+        var NAV_LOCK_TTL_MS = 60 * 1000;
+        var NAV_DELAY_FOCUSED_MS = 0;
+        var NAV_DELAY_VISIBLE_MS = 300;
+        var NAV_DELAY_HIDDEN_MS = 800;
+        var NAV_DELAY_JITTER_MAX_MS = 400;
+        var AMO_API_RETRY_LIMIT = 2;
+        var AMO_API_RETRY_DELAY_DEFAULT_MS = [1000, 2000];
+        var AMO_API_RETRY_DELAY_MAX_MS = 5000;
+        var SYNC_ENDPOINT_PATH = '/api/public/api/amocrm/widget/mirror-sync';
+        var CLICK_TO_CALL_ENDPOINT_PATH = '/api/public/api/amocrm/widget/click-to-call';
+        var SYNC_POLL_INTERVAL_MS = 5000;
+        var SYNC_STATUS_FETCH_THROTTLE_MS = 15000;
+        var SYNC_STATUS_FETCH_TIMEOUT_MS = 15000;
+        var SYNC_ERROR_TEXT_MAX_LENGTH = 140;
+        var SYNC_STATUS_QUEUED = 'queued';
+        var SYNC_STATUS_RUNNING = 'running';
+        var SYNC_STATUS_DONE = 'done';
+        var SYNC_STATUS_FAILED = 'failed';
+        var CREATE_DEAL_TIMEOUT_MS = 15000;
+
+        // Состояние сокета
+        self._socket = null;
+        self._socketLoading = false;
+        self._authFailed = false;
+        self._socketUrl = '';
+        self._socketPath = DEFAULT_SOCKET_PATH;
+        self._dealTarget = null;
+        self._createDealTimeoutMs = CREATE_DEAL_TIMEOUT_MS;
+        self._token = '';
+        self._alertText = '';
+        self._seenEvents = {};
+        self._tabId = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        self._navTimer = null;
+
+        // Состояние панели звонка и карточной секции
+        self._panelTimer = null;
+        self._panelUpdatedAt = 0;
+        self._panelEvent = null;
+        self._panelClient = null;
+        self._panelCallEnded = false;
+        self._cardKey = '';
+        self._usersCache = null;
+        self._pipelinesCache = null;
+        self._syncPollTimer = null;
+        self._syncConfirmTrigger = null;
+        self._syncLastFetchAt = 0;
+        self._syncLastStatusText = '';
+        self._syncBusy = false;
+
+        /* ================= Идентификация менеджера ================= */
+
+        self._constant = function (name) {
+            try {
+                if (typeof APP !== 'undefined' && APP.constant) {
+                    return APP.constant(name);
+                }
+                if (typeof window.APP !== 'undefined' && window.APP.constant) {
+                    return window.APP.constant(name);
+                }
+            } catch (e) {}
+            return null;
+        };
+
+        self._getHost = function () {
+            var host = self._constant('host');
+            if (!host) {
+                try { host = window.location.hostname; } catch (e) {}
+            }
+            return host || '';
+        };
+
+        self._getSubdomain = function () {
+            var acc = self._constant('account');
+            if (acc && (acc.subdomain || acc.name)) { return acc.subdomain || acc.name; }
+            var host = self._getHost();
+            var parts = String(host).split('.');
+            return parts[0] || '';
+        };
+
+        self._getUser = function () {
+            return self._constant('user');
+        };
+
+        self._getUserId = function () {
+            var u = self._getUser();
+            return (u && u.id != null) ? u.id : null;
+        };
+
+        /* ================= Настройки виджета ================= */
+
+        self._getSettings = function () {
+            var settings = (self.params && self.params.settings) || {};
+            if (!settings || typeof settings !== 'object' || Object.keys(settings).length === 0) {
+                try {
+                    var all = self.get_settings();
+                    if (all && typeof all === 'object') {
+                        var keys = ['socket_url', 'token', 'socket_path'];
+                        var found = false;
+                        for (var i = 0; i < keys.length; i++) {
+                            if (all[keys[i]] !== undefined) { found = true; break; }
+                        }
+                        if (found) { settings = all; }
+                    }
+                } catch (e) {}
+            }
+            return settings;
+        };
+
+        self._readSettings = function () {
+            var settings = self._getSettings();
+            self._socketUrl = self._resolveUrl(settings.socket_url);
+            self._socketPath = settings.socket_path || DEFAULT_SOCKET_PATH;
+            self._token = String(settings.token || '').trim();
+        };
+
+        self._resolveUrl = function (raw) {
+            var url = (raw || '').trim().replace(/\/+$/, '');
+            if (!url) { return ''; }
+            return String(url).split('{{subdomain}}').join(self._getSubdomain());
+        };
+
+        /* ================= Утилиты ================= */
+
+        self._doc = function () {
+            try {
+                if (window.top && window.top.document) { return window.top.document; }
+            } catch (e) {}
+            return document;
+        };
+
+        self._escape = function (value) {
+            return String(value == null ? '' : value)
+                .split('&').join('&amp;')
+                .split('<').join('&lt;')
+                .split('>').join('&gt;')
+                .split('"').join('&quot;')
+                .split("'").join('&#39;');
+        };
+
+        self._digits = function (value) {
+            return String(value || '').replace(/\D+/g, '');
+        };
+
+        self._formatPhone = function (value, lang) {
+            var raw = String(value || '').trim();
+            var d = self._digits(raw);
+            if (self._brandName(lang) === 'McnTelecom') {
+                if (d.length === 11 && (d[0] === '7' || d[0] === '8')) {
+                    return '+7 ' + d.slice(1, 4) + ' ' + d.slice(4, 7) + '-' + d.slice(7, 9) + '-' + d.slice(9, 11);
+                }
+                if (d.length === 10) {
+                    return '+7 ' + d.slice(0, 3) + ' ' + d.slice(3, 6) + '-' + d.slice(6, 8) + '-' + d.slice(8, 10);
+                }
+                return raw;
+            }
+            if (d.length >= 8 && d.length <= 15) { return '+' + d; }
+            return raw;
+        };
+
+        self._telHref = function (value, lang) {
+            return 'tel:+' + self._phoneKey(value, lang);
+        };
+
+        self._formatDuration = function (seconds) {
+            var s = Math.max(0, parseInt(seconds, 10) || 0);
+            var h = Math.floor(s / 3600);
+            var m = Math.floor((s % 3600) / 60);
+            var sec = s % 60;
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return h > 0 ? h + ':' + pad(m) + ':' + pad(sec) : m + ':' + pad(sec);
+        };
+
+        self._formatPrice = function (price, lang) {
+            var n = parseInt(price, 10);
+            if (!n) { return ''; }
+            var grouped = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+            var account = self._constant('account');
+            var currency = account && account.currency;
+            if (currency) {
+                var locale = (lang && lang.today === 'Сегодня') ? 'ru-RU' : 'en-GB';
+                try {
+                    return new Intl.NumberFormat(locale, { style: 'currency', currency: currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(n);
+                } catch (e) {}
+                try {
+                    return new Intl.NumberFormat(locale, { style: 'currency', currency: currency, currencyDisplay: 'symbol', maximumFractionDigits: 0 }).format(n);
+                } catch (e) {}
+            }
+            return self._brandName(lang) === 'McnTelecom' ? grouped + '\u00a0₽' : grouped;
+        };
+
+        self._initials = function (name) {
+            var parts = String(name || '').trim().split(/[\s\-]+/).filter(Boolean);
+            if (!parts.length) { return '?'; }
+            if (parts.length === 1) { return parts[0].slice(0, 2).toUpperCase(); }
+            return (parts[0][0] + parts[1][0]).toUpperCase();
+        };
+
+        self._colorFor = function (value) {
+            var palette = ['#7c5cff', '#2f9e8f', '#e0a63f', '#5b8def', '#c95c8f', '#4fb06d', '#e07856'];
+            var str = String(value || '');
+            var hash = 0;
+            for (var i = 0; i < str.length; i++) { hash = (hash * 31 + str.charCodeAt(i)) >>> 0; }
+            return palette[hash % palette.length];
+        };
+
+        self._months = function (lang) {
+            return lang === 'ru'
+                ? ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+                : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        };
+
+        self._pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+
+        self._fmtTime = function (d) {
+            return self._pad2(d.getHours()) + ':' + self._pad2(d.getMinutes());
+        };
+
+        self._fmtStamp = function (unixSeconds, lang) {
+            if (!unixSeconds) { return ''; }
+            var d = new Date(unixSeconds * 1000);
+            var now = new Date();
+            var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            var t = self._fmtTime(d);
+            var text = lang.today;
+            if (d.getTime() < dayStart) {
+                text = lang.yesterday;
+            }
+            if (d.getTime() < dayStart - 86400000) {
+                var month = self._months(lang.is_ru ? 'ru' : 'en')[d.getMonth()];
+                text = d.getDate() + '\u00a0' + month;
+                if (d.getFullYear() !== now.getFullYear()) { text += ' ' + d.getFullYear(); }
+            }
+            return text + ', ' + t;
+        };
+
+        self._qs = function (params) {
+            var parts = [];
+            Object.keys(params || {}).forEach(function (key) {
+                var value = params[key];
+                if (value === undefined || value === null || value === '') { return; }
+                if (Object.prototype.toString.call(value) === '[object Array]') {
+                    var baseKey = key.replace(/\[\]$/, '');
+                    value.forEach(function (item) {
+                        if (item !== undefined && item !== null && item !== '') {
+                            parts.push(baseKey + '[]=' + encodeURIComponent(item));
+                        }
+                    });
+                } else {
+                    parts.push(key + '=' + encodeURIComponent(value));
+                }
+            });
+            return parts.length ? '?' + parts.join('&') : '';
+        };
+
+        /* ================= amoCRM REST API v4 (same-origin) ================= */
+
+        self._amoApiRetryDelay = function (res, attempt) {
+            var header = null;
+            try {
+                header = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('Retry-After') : null;
+            } catch (e) {}
+            var seconds = header != null ? parseFloat(header) : NaN;
+            if (!isNaN(seconds) && seconds >= 0) { return Math.min(seconds * 1000, AMO_API_RETRY_DELAY_MAX_MS); }
+            return AMO_API_RETRY_DELAY_DEFAULT_MS[attempt - 1] || AMO_API_RETRY_DELAY_DEFAULT_MS[AMO_API_RETRY_DELAY_DEFAULT_MS.length - 1];
+        };
+
+        self._amoApiFetch = function (url, options) {
+            var attempt = 0;
+            var run = function () {
+                return fetch(url, options).then(function (res) {
+                    if (res.status === 429 && attempt < AMO_API_RETRY_LIMIT) {
+                        attempt++;
+                        var delayMs = self._amoApiRetryDelay(res, attempt);
+                        return new Promise(function (resolve) {
+                            setTimeout(resolve, delayMs);
+                        }).then(run);
+                    }
+                    if (!res.ok) {
+                        var err = new Error('amoCRM API ' + res.status);
+                        err.status = res.status;
+                        throw err;
+                    }
+                    return res.json();
+                });
+            };
+            return run();
+        };
+
+        self._amoApi = function (path, params) {
+            var url = '/api/v4/' + path + self._qs(params || {});
+            return self._amoApiFetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/hal+json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+        };
+
+        self._amoApiPost = function (path, body, timeoutMs) {
+            var url = '/api/v4/' + path;
+            var options = {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/hal+json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify(body)
+            };
+            var hasAbort = typeof AbortController === 'function';
+            var controller = hasAbort ? new AbortController() : null;
+            if (controller) { options.signal = controller.signal; }
+            var request = self._amoApiFetch(url, options);
+            if (!timeoutMs || !controller) { return request; }
+            return new Promise(function (resolve, reject) {
+                var timer = setTimeout(function () {
+                    controller.abort();
+                    var err = new Error('amoCRM API request timed out');
+                    err.code = 'timeout';
+                    reject(err);
+                }, timeoutMs);
+                request.then(function (res) {
+                    clearTimeout(timer);
+                    resolve(res);
+                }, function (err) {
+                    clearTimeout(timer);
+                    reject(err);
+                });
+            });
+        };
+
+        self._embedded = function (data, name) {
+            return (data && data._embedded && data._embedded[name]) || [];
+        };
+
+        self._getUsers = function () {
+            if (self._usersCache) { return self._usersCache; }
+            var front = self._constant('users');
+            var map = {};
+            if (front) {
+                if (Object.prototype.toString.call(front) === '[object Array]') {
+                    front.forEach(function (u) { if (u && u.id != null) { map[u.id] = u; } });
+                } else {
+                    Object.keys(front).forEach(function (id) { if (front[id]) { map[id] = front[id]; } });
+                }
+            }
+            var loaded = Object.keys(map).length > 0
+                ? Promise.resolve(map)
+                : self._amoApi('users', { limit: 250 }).then(function (res) {
+                    self._embedded(res, 'users').forEach(function (u) { if (u && u.id != null) { map[u.id] = u; } });
+                    return map;
+                }).catch(function () { return map; });
+            self._usersCache = loaded;
+            return self._usersCache;
+        };
+
+        self._getPipelines = function () {
+            if (self._pipelinesCache) { return self._pipelinesCache; }
+            var map = {};
+            self._pipelinesCache = self._amoApi('leads/pipelines', { limit: 250 }).then(function (res) {
+                self._embedded(res, 'pipelines').forEach(function (p) {
+                    map['p' + p.id] = p;
+                    self._embedded(p, 'statuses').forEach(function (s) {
+                        s.pipeline_id = p.id;
+                        map['s' + s.id] = s;
+                    });
+                });
+                return map;
+            }).catch(function () { return map; });
+            return self._pipelinesCache;
+        };
+
+        self._statusInfo = function (statusId, pipelineId) {
+            return self._getPipelines().then(function (map) {
+                return map['s' + statusId] || null;
+            });
+        };
+
+        self._statusColor = function (status) {
+            var palette = {
+                red: '#f0544f', orange: '#ffa733', yellow: '#ffd66b', green: '#5bd06d',
+                turquoise: '#40d1c3', blue: '#57a9f8', purple: '#a874ff', grey: '#98a2b3', gray: '#98a2b3'
+            };
+            var c = status && status.color ? String(status.color).toLowerCase() : '';
+            if (/^#[0-9a-f]{6}$/.test(c)) { return c; }
+            if (/^[0-9a-f]{6}$/.test(c)) { return '#' + c; }
+            return palette[c] || '#7c8db5';
+        };
+
+        /* ================= Навигация ================= */
+
+        self._amoRouter = function () {
+            try {
+                if (typeof APP !== 'undefined' && APP.router) { return APP.router; }
+                if (typeof window.APP !== 'undefined' && window.APP.router) { return window.APP.router; }
+            } catch (e) {}
+            return null;
+        };
+
+        self._sameHostPath = function (url) {
+            var raw = String(url || '');
+            if (/^\//.test(raw)) { return raw; }
+            var m = /^https?:\/\/([^/]+)(\/[^?#]*)/.exec(raw);
+            if (!m) { return null; }
+            var host = String(self._getHost() || '').toLowerCase();
+            if (!host || m[1].toLowerCase() !== host) { return null; }
+            return m[2];
+        };
+
+        self._openUrl = function (url, newTab) {
+            if (newTab) {
+                try {
+                    var top = window.top && window.top !== window ? window.top : window;
+                    if (typeof top.open === 'function') { top.open(url, '_blank'); return; }
+                } catch (e) {}
+            } else {
+                try {
+                    var router = self._amoRouter();
+                    var path = self._sameHostPath(url);
+                    if (router && typeof router.navigate === 'function' && path) {
+                        router.navigate(path, { trigger: true });
+                        return;
+                    }
+                } catch (e) {}
+            }
+            try {
+                if (window.top && window.top !== window) {
+                    window.top.location.href = url;
+                } else {
+                    window.location.href = url;
+                }
+            } catch (e) {
+                window.location.href = url;
+            }
+        };
+
+        self._openEntity = function (entityType, entityId) {
+            var current = self._currentEntity();
+            if (current && current.type === entityType && String(current.id) === String(entityId)) { return; }
+            var host = self._getHost();
+            var section = ENTITY_PLURAL[entityType] || 'leads';
+            var url = 'https://' + host + '/' + section + '/detail/' + encodeURIComponent(entityId);
+            self._openUrl(url);
+        };
+
+        self._currentEntity = function () {
+            var m = /\/(leads|contacts|companies|customers)\/detail\/(\d+)/.exec(String(window.location.pathname || ''));
+            if (m) {
+                var type = m[1].replace(/s$/, '');
+                return { type: type === 'companie' ? 'company' : type, id: Number(m[2]) };
+            }
+            // Fallback для раскладок, где детальная сущность не отражается в URL:
+            // доверяем current_entity только внутри областей карточек.
+            var area = null;
+            try { area = self._constant('area'); } catch (e) {}
+            var current = area && (area.current || area.active);
+            var isCardArea = current === 'lcard' || current === 'ccard' || current === 'comcard' || current === 'cucard';
+            if (!isCardArea) { return null; }
+            var ce = null;
+            try {
+                ce = (typeof APP !== 'undefined' && APP.data && APP.data.current_entity) || null;
+            } catch (e) {}
+            if (ce && ce.id != null && ce.type && ENTITY_PLURAL[ce.type]) {
+                return { type: ce.type, id: Number(ce.id) };
+            }
+            return null;
+        };
+
+        self._captureNavLock = function (eventId) {
+            try {
+                var doc = self._doc();
+                var win = doc.defaultView || window;
+                var raw = win.localStorage.getItem(NAV_LOCK_KEY);
+                var lock = raw ? JSON.parse(raw) : null;
+                if (lock && lock.eventId === eventId && Date.now() - lock.at < NAV_LOCK_TTL_MS) {
+                    return false;
+                }
+                win.localStorage.setItem(NAV_LOCK_KEY, JSON.stringify({ eventId: eventId, tabId: self._tabId, at: Date.now() }));
+                return true;
+            } catch (e) {
+                return true;
+            }
+        };
+
+        self._scheduleOpenEntity = function (eventId, entityType, entityId) {
+            var delay = NAV_DELAY_HIDDEN_MS + Math.floor(Math.random() * NAV_DELAY_JITTER_MAX_MS);
+            try {
+                var doc = self._doc();
+                if (doc.hasFocus && doc.hasFocus()) {
+                    delay = NAV_DELAY_FOCUSED_MS;
+                } else if (doc.visibilityState === 'visible') {
+                    delay = NAV_DELAY_VISIBLE_MS + Math.floor(Math.random() * NAV_DELAY_JITTER_MAX_MS);
+                }
+            } catch (e) {}
+            var pathname = '';
+            try { pathname = window.location.pathname; } catch (e) {}
+            if (self._navTimer) { clearTimeout(self._navTimer); }
+            self._navTimer = setTimeout(function () {
+                self._navTimer = null;
+                var samePath = true;
+                try { samePath = window.location.pathname === pathname; } catch (e) {}
+                if (!samePath) { return; }
+                if (!self._captureNavLock(eventId)) { return; }
+                self._openEntity(entityType, entityId);
+            }, delay);
+        };
+
+        /* ================= UI статуса ================= */
+
+        self._setStatus = function (text, state) {
+            var lang = self.i18n('userLang');
+            if (state === 'error' || text === lang.status_not_configured) {
+                self._alertText = text;
+            } else if (state === 'ok') {
+                self._alertText = '';
+            }
+            self._renderAlert();
+        };
+
+        self._renderAlert = function () {
+            try {
+                var el = document.getElementById('do-alert');
+                if (!el) { return; }
+                el.textContent = self._alertText;
+                el.style.display = self._alertText ? '' : 'none';
+            } catch (e) {}
+        };
+
+        /* ================= Загрузка socket.io-client ================= */
+
+        self._loadSocketIO = function (callback) {
+            if (typeof window.io === 'function') { callback(null); return; }
+            callback(new Error('io not defined'));
+        };
+
+        /* ================= Подключение к сокету ================= */
+
+        self._connectSocket = function () {
+            self._readSettings();
+
+            if (!self._socketUrl || !self._token) {
+                self._setStatus(self.i18n('userLang').status_not_configured, 'pending');
+                return;
+            }
+            if (self._authFailed || self._socket || self._socketLoading) { return; }
+
+            self._socketLoading = true;
+            self._loadSocketIO(function (err) {
+                self._socketLoading = false;
+                if (err) {
+                    self._setStatus(self.i18n('userLang').status_script_load_error, 'error');
+                    return;
+                }
+                self._open();
+            });
+        };
+
+        self._open = function () {
+            var opts = {
+                path: self._socketPath,
+                transports: ['websocket'],
+                auth: {
+                    token: self._token,
+                    amoUserId: self._getUserId()
+                },
+                reconnection: true,
+                reconnectionAttempts: Infinity,
+                reconnectionDelay: 2000,
+                reconnectionDelayMax: 10000,
+                randomizationFactor: 0.5,
+                timeout: 10000
+            };
+
+            try {
+                self._socket = window.io(self._socketUrl, opts);
+            } catch (e) {
+                self._setStatus(self.i18n('userLang').status_error + ': ' + e.message, 'error');
+                return;
+            }
+
+            self._socket.on('connect', function () {
+                self._setStatus(self.i18n('userLang').status_authorizing, 'pending');
+            });
+            self._socket.on('widget:ready', function (data) {
+                var target = data && data.dealTarget;
+                if (target && target.pipelineId != null && !isNaN(Number(target.pipelineId))) {
+                    self._dealTarget = {
+                        pipelineId: Number(target.pipelineId),
+                        statusId: (target.statusId != null && !isNaN(Number(target.statusId))) ? Number(target.statusId) : null
+                    };
+                } else {
+                    self._dealTarget = null;
+                }
+                self._setStatus(self.i18n('userLang').status_connected, 'ok');
+            });
+            self._socket.on('widget:unauthorized', function (data) {
+                self._onUnauthorized(data);
+            });
+            self._socket.on('disconnect', function (reason) {
+                if (reason === 'io client disconnect') { return; }
+                self._setStatus(self.i18n('userLang').status_disconnected, 'error');
+            });
+            self._socket.on('connect_error', function (err) {
+                self._setStatus(self.i18n('userLang').status_reconnecting + (err && err.message ? ' (' + err.message + ')' : ''), 'pending');
+            });
+            self._socket.on(RINGING_EVENT, function (data) { self._onRinging(data); });
+            self._socket.on(OPEN_ENTITY_EVENT, function (data) { self._onCommand(data); });
+            self._socket.on(CALL_FINISHED_EVENT, function (data) { self._onCallFinished(data); });
+        };
+
+        self._onUnauthorized = function (data) {
+            var lang = self.i18n('userLang');
+            var reason = data && data.reason ? String(data.reason) : '';
+            var detail = lang['reason_' + reason] || lang.status_unauthorized;
+            self._setStatus(detail, 'error');
+            self._authFailed = true;
+            self._closeSocket();
+        };
+
+        self._closeSocket = function () {
+            if (self._socket) {
+                try {
+                    self._socket.removeAllListeners();
+                    self._socket.disconnect();
+                } catch (e) {}
+                self._socket = null;
+            }
+        };
+
+        /* ================= Обработка события call:open-entity ================= */
+
+        self._isDuplicateEvent = function (eventId) {
+            var now = Date.now();
+            var key;
+            for (key in self._seenEvents) {
+                if (Object.prototype.hasOwnProperty.call(self._seenEvents, key) &&
+                    now - self._seenEvents[key] > EVENT_TTL_MS) {
+                    delete self._seenEvents[key];
+                }
+            }
+            if (!eventId) { return false; }
+            if (self._seenEvents[eventId]) { return true; }
+            self._seenEvents[eventId] = now;
+            return false;
+        };
+
+        self._hasEntity = function (ev) {
+            return !!ev && ev.entityId != null && ev.entityId !== '';
+        };
+
+        self._isSameCall = function (a, b) {
+            if (!a || !b) { return false; }
+            var aCall = a.callId != null ? String(a.callId) : '';
+            var aLinked = a.linkedId != null ? String(a.linkedId) : '';
+            var bCall = b.callId != null ? String(b.callId) : '';
+            var bLinked = b.linkedId != null ? String(b.linkedId) : '';
+            return !!((aCall && bCall && aCall === bCall) ||
+                (aLinked && bLinked && aLinked === bLinked) ||
+                (aCall && bLinked && aCall === bLinked) ||
+                (aLinked && bCall && aLinked === bCall));
+        };
+
+        /* Звонок поступает: сервер шлёт call:ringing каждому, кому идёт дозвон.
+           Сущности в событии нет — панель без данных клиента и без открытия карточки. */
+        self._onRinging = function (data) {
+            if (!data || typeof data !== 'object') { return; }
+
+            var eventId = data.eventId != null ? String(data.eventId) : '';
+            if (self._isDuplicateEvent(eventId)) {
+                return;
+            }
+
+            if (self._hasEntity(self._panelEvent) && self._isSameCall(self._panelEvent, data)) { return; }
+
+            self._showCallPanel(data);
+        };
+
+        self._onCommand = function (data) {
+            if (!data || typeof data !== 'object') { return; }
+
+            var eventId = data.eventId != null ? String(data.eventId) : '';
+            if (self._isDuplicateEvent(eventId)) {
+                return;
+            }
+
+            var entityType = data.entityType === 'lead' ? 'lead'
+                : (data.entityType === 'contact' ? 'contact' : null);
+            if (!entityType) {
+                return;
+            }
+
+            var entityId = data.entityId;
+            if (entityId == null || entityId === '') { return; }
+
+            self._showCallPanel(data);
+
+            // Панель переживает перезагрузку через sessionStorage (см. _restoreCallPanel).
+            self._scheduleOpenEntity(eventId, entityType, String(entityId));
+        };
+
+        /* Завершение звонка: сервер шлёт call:finished c callId/linkedId.
+           Матчим с текущей панелью; событие без идентификаторов относим к активному звонку. */
+        self._onCallFinished = function (data) {
+            if (!data || typeof data !== 'object') { return; }
+            if (self._isDuplicateEvent(data.eventId != null ? String(data.eventId) : '')) { return; }
+            if (!self._panelEvent) { return; }
+
+            var callId = data.callId != null ? String(data.callId) : '';
+            var linkedId = data.linkedId != null ? String(data.linkedId) : '';
+            if (!callId && !linkedId) {
+                self._markCallEnded();
+                return;
+            }
+            if (!self._isSameCall(self._panelEvent, data)) { return; }
+            self._markCallEnded();
+        };
+
+        self._markCallEnded = function () {
+            if (self._panelCallEnded) { return; }
+            self._panelCallEnded = true;
+            try {
+                var doc = self._doc();
+                var raw = doc.defaultView.sessionStorage.getItem(STORE_KEY);
+                if (raw) {
+                    var stored = JSON.parse(raw);
+                    if (stored && typeof stored === 'object') {
+                        stored.ended = true;
+                        doc.defaultView.sessionStorage.setItem(STORE_KEY, JSON.stringify(stored));
+                    }
+                }
+            } catch (e) {}
+            self._renderLiveState();
+        };
+
+        /* Статус звонка в шапке панели: живой звонок либо завершён. */
+        self._renderLiveState = function () {
+            try {
+                var doc = self._doc();
+                var live = doc.getElementById('do-panel-live');
+                var text = doc.getElementById('do-panel-live-text');
+                if (!live || !text) { return; }
+                var lang = self.i18n('userLang');
+                var ended = self._panelCallEnded ||
+                    (self._panelUpdatedAt > 0 && Date.now() - self._panelUpdatedAt > CALL_ACTIVE_FALLBACK_MS);
+                live.className = 'do-panel__live' + (ended ? ' do-panel__live--ended' : '');
+                text.textContent = ended ? lang.panel_live_ended
+                    : (self._hasEntity(self._panelEvent) ? lang.panel_live : lang.panel_live_ringing);
+            } catch (e) {}
+        };
+
+        /* ================= Стили панели и карточной секции ================= */
+
+        self._injectStyles = function () {
+            var doc = self._doc();
+            if (doc.getElementById('do-panel-style')) { return; }
+            var css = '' +
+                '.do-panel{position:fixed;right:24px;bottom:24px;width:380px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);overflow-y:auto;background:linear-gradient(160deg,#142341,#0d1730);border:1px solid rgba(255,255,255,.09);border-radius:16px;color:#e8eefc;font:13px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:99999;}' +
+                '.do-panel__head{display:flex;align-items:center;gap:8px;padding:12px 16px 0;}'+
+                '.do-panel__brand{font-weight:700;letter-spacing:.4px;color:#cfe0ff;font-size:14px;}'+
+                '.do-panel__live{display:flex;align-items:center;gap:6px;color:#4ade80;font-size:11px;margin-left:6px;}'+
+                '.do-panel__live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:do-pulse 1.6s infinite;}'+
+                '.do-panel__live--ended{color:#8ea3c8;}'+
+                '.do-panel__live--ended .do-panel__live-dot{background:#8ea3c8;animation:none;}'+
+                '@keyframes do-pulse{0%,100%{opacity:1}50%{opacity:.35}}'+
+                '@media (prefers-reduced-motion: reduce){.do-panel__live-dot{animation:none;opacity:1;}}'+
+                '#do-panel [data-url]:focus-visible, #do-panel button:focus-visible{outline:2px solid #8394b8;outline-offset:2px;}'+
+                '.do-panel__close{margin-left:auto;background:none;border:0;color:#8ea3c8;font-size:22px;line-height:1;cursor:pointer;padding:0 2px;}'+
+                '.do-panel__close:hover{color:#fff}'+
+                '.do-panel__line{display:flex;margin:12px 12px 0;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(61,127,247,.08);}'+
+                '.do-panel__line-item{flex:1;min-width:0;padding:8px 12px;}'+
+                '.do-panel__line-item + .do-panel__line-item{border-left:1px solid rgba(255,255,255,.07);}'+
+                '.do-panel__line-label{color:#8ea3c8;font-size:11px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;}'+
+                '.do-panel__line-value{font-size:15px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                '.do-panel__line-sub{color:#8ea3c8;font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                '.do-panel__client{display:flex;gap:12px;padding:14px;margin:12px 12px 0;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);}'+
+                '.do-panel__avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;flex-shrink:0;}'+
+                '.do-panel__idcol{min-width:0;}'+
+                '.do-panel__name{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;word-break:break-word;}'+
+                '.do-panel__badge{font-size:10px;font-weight:600;letter-spacing:.5px;color:#4ade80;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.35);border-radius:6px;padding:2px 6px;white-space:nowrap;}'+
+                '.do-panel__sub{color:#8ea3c8;font-size:12px;margin-top:4px;}'+
+                '.do-panel__resp{display:flex;align-items:center;gap:6px;margin-top:2px;font-weight:600;}'+
+                '.do-panel__resp-avatar{width:20px;height:20px;border-radius:50%;background:#3d7ff7;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}'+
+                '.do-panel__phone{display:inline-block;color:#9dc1ff;text-decoration:none;margin-top:4px;font-size:13px;}'+
+                '.do-panel__phone:hover{text-decoration:underline}'+
+                '.do-panel__add{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 24px);margin:10px 12px 0;padding:11px;border:0;border-radius:10px;background:#2f7cf6;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}'+
+                '.do-panel__add:hover{background:#4a8ef8}'+
+                '.do-panel__add[disabled]{opacity:.7;cursor:default}'+
+                '.do-panel__add--err{background:#b8504d}'+
+                '.do-panel__stats{display:flex;margin:10px 12px 0;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);}'+
+                '.do-panel__stat{flex:1;padding:10px 6px;text-align:center;min-width:0;}'+
+                '.do-panel__stat + .do-panel__stat{border-left:1px solid rgba(255,255,255,.07);}'+
+                '.do-panel__stat-label{color:#8ea3c8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                '.do-panel__stat-value{font-size:20px;font-weight:700;margin-top:2px;}'+
+                '.do-panel__stat-value--violet{color:#c9b8ff}.do-panel__stat-value--green{color:#4ade80}.do-panel__stat-value--blue{color:#6ea8ff}'+
+                '.do-panel__stat-sub{color:#8394b8;font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                '.do-panel__deals{margin:10px 12px 0;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.03);padding:4px 0 6px;}'+
+                '.do-panel__deals-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 4px;color:#8ea3c8;font-size:11px;letter-spacing:.8px;font-weight:600;text-transform:uppercase;}'+
+                '.do-panel__all{color:#9dc1ff;cursor:pointer;background:none;border:0;font-size:12px;letter-spacing:0;text-transform:none;font-family:inherit;padding:0;}'+
+                '.do-panel__deal{display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;}'+
+                '.do-panel__deal:hover{background:rgba(255,255,255,.04)}'+
+                '.do-panel__deal-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;color:#fff;font-weight:700;}'+
+                '.do-panel__deal-idcol{min-width:0;}'+
+                '.do-panel__deal-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;}'+
+                '.do-panel__deal-sub{color:#8ea3c8;font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;}'+
+                '.do-panel__deal-right{margin-left:auto;text-align:right;flex-shrink:0;}'+
+                '.do-panel__deal-status{display:inline-block;font-size:11px;font-weight:600;color:#0e1a33;border-radius:6px;padding:2px 7px;white-space:nowrap;}'+
+                '.do-panel__deal-time{color:#8ea3c8;font-size:11px;margin-top:3px;white-space:nowrap;}'+
+                '.do-panel__deals-empty{padding:10px 12px;color:#8ea3c8;font-size:12px;}'+
+                '.do-panel__foot{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#8ea3c8;font-size:12px;border-top:1px solid rgba(255,255,255,.06);margin-top:12px;}'+
+                '.do-panel__foot a{color:#e8eefc;cursor:pointer;text-decoration:none;font-weight:600;}'+
+                '.do-panel__foot a:hover{text-decoration:underline}'+
+                '.do-panel__error{margin:10px 12px 0;padding:10px 12px;border-radius:10px;background:rgba(242,92,92,.1);border:1px solid rgba(242,92,92,.35);color:#ffb3b3;font-size:12px;}'+
+                '.do-panel__loading{padding:18px 16px;color:#8ea3c8;text-align:center;}'+
+                '.do-alert{margin:0 0 0.62em;padding:0.62em 0.77em;border-radius:0.77em;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:#fecaca;font-size:0.8125rem;line-height:1.45;font-family:inherit;}'+
+                '.do-card{margin-top:10px;background:linear-gradient(160deg,#142341,#0d1730);color:#e8eefc;border-radius:12px;border:1px solid rgba(255,255,255,.09);overflow:hidden;font:13px/1.45 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}'+
+                '.do-card__title{padding:10px 12px 2px;font-size:11px;letter-spacing:.8px;font-weight:700;color:#8ea3c8;text-transform:uppercase;}'+
+                '.do-card__label{padding:8px 12px 4px;font-size:11px;color:#8ea3c8;letter-spacing:.4px;text-transform:uppercase;}'+
+                '.do-card__phone-row{display:flex;align-items:center;gap:8px;padding:5px 12px;}'+
+                '.do-card__phone{color:#e8eefc;text-decoration:none;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'+
+                '.do-card__call{display:inline-flex;align-items:center;gap:5px;background:#2f7cf6;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0;}'+
+                '.do-card__call:hover{background:#4a8ef8}'+
+                '.do-card__call[disabled]{opacity:.55;cursor:default}'+
+                '.do-card__call--ok{background:#2f9e63}'+
+                '.do-card__call--err{background:#b8504d}'+
+                '.do-card__empty{padding:6px 12px 10px;color:#8ea3c8;font-size:12px;}'+
+                '.do-card__more{display:block;margin:4px 12px 10px;width:calc(100% - 24px);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#e8eefc;border-radius:8px;padding:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}'+
+                '.do-card__more:hover{background:rgba(255,255,255,.1)}'+
+                '.do-card__rec-row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid rgba(255,255,255,.05);}'+
+                '.do-card__play{width:28px;height:28px;border-radius:50%;background:rgba(61,127,247,.2);border:1px solid rgba(61,127,247,.5);color:#9dc1ff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;}'+
+                '.do-card__play:hover{background:rgba(61,127,247,.35)}'+
+                '.do-card__play--on{background:#2f7cf6;color:#fff;border-color:#2f7cf6;}'+
+                '.do-card__rec-idcol{min-width:0;flex:1;}'+
+                '.do-card__rec-line{display:flex;gap:6px;align-items:baseline;font-size:12px;}'+
+                '.do-card__rec-dir{font-weight:600;white-space:nowrap;}'+
+                '.do-card__rec-dir--in{color:#4ade80}.do-card__rec-dir--out{color:#6ea8ff}'+
+                '.do-card__rec-phone{color:#e8eefc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                '.do-card__rec-meta{color:#8ea3c8;font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'+
+                'audio.do-card__audio{display:none;}' +
+                '.do-sync{--do-admin:#f0b35a;--do-admin-soft:rgba(240,179,90,.14);--do-admin-line:rgba(240,179,90,.55);--do-admin-ink:#142341;margin-top:0.77em;background:linear-gradient(160deg,#142341,#0d1730);color:#e8eefc;border-radius:0.92em;border:1px solid rgba(255,255,255,.09);font-size:0.8125rem;line-height:1.45;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0.77em 0.92em 0.92em;}'+
+                '.do-sync__head{display:flex;align-items:baseline;flex-wrap:wrap;gap:0.46em;margin-bottom:0.55em;}'+
+                '.do-sync__title{font-size:0.85em;letter-spacing:0.07em;font-weight:700;color:#8ea3c8;text-transform:uppercase;}'+
+                '.do-sync__badge{font-size:0.85em;letter-spacing:0.07em;font-weight:700;text-transform:uppercase;color:var(--do-admin);background:var(--do-admin-soft);border-radius:0.6em;padding:0.15em 0.6em;white-space:nowrap;}'+
+                '.do-sync__status{font-size:0.92em;color:#c9d6f0;margin-bottom:0.67em;min-height:1.3em;}'+
+                '.do-sync__admin-only{font-size:0.92em;color:#8ea3c8;}'+
+                '.do-sync__btn{display:block;width:100%;box-sizing:border-box;border:1px solid var(--do-admin-line);border-radius:0.67em;background:transparent;color:var(--do-admin);font-size:0.92em;font-weight:600;cursor:pointer;font-family:inherit;padding:0.67em 1em;}'+
+                '.do-sync__btn:hover{background:var(--do-admin-soft);}'+
+                '.do-sync__btn[disabled]{opacity:.6;cursor:default}'+
+                '.do-sync button:focus-visible{outline:2px solid var(--do-admin);outline-offset:2px;}'+
+                '.do-sync__confirm{margin-top:0.62em;padding:0.77em 0.92em;border-radius:0.77em;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);}'+
+                '.do-sync__confirm-text{font-size:0.92em;color:#c9d6f0;margin-bottom:0.67em;}'+
+                '.do-sync__confirm-actions{display:flex;gap:0.62em;}'+
+                '.do-sync__confirm-run{flex:1;border:0;border-radius:0.67em;background:var(--do-admin);color:var(--do-admin-ink);font-size:0.92em;font-weight:600;cursor:pointer;font-family:inherit;padding:0.67em 1em;}'+
+                '.do-sync__confirm-run:hover{background:#f5c47a;}'+
+                '.do-sync__confirm-cancel{flex:1;border:1px solid rgba(255,255,255,.5);border-radius:0.67em;background:transparent;color:#e8eefc;font-size:0.92em;font-weight:600;cursor:pointer;font-family:inherit;padding:0.67em 1em;}'+
+                '.do-sync__confirm-cancel:hover{background:rgba(255,255,255,.08)}';
+            var style = doc.createElement('style');
+            style.id = 'do-panel-style';
+            style.textContent = css;
+            (doc.head || doc.documentElement).appendChild(style);
+        };
+
+        /* ================= Загрузка контекста звонка из amoCRM ================= */
+
+        self._loadCallContext = function (eventData) {
+            var lang = self.i18n('userLang');
+            var entityType = eventData.entityType === 'contact' ? 'contact' : 'lead';
+            var entityId = Number(eventData.entityId);
+
+            var entityPath = entityType === 'contact' ? 'contacts/' + entityId : 'leads/' + entityId;
+            var entityWith = entityType === 'contact' ? null : { with: 'contacts' };
+
+            return self._amoApi(entityPath, entityWith).then(function (entity) {
+                var client = null;
+
+                if (entityType === 'contact') {
+                    client = { type: 'contact', id: entity.id, data: entity };
+                } else {
+                    var contacts = self._embedded(entity, 'contacts');
+                    if (contacts.length) {
+                        client = { type: 'contact', id: contacts[0].id, data: null };
+                    } else {
+                        var companies = self._embedded(entity, 'companies');
+                        if (companies.length) {
+                            client = { type: 'company', id: companies[0].id, data: null };
+                        }
+                    }
+                }
+
+                var clientPromise = client
+                    ? self._amoApi(
+                        (client.type === 'contact' ? 'contacts/' : 'companies/') + client.id,
+                        { with: 'leads' }
+                    ).then(function (data) {
+                        client.data = data;
+                        return client;
+                    }).catch(function () {
+                        client.data = null;
+                        return client;
+                    })
+                    : Promise.resolve(null);
+
+                var usersPromise = self._getUsers();
+                var statusesPromise = self._getPipelines();
+
+                return Promise.all([clientPromise, usersPromise, statusesPromise]).then(function (results) {
+                    var resolvedClient = results[0];
+                    var users = results[1];
+
+                    var leadIds = [];
+                    var leadIdsSeen = {};
+                    if (resolvedClient && resolvedClient.data) {
+                        self._embedded(resolvedClient.data, 'leads').forEach(function (l) {
+                            if (l && l.id != null && !leadIdsSeen[l.id]) {
+                                leadIdsSeen[l.id] = 1;
+                                leadIds.push(l.id);
+                            }
+                        });
+                    }
+                    if (entityType === 'lead' && !leadIdsSeen[entityId]) {
+                        leadIds.push(entityId);
+                        leadIdsSeen[entityId] = 1;
+                    }
+                    leadIds.sort(function (a, b) { return b - a; });
+                    var recentIds = leadIds.slice(0, MAX_HISTORY_LEADS);
+
+                    var leadsPromise = recentIds.length
+                        ? self._amoApi('leads', { 'filter[id][]': recentIds, limit: MAX_HISTORY_LEADS })
+                            .then(function (res) { return self._embedded(res, 'leads'); })
+                            .catch(function () { return []; })
+                        : Promise.resolve([]);
+
+                    var tasksPromise = self._fetchOpenTasks(recentIds);
+
+                    return Promise.all([leadsPromise, tasksPromise]).then(function (lists) {
+                        var leads = lists[0].sort(function (a, b) { return (b.updated_at || 0) - (a.updated_at || 0); });
+                        var openTasksByDeal = lists[1];
+
+                        var clientId = resolvedClient ? resolvedClient.id : null;
+                        var clientData = resolvedClient ? resolvedClient.data : null;
+                        var clientName = clientData && (clientData.name || ((clientData.first_name || '') + ' ' + (clientData.last_name || '')).trim())
+                            || (entity.name || '')
+                            || eventData.phone
+                            || lang.panel_unknown_client;
+
+                        var responsibleId = entity.responsible_user_id != null
+                            ? entity.responsible_user_id
+                            : (clientData && clientData.responsible_user_id);
+                        var responsible = responsibleId != null && users[responsibleId] ? users[responsibleId] : null;
+
+                        var now = Date.now();
+                        var activeLeads = leads.filter(function (l) { return l.status_id !== STATUS_WON && l.status_id !== STATUS_LOST; });
+                        var newLeads = activeLeads.filter(function (l) {
+                            return (l.created_at || 0) * 1000 >= now - NEW_DEAL_WINDOW_MS;
+                        });
+                        var dealsWithoutTasks = activeLeads.filter(function (l) { return !openTasksByDeal[l.id]; }).length;
+
+                        return {
+                            client: resolvedClient,
+                            clientName: clientName,
+                            clientId: clientId,
+                            phone: eventData.phone || '',
+                            responsibleName: responsible ? (responsible.name || responsible.login || '') : '',
+                            totalLeads: leadIds.length,
+                            newCount: newLeads.length,
+                            tasksCount: Object.keys(openTasksByDeal).reduce(function (sum, id) { return sum + openTasksByDeal[id]; }, 0),
+                            withoutTasksCount: dealsWithoutTasks,
+                            leads: leads.slice(0, MAX_DEALS_IN_LIST),
+                            statusIds: leads.slice(0, MAX_DEALS_IN_LIST).map(function (l) { return l.status_id; })
+                        };
+                    });
+                });
+            });
+        };
+
+        self._fetchOpenTasks = function (leadIds) {
+            var chunks = [];
+            for (var i = 0; i < leadIds.length; i += 10) {
+                chunks.push(leadIds.slice(i, i + 10));
+            }
+            var requests = chunks.map(function (chunk) {
+                return self._amoApi('tasks', {
+                    'filter[entity_type]': 'leads',
+                    'filter[entity_id][]': chunk,
+                    'filter[is_completed]': 0,
+                    limit: 250
+                }).then(function (res) {
+                    var counts = {};
+                    self._embedded(res, 'tasks').forEach(function (t) {
+                        if (t.entity_id != null) { counts[t.entity_id] = (counts[t.entity_id] || 0) + 1; }
+                    });
+                    return counts;
+                }).catch(function () { return {}; });
+            });
+            return Promise.all(requests).then(function (parts) {
+                var merged = {};
+                parts.forEach(function (counts) {
+                    Object.keys(counts).forEach(function (id) { merged[id] = counts[id]; });
+                });
+                return merged;
+            });
+        };
+
+        /* ================= Плавающая панель звонка ================= */
+
+        self._brandName = function (lang) {
+            var built = self.i18n('userLang').brand_name;
+            if (built) { return built; }
+            var host = String(self._getHost() || '').toLowerCase();
+            if (host.indexOf('amocrm.ru') !== -1) { return 'McnTelecom'; }
+            if (host.indexOf('kommo.com') !== -1 || host.indexOf('amocrm.com') !== -1) { return 'KompaasTech'; }
+            if (host) { return 'KompaasTech'; }
+            return (lang && lang.today === 'Сегодня') ? 'McnTelecom' : 'KompaasTech';
+        };
+
+        /* Номер, на который звонил клиент (cid_dnid), и очередь (extra.queue / extra.queueName).
+           Берём из события сокета: основные имена полей — calledNumber, queueNumber, queueName;
+           остальные варианты — страховка на случай, если сервер прокинет сырые поля CEL. */
+        self._callLineInfo = function (event) {
+            var ev = event || {};
+            var extra = (ev.extra && typeof ev.extra === 'object') ? ev.extra : {};
+            var pick = function () {
+                for (var i = 0; i < arguments.length; i++) {
+                    var v = arguments[i];
+                    if (v != null && String(v).trim() !== '') { return String(v).trim(); }
+                }
+                return '';
+            };
+            return {
+                calledNumber: pick(ev.calledNumber, ev.dialedNumber, ev.did, ev.cid_dnid),
+                queueNumber: pick(ev.queueNumber, typeof ev.queue === 'object' ? null : ev.queue, extra.queue),
+                queueName: pick(ev.queueName, extra.queueName)
+            };
+        };
+
+        self._panelHtmlCallLine = function (lang, event) {
+            var info = self._callLineInfo(event);
+            var dash = '—';
+            var called = info.calledNumber ? self._formatPhone(info.calledNumber, lang) : dash;
+            var queue = info.queueNumber || dash;
+            return '' +
+                '<div class="do-panel__line">' +
+                '  <div class="do-panel__line-item">' +
+                '    <div class="do-panel__line-label">' + self._escape(lang.panel_called_number) + '</div>' +
+                '    <div class="do-panel__line-value">' + self._escape(called) + '</div>' +
+                '  </div>' +
+                '  <div class="do-panel__line-item">' +
+                '    <div class="do-panel__line-label">' + self._escape(lang.panel_queue) + '</div>' +
+                '    <div class="do-panel__line-value">' + self._escape(queue) + '</div>' +
+                (info.queueName ? '    <div class="do-panel__line-sub" title="' + self._escape(info.queueName) + '">' + self._escape(info.queueName) + '</div>' : '') +
+                '  </div>' +
+                '</div>';
+        };
+
+        self._panelHtmlSkeleton = function (lang, event) {
+            return '' +
+                '<div class="do-panel__head">' +
+                '  <span class="do-panel__brand">' + self._escape(self._brandName(lang)) + '</span>' +
+                '  <span class="do-panel__live" id="do-panel-live" role="status" aria-live="polite"><span class="do-panel__live-dot"></span><span id="do-panel-live-text">' + self._escape(lang.panel_live) + '</span></span>' +
+                '  <button class="do-panel__close" type="button" title="' + self._escape(lang.panel_close) + '">×</button>' +
+                '</div>' +
+                // Номер линии и очередь — из события, не зависят от загрузки данных amoCRM.
+                self._panelHtmlCallLine(lang, event) +
+                '<div class="do-panel__body">' +
+                '  <div class="do-panel__loading">' + self._escape(lang.panel_loading) + '</div>' +
+                '</div>';
+        };
+
+        self._panelHtmlRinging = function (lang, event) {
+            var phone = event && event.phone ? String(event.phone) : '';
+            var name = phone ? self._formatPhone(phone, lang) : lang.panel_unknown_client;
+            var phoneHtml = phone
+                ? '<a class="do-panel__phone" href="' + self._escape(self._telHref(phone, lang)) + '">' + self._escape(self._formatPhone(phone, lang)) + '</a>'
+                : '';
+            return '' +
+                '<div class="do-panel__client">' +
+                '  <div class="do-panel__avatar" style="background:' + self._colorFor(name) + '">' + self._escape(self._initials(name)) + '</div>' +
+                '  <div class="do-panel__idcol">' +
+                '    <div class="do-panel__name">' + self._escape(lang.panel_ringing_title) + '</div>' +
+                phoneHtml +
+                '  </div>' +
+                '</div>' +
+                '<div class="do-panel__foot">' +
+                '  <span id="do-panel-updated"></span>' +
+                '</div>';
+        };
+
+        self._panelHtmlBody = function (lang, event, ctx) {
+            var client = ctx.client;
+            var clientUrl = null;
+            if (client) {
+                clientUrl = 'https://' + self._getHost() + '/' +
+                    (client.type === 'contact' ? 'contacts' : 'companies') + '/detail/' + client.id;
+            }
+            var name = ctx.clientName || lang.panel_unknown_client;
+            var phoneHtml = ctx.phone
+                ? '<a class="do-panel__phone" href="' + self._escape(self._telHref(ctx.phone, lang)) + '">' + self._escape(self._formatPhone(ctx.phone, lang)) + '</a>'
+                : '';
+
+            var html = '' +
+                '<div class="do-panel__client">' +
+                '  <div class="do-panel__avatar" style="background:' + self._colorFor(name) + '">' + self._escape(self._initials(name)) + '</div>' +
+                '  <div class="do-panel__idcol">' +
+                '    <div class="do-panel__name">' + self._escape(name) +
+                '      <span class="do-panel__badge">' + self._escape(lang.panel_badge) + '</span>' +
+                '    </div>' +
+                (ctx.responsibleName
+                    ? '    <div class="do-panel__sub">' + self._escape(lang.panel_responsible) + '</div>' +
+                      '    <div class="do-panel__resp"><span class="do-panel__resp-avatar">' + self._escape(self._initials(ctx.responsibleName)) + '</span>' + self._escape(ctx.responsibleName) + '</div>'
+                    : '') +
+                phoneHtml +
+                '  </div>' +
+                '</div>';
+
+            html += '' +
+                '<button class="do-panel__add" type="button">+ ' + self._escape(lang.panel_add_deal) + '</button>';
+
+            html += '' +
+                '<div class="do-panel__stats">' +
+                '  <div class="do-panel__stat">' +
+                '    <div class="do-panel__stat-label">' + self._escape(lang.panel_stat_deals) + '</div>' +
+                '    <div class="do-panel__stat-value do-panel__stat-value--violet">' + (ctx.totalLeads != null ? ctx.totalLeads : '—') + '</div>' +
+                '    <div class="do-panel__stat-sub">' + self._escape(lang.panel_stat_deals_sub) + '</div>' +
+                '  </div>' +
+                '  <div class="do-panel__stat">' +
+                '    <div class="do-panel__stat-label">' + self._escape(lang.panel_stat_new) + '</div>' +
+                '    <div class="do-panel__stat-value do-panel__stat-value--green">' + (ctx.newCount != null ? ctx.newCount : '—') + '</div>' +
+                '    <div class="do-panel__stat-sub">' + self._escape(lang.panel_stat_new_sub) + '</div>' +
+                '  </div>' +
+                '  <div class="do-panel__stat">' +
+                '    <div class="do-panel__stat-label">' + self._escape(lang.panel_stat_tasks) + '</div>' +
+                '    <div class="do-panel__stat-value do-panel__stat-value--blue">' + (ctx.tasksCount != null ? ctx.tasksCount : '—') + '</div>' +
+                '    <div class="do-panel__stat-sub">' + self._escape(lang.panel_stat_tasks_sub) + '</div>' +
+                '  </div>' +
+                '  <div class="do-panel__stat">' +
+                '    <div class="do-panel__stat-label">' + self._escape(lang.panel_stat_no_tasks) + '</div>' +
+                '    <div class="do-panel__stat-value do-panel__stat-value--blue">' + (ctx.withoutTasksCount != null ? ctx.withoutTasksCount : '—') + '</div>' +
+                '    <div class="do-panel__stat-sub">' + self._escape(lang.panel_stat_no_tasks_sub) + '</div>' +
+                '  </div>' +
+                '</div>';
+
+            html += '<div class="do-panel__deals">' +
+                '  <div class="do-panel__deals-head">' + self._escape(lang.panel_recent) +
+                (clientUrl ? '    <button class="do-panel__all" type="button" data-url="' + self._escape(clientUrl) + '">' + self._escape(client && client.type === 'company' ? lang.panel_open_company : lang.panel_open_contact) + ' →</button>' : '') +
+                '  </div>';
+
+            if (!ctx.leads.length) {
+                html += '<div class="do-panel__deals-empty">' + self._escape(lang.panel_no_deals) + '</div>';
+            } else {
+                ctx.leads.forEach(function (lead) {
+                    var statusName = '';
+                    var statusColor = '#7c8db5';
+                    var info = ctx.statusMap && ctx.statusMap[lead.status_id];
+                    if (info) {
+                        statusName = info.name || '';
+                        statusColor = self._statusColor(info);
+                    }
+                    var dark = self._isDarkColor(statusColor);
+                    var dealUrl = 'https://' + self._getHost() + '/leads/detail/' + lead.id;
+                    var price = self._formatPrice(lead.price, lang);
+                    html += '' +
+                        '<div class="do-panel__deal" data-url="' + self._escape(dealUrl) + '" role="link" tabindex="0">' +
+                        '  <div class="do-panel__deal-icon" style="background:' + self._colorFor(lead.name || String(lead.id)) + '">' + self._escape(self._initials(lead.name || '•')) + '</div>' +
+                        '  <div class="do-panel__deal-idcol">' +
+                        '    <div class="do-panel__deal-name">' + self._escape(lead.name || ('#' + lead.id)) + '</div>' +
+                        '    <div class="do-panel__deal-sub">' + (price ? price + ' · ' : '') + self._escape(name) + '</div>' +
+                        '  </div>' +
+                        '  <div class="do-panel__deal-right">' +
+                        (statusName
+                            ? '    <span class="do-panel__deal-status" style="background:' + statusColor + (dark ? ';color:#fff' : '') + '">' + self._escape(statusName) + '</span>'
+                            : '') +
+                        '    <div class="do-panel__deal-time">' + self._escape(self._fmtStamp(lead.updated_at, ctx.fmtLang)) + '</div>' +
+                        '  </div>' +
+                        '</div>';
+                });
+            }
+            html += '</div>';
+
+            var openUrl = 'https://' + self._getHost() + '/' + ENTITY_PLURAL[event.entityType || 'lead'] + '/detail/' + (event.entityId || '');
+            html += '' +
+                '<div class="do-panel__foot">' +
+                '  <span id="do-panel-updated"></span>' +
+                '  <a data-url="' + self._escape(openUrl) + '" data-newtab="1" href="' + self._escape(openUrl) + '" target="_blank" rel="noopener">' + self._escape(lang.panel_open) + ' ↗</a>' +
+                '</div>';
+
+            return html;
+        };
+
+        self._isDarkColor = function (hex) {
+            var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+            if (!m) { return false; }
+            var r = parseInt(m[1].slice(0, 2), 16);
+            var g = parseInt(m[1].slice(2, 4), 16);
+            var b = parseInt(m[1].slice(4, 6), 16);
+            return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+        };
+
+        self._panelBind = function (panel) {
+            panel.querySelectorAll('[data-url]').forEach(function (el) {
+                if (el._doBound) { return; }
+                el._doBound = true;
+                var tag = String(el.tagName || '').toLowerCase();
+                var role = String(el.getAttribute('role') || '').toLowerCase();
+                var isButtonLike = tag === 'button' || role === 'button';
+                var activate = function () {
+                    self._openUrl(el.getAttribute('data-url'), el.getAttribute('data-newtab') === '1');
+                };
+                el.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (tag === 'a') { e.preventDefault(); }
+                    activate();
+                });
+                el.addEventListener('keydown', function (e) {
+                    var key = e.key;
+                    if (key === 'Enter' || (key === ' ' && isButtonLike)) {
+                        e.preventDefault();
+                        activate();
+                    }
+                });
+            });
+            var close = panel.querySelector('.do-panel__close');
+            if (close && !close._doBound) {
+                close._doBound = true;
+                close.addEventListener('click', function () { self._hideCallPanel(true); });
+            }
+            var add = panel.querySelector('.do-panel__add');
+            if (add && !add._doBound) {
+                add._doBound = true;
+                add.addEventListener('click', function () { self._createDealFromPanel(add); });
+            }
+        };
+
+        /* «+ Добавить сделку»: создаём сделку сразу через API — с названием
+           «Новая сделка с {номер}», тегом бренда и привязкой к контакту/компании,
+           затем открываем созданную карточку. */
+        self._createDealFromPanel = function (button) {
+            if (button.disabled) { return; }
+            var lang = self.i18n('userLang');
+            var panel = self._doc().getElementById('do-panel');
+            var event = self._panelEvent || {};
+            var client = self._panelClient;
+
+            button.disabled = true;
+            button.classList.remove('do-panel__add--err');
+            button.textContent = lang.panel_adding;
+
+            var phone = self._digits(event.phone || '');
+            var uid = self._getUserId();
+            var lead = {
+                name: phone ? lang.panel_new_deal_name + ' ' + phone : lang.panel_new_deal_no_phone,
+                _embedded: { tags: [{ name: self._brandName(lang) }] }
+            };
+            if (uid != null) {
+                lead.created_by = uid;
+                lead.responsible_user_id = uid;
+            }
+            if (client && client.id != null) {
+                if (client.type === 'company') { lead._embedded.companies = [{ id: client.id }]; }
+                else { lead._embedded.contacts = [{ id: client.id }]; }
+            }
+            if (self._dealTarget && self._dealTarget.pipelineId != null) {
+                lead.pipeline_id = self._dealTarget.pipelineId;
+                if (self._dealTarget.statusId !== null) { lead.status_id = self._dealTarget.statusId; }
+            }
+
+            self._amoApiPost('leads', [lead], self._createDealTimeoutMs).then(function (res) {
+                var created = self._embedded(res, 'leads')[0];
+                if (!created || created.id == null) { throw new Error('create lead: no id in response'); }
+                self._openEntity('lead', created.id);
+                button.disabled = false;
+                button.textContent = '+ ' + lang.panel_add_deal;
+                if (panel && panel.parentNode && self._panelEvent === event) {
+                    self._loadPanelBody(panel, event, { keepOnError: true });
+                }
+            }).catch(function () {
+                button.classList.add('do-panel__add--err');
+                button.textContent = lang.panel_add_error;
+                setTimeout(function () {
+                    button.classList.remove('do-panel__add--err');
+                    button.disabled = false;
+                    button.textContent = '+ ' + lang.panel_add_deal;
+                }, 5000);
+            });
+        };
+
+        self._showCallPanel = function (eventData, startedAt, ended) {
+            var lang = self.i18n('userLang');
+            self._injectStyles();
+
+            self._panelEvent = eventData || null;
+            self._panelClient = null;
+            self._panelCallEnded = !!ended;
+            self._panelUpdatedAt = startedAt || Date.now();
+
+            try {
+                var doc = self._doc();
+                var win = doc.defaultView || window;
+                win.sessionStorage.setItem(STORE_KEY, JSON.stringify({
+                    event: eventData,
+                    savedAt: self._panelUpdatedAt,
+                    ended: self._panelCallEnded
+                }));
+            } catch (e) {}
+
+            var old = doc.getElementById('do-panel');
+            if (old) { old.parentNode.removeChild(old); }
+
+            var panel = doc.createElement('div');
+            panel.id = 'do-panel';
+            panel.className = 'do-panel';
+            panel.innerHTML = self._panelHtmlSkeleton(lang, eventData);
+            (doc.body || doc.documentElement).appendChild(panel);
+            self._panelBind(panel);
+            self._renderLiveState();
+
+            self._startPanelTimer();
+
+            self._loadPanelBody(panel, eventData);
+        };
+
+        self._loadPanelBody = function (panel, eventData, options) {
+            var lang = self.i18n('userLang');
+            var keepOnError = !!(options && options.keepOnError);
+            var focusWasInPanel = false;
+            try { focusWasInPanel = panel.contains(self._doc().activeElement); } catch (e) {}
+
+            // Язык дат определяем по строкам локали: надёжнее, чем угадывать
+            // по хосту или настройкам пользователя.
+            var fmtLang = {
+                today: lang.today,
+                yesterday: lang.yesterday,
+                is_ru: lang.today === 'Сегодня'
+            };
+
+            if (!self._hasEntity(eventData)) {
+                var ringingBody = panel.querySelector('.do-panel__body');
+                if (ringingBody) {
+                    ringingBody.innerHTML = self._panelHtmlRinging(lang, eventData);
+                    self._panelBind(panel);
+                    self._updatePanelStamp();
+                    self._renderLiveState();
+                }
+                return;
+            }
+
+            self._loadCallContext(eventData).then(function (ctx) {
+                var statusMap = {};
+                var requests = (ctx.statusIds || []).filter(function (id, i, arr) { return arr.indexOf(id) === i; })
+                    .map(function (id) {
+                        return self._statusInfo(id).then(function (s) { if (s) { statusMap[id] = s; } });
+                    });
+                return Promise.all(requests).then(function () {
+                    ctx.statusMap = statusMap;
+                    ctx.fmtLang = fmtLang;
+                    return ctx;
+                });
+            }).then(function (ctx) {
+                if (!panel.parentNode) { return; }
+                var body = panel.querySelector('.do-panel__body');
+                if (!body) { return; }
+                self._panelClient = ctx.client || null;
+                body.innerHTML = self._panelHtmlBody(lang, eventData, ctx);
+                self._panelBind(panel);
+                if (focusWasInPanel) {
+                    var addBtn = panel.querySelector('.do-panel__add');
+                    if (addBtn) { try { addBtn.focus(); } catch (e) {} }
+                }
+                self._updatePanelStamp();
+                self._renderLiveState();
+            }).catch(function () {
+                if (keepOnError) { return; }
+                if (!panel.parentNode) { return; }
+                var body = panel.querySelector('.do-panel__body');
+                if (!body) { return; }
+                var phoneLine = eventData && eventData.phone
+                    ? '<div style="margin-top:6px">' + self._escape(self._formatPhone(eventData.phone, lang)) + '</div>'
+                    : '';
+                body.innerHTML = '<div class="do-panel__error">' + self._escape(lang.panel_data_error) + phoneLine + '</div>';
+            });
+        };
+
+        self._updatePanelStamp = function () {
+            var doc = self._doc();
+            var el = doc.getElementById('do-panel-updated');
+            if (!el) { return; }
+            var lang = self.i18n('userLang');
+            var seconds = Math.max(0, Math.floor((Date.now() - self._panelUpdatedAt) / 1000));
+            var text = seconds < 60
+                ? lang.panel_updated + ': ' + lang.panel_updated_just
+                : lang.panel_updated + ': ' + Math.floor(seconds / 60) + '\u00a0' + lang.panel_min_ago;
+            el.textContent = '⟳ ' + text;
+        };
+
+        self._startPanelTimer = function () {
+            self._stopPanelTimer();
+            self._panelTimer = setInterval(function () {
+                self._updatePanelStamp();
+                self._renderLiveState();
+                if (Date.now() - self._panelUpdatedAt > PANEL_TTL_MS) {
+                    self._hideCallPanel(true);
+                }
+            }, PANEL_TICK_MS);
+        };
+
+        self._stopPanelTimer = function () {
+            if (self._panelTimer) {
+                clearInterval(self._panelTimer);
+                self._panelTimer = null;
+            }
+        };
+
+        self._hideCallPanel = function (clearStore) {
+            var doc = self._doc();
+            var panel = doc.getElementById('do-panel');
+            if (panel && panel.parentNode) { panel.parentNode.removeChild(panel); }
+            self._stopPanelTimer();
+            self._panelEvent = null;
+            self._panelClient = null;
+            self._panelCallEnded = false;
+            if (clearStore) {
+                try { self._doc().defaultView.sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+            }
+        };
+
+        self._restoreCallPanel = function () {
+            var doc = self._doc();
+            if (doc.getElementById('do-panel')) { return; }
+            var raw = null;
+            try { raw = doc.defaultView.sessionStorage.getItem(STORE_KEY); } catch (e) {}
+            if (!raw) { return; }
+            var stored = null;
+            try { stored = JSON.parse(raw); } catch (e) {}
+            if (!stored || !stored.event || !stored.savedAt) { return; }
+            if (Date.now() - stored.savedAt > PANEL_TTL_MS) {
+                try { doc.defaultView.sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+                return;
+            }
+            self._showCallPanel(stored.event, stored.savedAt, !!stored.ended);
+        };
+
+        /* ================= Карточная секция: click-to-call и записи ================= */
+
+        self._startCall = function (phone) {
+            self._readSettings();
+            if (!self._socketUrl || !self._token) {
+                var noUrl = new Error('widget domain or token is not configured');
+                noUrl.code = 'no_url';
+                return Promise.reject(noUrl);
+            }
+            return fetch(self._socketUrl + CLICK_TO_CALL_ENDPOINT_PATH, {
+                method: 'POST',
+                credentials: 'omit',
+                headers: {
+                    'Authorization': 'Bearer ' + self._token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    amoUserId: self._getUserId(),
+                    phone: self._phoneKey(phone, self.i18n('userLang'))
+                })
+            }).then(self._syncParseResponse).then(function (parsed) {
+                if (parsed.status < 200 || parsed.status >= 300) {
+                    var err = new Error('call API ' + parsed.status);
+                    err.status = parsed.status;
+                    if (parsed.body.reason) { err.reason = parsed.body.reason; }
+                    if (parsed.status === 409 && parsed.body.reason === 'internal_number_not_mapped') {
+                        err.code = 'no_internal_number';
+                    }
+                    throw err;
+                }
+                return true;
+            });
+        };
+
+        self._cardEntityType = function () {
+            var ent = self._currentEntity();
+            return ent ? ent.type : null;
+        };
+
+        self._cardEntityId = function () {
+            var ent = self._currentEntity();
+            return ent ? ent.id : null;
+        };
+
+        self._loadCardContacts = function (entity) {
+            var plural = ENTITY_PLURAL[entity.type];
+            var withContacts = (entity.type === 'lead' || entity.type === 'company') ? { with: 'contacts' } : null;
+            return self._amoApi(plural + '/' + entity.id, withContacts).then(function (data) {
+                var contacts = self._embedded(data, 'contacts');
+                var selfOnly = [data];
+                if (!contacts.length) { return selfOnly; }
+                return Promise.all(contacts.slice(0, 3).map(function (c) {
+                    return self._amoApi('contacts/' + c.id, null).catch(function () { return null; });
+                })).then(function (details) {
+                    return details.filter(Boolean).concat(selfOnly);
+                });
+            });
+        };
+
+        self._phoneKey = function (value, lang) {
+            var d = self._digits(value);
+            if (self._brandName(lang) === 'McnTelecom') {
+                if (d.length === 10) { d = '7' + d; }
+                if (d.length === 11 && d[0] === '8') { d = '7' + d.slice(1); }
+            }
+            return d;
+        };
+
+        self._extractPhones = function (entities) {
+            var seen = {};
+            var phones = [];
+            (entities || []).forEach(function (entity) {
+                var fields = (entity && entity.custom_fields_values) || [];
+                fields.forEach(function (field) {
+                    var code = String(field.field_code || field.code || '').toUpperCase();
+                    var name = String(field.field_name || field.name || '').toLowerCase();
+                    if (code !== 'PHONE' && name.indexOf('телефон') !== 0 && name.indexOf('phone') !== 0) { return; }
+                    (field.values || []).forEach(function (v) {
+                        var raw = v && v.value;
+                        var key = self._phoneKey(raw);
+                        if (!key || seen[key]) { return; }
+                        seen[key] = 1;
+                        phones.push(String(raw));
+                    });
+                });
+            });
+            return phones;
+        };
+
+        self._renderCardSection = function () {
+            var lang = self.i18n('userLang');
+            var block = document.getElementById('do-card-block');
+            var syncBlock = document.getElementById('do-sync-block-card');
+            if (!block) { return; }
+
+            var entity = self._currentEntity();
+            if (!entity) {
+                block.style.display = 'none';
+                if (syncBlock) { syncBlock.style.display = 'none'; }
+                self._cardKey = '';
+                return;
+            }
+            block.style.display = '';
+            if (syncBlock) {
+                if (self._isAmoAdmin()) {
+                    syncBlock.style.display = '';
+                    self._syncBind('card');
+                } else {
+                    syncBlock.style.display = 'none';
+                }
+            }
+
+            var key = entity.type + ':' + entity.id;
+            if (self._cardKey === key) { return; }
+            self._cardKey = key;
+
+            var phonesEl = document.getElementById('do-card-phones');
+            var recsEl = document.getElementById('do-card-recs');
+            if (phonesEl) {
+                phonesEl.innerHTML = '<div class="do-card__empty">' + self._escape(lang.panel_loading) + '</div>';
+            }
+            if (recsEl) {
+                recsEl.innerHTML = '<button class="do-card__more" type="button" id="do-card-recs-btn">' + self._escape(lang.card_records_show) + '</button>';
+                var btn = document.getElementById('do-card-recs-btn');
+                if (btn) {
+                    btn.addEventListener('click', function () {
+                        self._loadCardRecordings(entity, btn);
+                    });
+                }
+            }
+
+            self._loadCardContacts(entity).then(function (entities) {
+                if (self._cardKey !== key || !phonesEl) { return; }
+                var phones = self._extractPhones(entities);
+                if (!phones.length) {
+                    phonesEl.innerHTML = '<div class="do-card__empty">' + self._escape(lang.card_no_phones) + '</div>';
+                    return;
+                }
+                phonesEl.innerHTML = phones.map(function (phone) {
+                    return '' +
+                        '<div class="do-card__phone-row">' +
+                        '  <a class="do-card__phone" href="' + self._escape(self._telHref(phone, lang)) + '">' + self._escape(self._formatPhone(phone, lang)) + '</a>' +
+                        '  <button class="do-card__call" type="button" data-phone="' + self._escape(phone) + '">' +
+                        self._callIconSvg() +
+                        '    <span>' + self._escape(lang.card_call_btn) + '</span>' +
+                        '  </button>' +
+                        '</div>';
+                }).join('');
+                phonesEl.querySelectorAll('.do-card__call').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        self._onCallButtonClick(button, lang);
+                    });
+                });
+            }).catch(function () {
+                if (self._cardKey === key && phonesEl) {
+                    phonesEl.innerHTML = '<div class="do-card__empty">' + self._escape(lang.card_load_error) + '</div>';
+                }
+            });
+        };
+
+        self._callIconSvg = function () {
+            return '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>';
+        };
+
+        self._playIconSvg = function () {
+            return '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+        };
+
+        self._stopIconSvg = function () {
+            return '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>';
+        };
+
+        self._callErrorText = function (err, lang) {
+            if (err && err.code === 'no_url') { return lang.card_call_no_url; }
+            if (err && err.code === 'no_internal_number') { return lang.card_call_no_ext; }
+            if (err && err.reason === 'vpbx_not_configured') { return lang.card_call_no_url; }
+            if (err && (err.status === 401 || err.status === 403)) { return lang.card_call_denied; }
+            return lang.card_call_fail;
+        };
+
+        self._amoNotifications = function () {
+            if (typeof APP !== 'undefined' && APP && APP.notifications) { return APP.notifications; }
+            if (typeof window.APP !== 'undefined' && window.APP && window.APP.notifications) { return window.APP.notifications; }
+            return null;
+        };
+
+        self._notifyCall = function (text, isError) {
+            var lang = self.i18n('userLang');
+            if (isError && text !== lang.card_call_fail) { text = lang.card_call_fail + ': ' + text; }
+            try {
+                var notifications = self._amoNotifications();
+                if (notifications && typeof notifications.show_message === 'function') {
+                    notifications.show_message({ header: self._brandName(lang), text: text });
+                    return;
+                }
+            } catch (e) {}
+        };
+
+        self._onPhoneAction = function (data) {
+            var phone = data && data.value;
+            if (!phone) { return; }
+            if (self._phoneCallInFlight) { return; }
+            self._phoneCallInFlight = true;
+            var lang = self.i18n('userLang');
+            self._startCall(phone).then(function () {
+                self._phoneCallInFlight = false;
+                self._notifyCall(lang.card_call_ok, false);
+            }).catch(function (err) {
+                self._phoneCallInFlight = false;
+                self._notifyCall(self._callErrorText(err, lang), true);
+            });
+        };
+
+        self._phoneActionBound = false;
+        self._phoneCallInFlight = false;
+
+        self._bindPhoneAction = function () {
+            if (self._phoneActionBound) { return; }
+            try {
+                if (typeof self.add_action !== 'function') { return; }
+                self.add_action('phone', function (data) { self._onPhoneAction(data); });
+                self._phoneActionBound = true;
+            } catch (e) {}
+        };
+
+        self._onCallButtonClick = function (button, lang) {
+            var phone = button.getAttribute('data-phone');
+            var label = button.querySelector('span');
+            var original = label ? label.textContent : '';
+            button.disabled = true;
+            if (label) { label.textContent = lang.card_calling; }
+
+            self._startCall(phone).then(function () {
+                if (label) { label.textContent = lang.card_call_ok; }
+                button.classList.add('do-card__call--ok');
+                setTimeout(function () {
+                    button.classList.remove('do-card__call--ok');
+                    button.disabled = false;
+                    if (label) { label.textContent = original; }
+                }, 4000);
+            }).catch(function (err) {
+                var failText = self._callErrorText(err, lang);
+                if (label) { label.textContent = failText; }
+                button.classList.add('do-card__call--err');
+                setTimeout(function () {
+                    button.classList.remove('do-card__call--err');
+                    button.disabled = false;
+                    if (label) { label.textContent = original; }
+                }, 5000);
+            });
+        };
+
+        self._fetchRecordings = function (entity) {
+            var targets = [{ plural: ENTITY_PLURAL[entity.type], id: entity.id }];
+            var linkedPromise = Promise.resolve([]);
+
+            if (entity.type === 'lead' || entity.type === 'company') {
+                linkedPromise = self._amoApi(ENTITY_PLURAL[entity.type] + '/' + entity.id, { with: 'contacts' })
+                    .then(function (data) {
+                        return self._embedded(data, 'contacts').slice(0, 2).map(function (c) {
+                            return { plural: 'contacts', id: c.id };
+                        });
+                    }).catch(function () { return []; });
+            }
+
+            return linkedPromise.then(function (linked) {
+                var all = targets.concat(linked);
+                return Promise.all(all.map(function (t) {
+                    return self._amoApi(t.plural + '/' + t.id + '/notes', {
+                        'filter[note_type][]': ['call_in', 'call_out'],
+                        limit: 50
+                    }).then(function (res) {
+                        return self._embedded(res, 'notes');
+                    }).catch(function () { return []; });
+                }));
+            }).then(function (lists) {
+                var seen = {};
+                var merged = [];
+                lists.forEach(function (list) {
+                    list.forEach(function (note) {
+                        if (seen[note.id]) { return; }
+                        seen[note.id] = 1;
+                        merged.push(note);
+                    });
+                });
+                merged.sort(function (a, b) {
+                    return (b.created_at || 0) - (a.created_at || 0) || (Number(b.id) || 0) - (Number(a.id) || 0);
+                });
+                return merged.filter(function (n) { return n.params && n.params.link; }).slice(0, MAX_RECORDINGS);
+            });
+        };
+
+        self._loadCardRecordings = function (entity, button) {
+            var lang = self.i18n('userLang');
+            var fmtLang = {
+                today: lang.today,
+                yesterday: lang.yesterday,
+                is_ru: lang.today === 'Сегодня'
+            };
+            var container = document.getElementById('do-card-recs');
+            if (!container) { return; }
+            button.disabled = true;
+            button.textContent = lang.card_records_loading;
+
+            self._fetchRecordings(entity).then(function (notes) {
+                if (document.getElementById('do-card-recs') !== container) { return; }
+                if (!notes.length) {
+                    container.innerHTML = '<div class="do-card__empty">' + self._escape(lang.card_records_empty) + '</div>';
+                    return;
+                }
+                var audioId = 'do-card-audio';
+                var html = '';
+                notes.forEach(function (note, index) {
+                    var params = note.params || {};
+                    var direction = note.note_type === 'call_in' || params.direction === 'inbound';
+                    var phone = params.phone || '';
+                    html += '' +
+                        '<div class="do-card__rec-row" data-rec="' + index + '">' +
+                        '  <button class="do-card__play" type="button" data-src="' + self._escape(params.link) + '">' + self._playIconSvg() + '</button>' +
+                        '  <div class="do-card__rec-idcol">' +
+                        '    <div class="do-card__rec-line">' +
+                        '      <span class="do-card__rec-dir ' + (direction ? 'do-card__rec-dir--in' : 'do-card__rec-dir--out') + '">' +
+                                self._escape(direction ? lang.card_direction_in : lang.card_direction_out) +
+                        '      </span>' +
+                        '      <span class="do-card__rec-phone">' + self._escape(self._formatPhone(phone, lang)) + '</span>' +
+                        '    </div>' +
+                        '    <div class="do-card__rec-meta">' +
+                                self._escape(self._fmtStamp(note.created_at, fmtLang)) +
+                                ' · ' + self._escape(self._formatDuration(params.duration)) +
+                                (params.source ? ' · ' + self._escape(params.source) : '') +
+                        '    </div>' +
+                        '  </div>' +
+                        '</div>';
+                });
+                html += '<audio class="do-card__audio" id="' + audioId + '" preload="none"></audio>';
+                container.innerHTML = html;
+
+                var audio = container.querySelector('#' + audioId);
+                var rows = container.querySelectorAll('.do-card__play');
+                rows.forEach(function (playButton) {
+                    playButton.addEventListener('click', function () {
+                        var src = playButton.getAttribute('data-src');
+                        if (audio.getAttribute('src') === src && !audio.paused) {
+                            audio.pause();
+                            return;
+                        }
+                        audio.setAttribute('src', src);
+                        rows.forEach(function (b) {
+                            b.classList.remove('do-card__play--on');
+                            b.innerHTML = self._playIconSvg();
+                        });
+                        playButton.classList.add('do-card__play--on');
+                        playButton.innerHTML = self._stopIconSvg();
+                        audio.onended = function () {
+                            playButton.classList.remove('do-card__play--on');
+                            playButton.innerHTML = self._playIconSvg();
+                        };
+                        audio.play().catch(function () {
+                            playButton.classList.remove('do-card__play--on');
+                            playButton.innerHTML = self._playIconSvg();
+                        });
+                    });
+                });
+                audio.addEventListener('pause', function () {
+                    rows.forEach(function (b) {
+                        if (b.getAttribute('data-src') === audio.getAttribute('src')) {
+                            b.classList.remove('do-card__play--on');
+                            b.innerHTML = self._playIconSvg();
+                        }
+                    });
+                });
+            }).catch(function () {
+                if (document.getElementById('do-card-recs') === container) {
+                    container.innerHTML = '<div class="do-card__empty">' + self._escape(lang.card_records_error) + '</div>';
+                }
+            });
+        };
+
+        self._isAmoAdmin = function () {
+            try {
+                var rights = self._constant('user_rights');
+                return !!(rights && rights.is_admin);
+            } catch (e) {
+                return false;
+            }
+        };
+
+        self._syncHtml = function (scope, lang, hidden, interactive) {
+            var badge = interactive ? ('<span class="do-sync__badge">' + self._escape(lang.sync_admin_badge) + '</span>') : '';
+            var body = interactive ? ('' +
+                '  <button class="do-sync__btn" type="button" id="do-sync-btn-' + scope + '" aria-busy="false" aria-expanded="false" aria-controls="do-sync-confirm-' + scope + '">' + self._escape(lang.sync_button) + '</button>' +
+                '  <div class="do-sync__confirm" id="do-sync-confirm-' + scope + '" role="group" aria-labelledby="do-sync-confirm-text-' + scope + '" style="display:none">' +
+                '    <div class="do-sync__confirm-text" id="do-sync-confirm-text-' + scope + '">' + self._escape(lang.sync_confirm_text) + '</div>' +
+                '    <div class="do-sync__confirm-actions">' +
+                '      <button class="do-sync__confirm-run" type="button" id="do-sync-confirm-run-' + scope + '">' + self._escape(lang.sync_confirm_run) + '</button>' +
+                '      <button class="do-sync__confirm-cancel" type="button" id="do-sync-confirm-cancel-' + scope + '">' + self._escape(lang.sync_confirm_cancel) + '</button>' +
+                '    </div>' +
+                '  </div>') :
+                '  <div class="do-sync__admin-only">' + self._escape(lang.sync_admin_only) + '</div>';
+            return '' +
+                '<div class="do-sync" id="do-sync-block-' + scope + '"' + (hidden ? ' style="display:none"' : '') + '>' +
+                '  <div class="do-sync__head">' +
+                '    <span class="do-sync__title">' + self._escape(lang.sync_title) + '</span>' +
+                badge +
+                '  </div>' +
+                '  <div class="do-sync__status" id="do-sync-status-' + scope + '" role="status" aria-live="polite">' + self._escape(self._syncLastStatusText || lang.sync_status_loading) + '</div>' +
+                body +
+                '</div>';
+        };
+
+        self._syncPluralSuffix = function (count, locale) {
+            var category = null;
+            try {
+                if (typeof Intl !== 'undefined' && Intl.PluralRules) {
+                    category = new Intl.PluralRules(locale).select(count);
+                }
+            } catch (e) {}
+            if (!category) {
+                var mod10 = Math.abs(count) % 10;
+                var mod100 = Math.abs(count) % 100;
+                if (locale === 'ru') {
+                    if (mod10 === 1 && mod100 !== 11) { category = 'one'; }
+                    else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) { category = 'few'; }
+                    else { category = 'many'; }
+                } else {
+                    category = count === 1 ? 'one' : 'other';
+                }
+            }
+            if (category === 'one') { return '_one'; }
+            if (category === 'few') { return '_few'; }
+            return '_many';
+        };
+
+        self._syncStatusText = function (data, lang) {
+            var status = data && data.status;
+            if (status === SYNC_STATUS_QUEUED) { return lang.sync_status_queued; }
+            if (status === SYNC_STATUS_RUNNING) { return lang.sync_status_running; }
+            if (status === SYNC_STATUS_DONE) {
+                var isRu = lang.today === 'Сегодня';
+                var locale = isRu ? 'ru' : 'en';
+                var fmtLang = { today: lang.today, yesterday: lang.yesterday, is_ru: isRu };
+                var contacts = data.contacts || 0;
+                var deals = data.deals || 0;
+                var contactsLabel = lang['sync_contacts' + self._syncPluralSuffix(contacts, locale)];
+                var dealsLabel = lang['sync_deals' + self._syncPluralSuffix(deals, locale)];
+                var finishedMs = data.finishedAt ? Date.parse(data.finishedAt) : NaN;
+                var stampSuffix = isNaN(finishedMs) ? '' : ' · ' + self._fmtStamp(finishedMs / 1000, fmtLang);
+                return lang.sync_status_done + ': ' + contacts + ' ' + contactsLabel +
+                    ', ' + deals + ' ' + dealsLabel + stampSuffix;
+            }
+            if (status === SYNC_STATUS_FAILED) {
+                var errorText = data.error ? String(data.error) : '';
+                if (!errorText) { return lang.sync_status_failed; }
+                if (errorText.length > SYNC_ERROR_TEXT_MAX_LENGTH) {
+                    errorText = errorText.slice(0, SYNC_ERROR_TEXT_MAX_LENGTH) + '…';
+                }
+                return lang.sync_status_failed + ': ' + errorText;
+            }
+            return lang.sync_status_never;
+        };
+
+        self._syncSetStatusText = function (text) {
+            self._syncLastStatusText = text;
+            ['settings', 'card'].forEach(function (scope) {
+                var el = document.getElementById('do-sync-status-' + scope);
+                if (el && el.textContent !== text) { el.textContent = text; }
+            });
+        };
+
+        self._syncSetButtonBusy = function (busy) {
+            self._syncBusy = !!busy;
+            var lang = self.i18n('userLang');
+            ['settings', 'card'].forEach(function (scope) {
+                var btn = document.getElementById('do-sync-btn-' + scope);
+                if (!btn) { return; }
+                btn.disabled = !!busy;
+                btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+                btn.textContent = busy ? lang.sync_button_busy : lang.sync_button;
+            });
+        };
+
+        self._syncBlocksPresent = function () {
+            return !!(document.getElementById('do-sync-block-settings') || document.getElementById('do-sync-block-card'));
+        };
+
+        self._syncStopPolling = function () {
+            if (self._syncPollTimer) { clearTimeout(self._syncPollTimer); self._syncPollTimer = null; }
+        };
+
+        self._syncSchedulePoll = function () {
+            self._syncStopPolling();
+            if (!self._syncBlocksPresent()) { return; }
+            self._syncPollTimer = setTimeout(function () {
+                self._syncPollTimer = null;
+                if (!self._syncBlocksPresent()) { return; }
+                self._syncFetchStatus().then(function (resp) {
+                    self._syncHandleStatusResponse(resp);
+                }).catch(function () {
+                    self._syncSetStatusText(self.i18n('userLang').sync_error_network);
+                    self._syncSchedulePoll();
+                });
+            }, SYNC_POLL_INTERVAL_MS);
+        };
+
+        self._syncHandleStatusResponse = function (resp) {
+            var lang = self.i18n('userLang');
+            if (resp.status === 200) {
+                self._syncSetStatusText(self._syncStatusText(resp.body, lang));
+                if (resp.body && (resp.body.status === SYNC_STATUS_QUEUED || resp.body.status === SYNC_STATUS_RUNNING)) {
+                    self._syncSetButtonBusy(true);
+                    self._syncSchedulePoll();
+                } else {
+                    self._syncSetButtonBusy(false);
+                }
+                return;
+            }
+            if (resp.status === 401) {
+                self._syncSetStatusText(lang.sync_error_401);
+                self._syncSetButtonBusy(false);
+                return;
+            }
+            self._syncSetStatusText(lang.sync_error_network);
+            self._syncSetButtonBusy(false);
+        };
+
+        self._syncParseResponse = function (res) {
+            var status = res.status;
+            return res.json().then(function (body) {
+                var result = (body && typeof body === 'object' && body.result !== undefined) ? body.result : body;
+                return { status: status, body: result || {} };
+            }).catch(function () {
+                return { status: status, body: {} };
+            });
+        };
+
+        self._syncUrl = function (query) {
+            if (!self._socketUrl) { return ''; }
+            return self._socketUrl + SYNC_ENDPOINT_PATH + (query ? self._qs(query) : '');
+        };
+
+        self._syncStart = function () {
+            self._readSettings();
+            var url = self._syncUrl();
+            if (!url) {
+                var err = new Error('sync url is not configured');
+                err.code = 'no_url';
+                return Promise.reject(err);
+            }
+            return fetch(url, {
+                method: 'POST',
+                credentials: 'omit',
+                headers: {
+                    'Authorization': 'Bearer ' + self._token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ amoUserId: self._getUserId() })
+            }).then(self._syncParseResponse);
+        };
+
+        self._syncFetchStatus = function () {
+            self._readSettings();
+            var url = self._syncUrl({ amoUserId: self._getUserId() });
+            if (!url) {
+                var err = new Error('sync url is not configured');
+                err.code = 'no_url';
+                return Promise.reject(err);
+            }
+            var init = {
+                method: 'GET',
+                credentials: 'omit',
+                headers: { 'Authorization': 'Bearer ' + self._token }
+            };
+            var timer = null;
+            if (typeof AbortController !== 'undefined') {
+                var controller = new AbortController();
+                init.signal = controller.signal;
+                timer = setTimeout(function () { controller.abort(); }, SYNC_STATUS_FETCH_TIMEOUT_MS);
+            }
+            var clear = function () { if (timer) { clearTimeout(timer); timer = null; } };
+            return fetch(url, init).then(self._syncParseResponse).then(function (r) {
+                clear();
+                return r;
+            }, function (e) {
+                clear();
+                throw e;
+            });
+        };
+
+        self._syncRun = function () {
+            var lang = self.i18n('userLang');
+            self._syncSetButtonBusy(true);
+            self._syncSetStatusText(lang.sync_status_queued);
+            return self._syncStart().then(function (resp) {
+                if (resp.status === 202) {
+                    self._syncSetStatusText(lang.sync_status_queued);
+                    self._syncSchedulePoll();
+                    return;
+                }
+                if (resp.status === 409) {
+                    self._syncSetStatusText(lang.sync_status_running);
+                    self._syncSchedulePoll();
+                    return;
+                }
+                if (resp.status === 429) {
+                    var minutes = Math.max(1, Math.ceil((Number(resp.body && resp.body.retryAfterSec) || 0) / 60));
+                    self._syncSetStatusText(lang.sync_error_429_prefix + ' ' + minutes + ' ' + lang.sync_error_429_suffix);
+                    self._syncSetButtonBusy(false);
+                    return;
+                }
+                if (resp.status === 401) {
+                    self._syncSetStatusText(lang.sync_error_401);
+                    self._syncSetButtonBusy(false);
+                    return;
+                }
+                if (resp.status === 403) {
+                    self._syncSetStatusText(lang.sync_error_403);
+                    self._syncSetButtonBusy(false);
+                    return;
+                }
+                if (resp.status === 502 && resp.body && resp.body.reason === 'amocrm_unauthorized') {
+                    self._syncSetStatusText(lang.sync_error_amo_auth);
+                    self._syncSetButtonBusy(false);
+                    return;
+                }
+                self._syncSetStatusText(lang.sync_error_network);
+                self._syncSetButtonBusy(false);
+            }).catch(function () {
+                self._syncSetStatusText(lang.sync_error_network);
+                self._syncSetButtonBusy(false);
+            });
+        };
+
+        self._syncShowConfirm = function (scope, triggerBtn) {
+            var confirm = document.getElementById('do-sync-confirm-' + scope);
+            if (!confirm) { return; }
+            confirm.style.display = '';
+            if (triggerBtn) {
+                triggerBtn.style.display = 'none';
+                triggerBtn.setAttribute('aria-expanded', 'true');
+            }
+            self._syncConfirmTrigger = triggerBtn;
+            var cancelBtn = document.getElementById('do-sync-confirm-cancel-' + scope);
+            if (cancelBtn) { try { cancelBtn.focus(); } catch (e) {} }
+        };
+
+        self._syncHideConfirm = function (scope) {
+            var confirm = document.getElementById('do-sync-confirm-' + scope);
+            if (confirm) { confirm.style.display = 'none'; }
+            var btn = document.getElementById('do-sync-btn-' + scope);
+            if (btn) {
+                btn.style.display = '';
+                btn.setAttribute('aria-expanded', 'false');
+            }
+            if (self._syncConfirmTrigger) {
+                try { self._syncConfirmTrigger.focus(); } catch (e) {}
+                self._syncConfirmTrigger = null;
+            }
+        };
+
+        self._syncRequestStatus = function () {
+            self._syncLastFetchAt = Date.now();
+            self._syncFetchStatus().then(function (resp) {
+                self._syncHandleStatusResponse(resp);
+            }).catch(function (err) {
+                var lang = self.i18n('userLang');
+                self._syncSetStatusText(err && err.code === 'no_url' ? lang.sync_status_never : lang.sync_error_network);
+            });
+        };
+
+        self._syncBind = function (scope) {
+            var root = document.getElementById('do-sync-block-' + scope);
+            if (!root) { return; }
+            if (self._syncBusy) { self._syncSetButtonBusy(true); }
+
+            var elapsed = Date.now() - self._syncLastFetchAt;
+            if (!self._syncPollTimer && (self._syncBusy || elapsed >= SYNC_STATUS_FETCH_THROTTLE_MS)) {
+                self._syncRequestStatus();
+            }
+
+            if (root.getAttribute('data-do-sync-bound') === '1') { return; }
+            root.setAttribute('data-do-sync-bound', '1');
+
+            var btn = document.getElementById('do-sync-btn-' + scope);
+            var confirm = document.getElementById('do-sync-confirm-' + scope);
+            var runBtn = document.getElementById('do-sync-confirm-run-' + scope);
+            var cancelBtn = document.getElementById('do-sync-confirm-cancel-' + scope);
+
+            if (btn) {
+                btn.addEventListener('click', function () { self._syncShowConfirm(scope, btn); });
+            }
+            if (runBtn) {
+                runBtn.addEventListener('click', function () { self._syncHideConfirm(scope); self._syncRun(); });
+            }
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', function () { self._syncHideConfirm(scope); });
+            }
+            if (confirm) {
+                confirm.addEventListener('keydown', function (e) {
+                    if (e && e.key === 'Escape') { self._syncHideConfirm(scope); }
+                });
+            }
+        };
+
+        self._resolveSettingsContainer = function (arg) {
+            try {
+                if (arg && arg.jquery && arg.length) { return arg[0]; }
+            } catch (e) {}
+            try {
+                if (arg && arg.nodeType === 1) { return arg; }
+            } catch (e) {}
+            try {
+                var doc = self._doc();
+                var found = doc.querySelector('.widget-settings') || doc.querySelector('.widget_settings_block');
+                if (found) { return found; }
+            } catch (e) {}
+            return null;
+        };
+
+        /* ================= Callbacks виджета ================= */
+
+        this.callbacks = {
+            render: function () {
+                var lang = self.i18n('userLang');
+                self._readSettings();
+                try {
+                    self._injectStyles();
+                    var html = '' +
+                        '<div class="do-alert" id="do-alert" role="alert"' + (self._alertText ? '' : ' style="display:none"') + '>' + self._escape(self._alertText) + '</div>' +
+                        '<div class="do-card" id="do-card-block" style="display:none">' +
+                        '  <div class="do-card__title">' + lang.card_title + '</div>' +
+                        '  <div class="do-card__label">' + lang.card_call_title + '</div>' +
+                        '  <div id="do-card-phones"></div>' +
+                        '  <div class="do-card__label">' + lang.card_records + '</div>' +
+                        '  <div id="do-card-recs"></div>' +
+                        '</div>' +
+                        self._syncHtml('card', lang, true, true);
+
+                    self.render_template({
+                        caption: { class_name: 'deal-opener-widget', html: '' },
+                        body: html,
+                        render: ''
+                    }, {});
+                } catch (e) {}
+                // Реконнект здесь, а не только в init: init при init_once
+                // вызывается один раз за сессию, render же срабатывает на
+                // каждой странице с локацией виджета.
+                self._connectSocket();
+                self._renderCardSection();
+                self._restoreCallPanel();
+                return true;
+            },
+
+            init: function () {
+                self._connectSocket();
+                self._restoreCallPanel();
+                self._bindPhoneAction();
+                return true;
+            },
+
+            bind_actions: function () {
+                $(document).off('page:changed.dealOpener').on('page:changed.dealOpener', function () {
+                    // Страховка для страниц, где render не вызывается
+                    // (панель виджетов на списках свёрнута).
+                    self._connectSocket();
+                    self._cardKey = '';
+                    self._renderCardSection();
+                });
+                return true;
+            },
+
+            destroy: function () {
+                // amoCRM — SPA: destroy срабатывает при каждой навигации,
+                // а init при init_once повторно не вызовется. Закрывать сокет
+                // здесь нельзя — соединение умрёт до перезагрузки вкладки.
+                // page:changed поднимет его обратно, если что-то отвалилось.
+                return true;
+            },
+
+            onSave: function () {
+                self._authFailed = false;
+                self._seenEvents = {};
+                self._closeSocket();
+                self._connectSocket();
+                self._syncLastFetchAt = 0;
+                self._syncLastStatusText = '';
+                self._syncSetButtonBusy(false);
+                self._syncStopPolling();
+                return true;
+            },
+
+            settings: function (arg) {
+                try {
+                    self._injectStyles();
+                    var lang = self.i18n('userLang');
+                    if (self._doc().getElementById('do-sync-block-settings')) {
+                        self._syncBind('settings');
+                        return true;
+                    }
+                    var container = self._resolveSettingsContainer(arg);
+                    if (!container) { return true; }
+                    var wrapper = self._doc().createElement('div');
+                    wrapper.innerHTML = self._syncHtml('settings', lang, false, self._isAmoAdmin());
+                    container.appendChild(wrapper);
+                    self._syncBind('settings');
+                } catch (e) {}
+                return true;
+            }
+        };
+
+        return this;
+    };
+
+    return CustomWidget;
+});

@@ -1,0 +1,38 @@
+define([], function() {
+	"use strict";
+
+	let App = null;
+	let port = null;
+	let servers = [];
+
+	class SocketConnector {
+
+		constructor(AppObj) {
+			App = AppObj
+			this.code = App.name.toLowerCase();
+		};
+
+		async getSocketUrl() {
+			const domain = await this.getDomain();
+			return `wss://${domain}:${port}/${this.code}`
+		};
+
+		async getDomain() {
+			if (servers.length == 0) {
+				await this.load();
+			}
+			const domain = servers[Math.floor(Math.random() * servers.length)];
+			servers = servers.filter((item) => item != domain);
+			return domain;
+		};
+
+		async load() {
+			await $.getJSON(`${App.url}/websocket/${this.code}.json`, function({ socket }) {
+				port = socket.port
+				servers = [...new Set(socket.servers)];
+			});
+		};
+	};
+	
+	return SocketConnector;
+});

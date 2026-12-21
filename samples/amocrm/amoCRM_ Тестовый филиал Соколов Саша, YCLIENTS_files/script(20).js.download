@@ -1,0 +1,10 @@
+define([
+	localStorage["f5_finder_DebugUrl"] || "./widget.js",
+], (w) => {
+	return function () {
+		if (!w) {
+			throw new Error("Widget is not defined!");
+		}
+		return w.call(this);
+	};
+});

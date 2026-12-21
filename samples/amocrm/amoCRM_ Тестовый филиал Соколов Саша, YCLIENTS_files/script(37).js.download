@@ -1,0 +1,1279 @@
+
+'use strict';
+define(function (require) {
+    const $        = require('jquery');
+    const Modal    = require('lib/components/base/modal');
+    const Utils    = require('./libs/utils.js');
+    const Yclients = require('./libs/yclients.js');
+    return function () {
+        const {widget: {version: VERSION}} = require('json!./manifest.json');
+        const self                         = this;
+        this.widgetCode = 'amo_yclients';
+        this.utils = new Utils(self);
+        let record      = {};
+        let yclients    = null;
+        let is_editing  = false;
+        let area        = '';
+        let modalWindow = null;
+        let changeGroup = false;
+        let changeInput = false;
+        const GROUP_COLORS = [
+            '#C4D4E0',
+            '#9AABB9',
+            '#E2B49A',
+            '#E9C77B',
+        ];
+        Object.defineProperties(self, {
+            'cssPath'       : {
+                get() {
+                    const cssPath = self.params.path + '/css/';
+                    Object.defineProperty(this, 'cssPath', {
+                        value : cssPath,
+                    });
+                    return cssPath;
+                },
+                configurable : true,
+            },
+            'baseTemplates' : {
+                get() {
+                    const templatePath = self.params.path.substr(1) + '/templates/';
+                    Object.defineProperty(this, 'baseTemplates', {
+                        value : templatePath,
+                    });
+                    return templatePath;
+                },
+                configurable : true,
+            }
+        });
+        this.getErrorModal = function (message) {
+            return new Modal({}).showError(message, false);
+        };
+        this.prepareManagersForTemplate = function (preparingManagers) {
+            let items      = [];
+            let groups     = APP.constant('groups');
+            let managers   = APP.constant('managers');
+            let colorIndex = 0;
+            for (let groupId in groups) {
+                if (!groups.hasOwnProperty(groupId)) {
+                    continue;
+                }
+                let firstItem  = true;
+                let group      = {};
+                for (let managerId in managers) {
+                    if (!managers.hasOwnProperty(managerId) || managers[managerId].group !== groupId
+                        || !managers[managerId].active) {
+                        continue;
+                    }
+                    let checked = preparingManagers.includes(managerId);
+                    group[managerId] = {
+                        id            : managerId,
+                        name          : groupId,
+                        option        : managers[managerId].option,
+                        group_before  : (
+                            firstItem ? {
+                                id         : groupId,
+                                title      : groups[groupId],
+                                name       : 'group',
+                                is_checked : preparingManagers.includes(groupId),
+                            } : false
+                        ),
+                        bg_color      : GROUP_COLORS[colorIndex],
+                        name_is_array : true,
+                        is_checked    : checked,
+                    };
+                    firstItem = false;
+                }
+                items.push(group);
+                colorIndex++;
+                if (colorIndex >= GROUP_COLORS.length) {
+                    colorIndex -= GROUP_COLORS.length;
+                }
+            }
+            return items;
+        };
+        this.callbacks = {
+            render: function () {
+                if (APP.widgets.system.area === 'lcard' && APP.data.current_card.id === 0) {
+                    return true;
+                };
+                area = APP.getV3WidgetsArea();
+                yclients = new Yclients({
+                    'utils'      : self.utils,
+                    'container'  : self.utils.id() + ' .widget-wrap',
+                    'amo_domain' : self.system().subdomain,
+                    'SELF'       : self,
+                });
+                if (APP.widgets.system.area === 'lcard') {
+                    self.utils.appendCss('widget');
+                    self.render_template({
+                        caption : {
+                            class_name : 'title-wrap',
+                            html       : ''
+                        },
+                        body    : '',
+                        render  :
+                        '<div class="wrapper">' +
+                        '<div class="widget-wrap"></div>' +
+                        '</div>'
+                    });
+                    $('div[data-code="' + self.params.widget_code + '"]').attr('id', self.utils.id('', false));
+                } else if (APP.widgets.system.area === 'settings'){
+                    self.utils.appendCss('settings');
+                }
+                return true;
+            },
+            init: function () {
+                return true;
+            },
+            bind_actions: function () {
+                $(document).off(self.ns);
+                if (['settings.widgets', 'advanced_settings'].includes(area)) {
+                    return true;
+                }
+                $(self.utils.id() + '.title-wrap').one(APP.click_event + self.ns, function () {
+                    yclients.init(self.utils.getLeadId(), true);
+                })
+                let branching = function (recordTypeId) {
+                    if (recordTypeId == 0) {
+                        if (is_editing) {
+                            yclients.staff(record.company_id, is_editing);
+                        } else {
+                            yclients.select_type();
+                        }
+                    } else if (recordTypeId == 1) {
+                        record.is_multi = false;
+                        yclients.staff(record.company_id, is_editing);
+                    } else if (recordTypeId == 2) {
+                        record.is_multi = true;
+                        yclients.staff(record.company_id, is_editing);
+                    }
+                };
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .book-record', function (e) {
+                    let $form   = $(this).closest('form');
+                    let reEmail = /[A-Z0-9._%+-]+@[A-Z0-9.-]+.[A-Z]{2,4}/im;
+                    let $email  = $form.find('#email');
+                    e.stopPropagation();
+                    e.preventDefault();
+                    self.utils.loader(true);
+                    if ($email.val() !== '' && !reEmail.test($email.val())) {
+                        $email
+                            .animate({opacity: 0.2}, 500)
+                            .addClass('error-input')
+                            .animate({opacity: 1}, 500, 'swing', function(){
+                                $email.removeClass('error-input');
+                            });
+                        self.utils.loader(false);
+                        return false;
+                    }
+                    record.fullname        = $form.find('#fullname').val();
+                    record.email           = $email.val();
+                    record.phone           = $form.find('#phone').val();
+                    record.notify_by_sms   = $form.find('#notify_by_sms').val();
+                    record.notify_by_email = $form.find('#notify_by_email').val();
+                    record.comment         = $form.find('#comment').val();
+                    $.get(self.utils.getUrl('lead', 'company'), {
+                        amo_domain : self.system().subdomain,
+                    }).done(function (response) {
+                        if (response.success) {
+                            if (response.data.length === 1) {
+                                record.company_id             = response.data[0].id;
+                                record.company_title          = response.data[0].title;
+                                record.company_record_type_id = response.data[0].record_type_id;
+                                branching(record.company_record_type_id);
+                            } else {
+                                yclients.company(response.data, is_editing);
+                            }
+                        } else {
+                            self.utils.error(response.error);
+                        }
+                    }).fail(function () {
+                        self.utils.error(self.i18n('errors.server_error'));
+                    }).always(function () {
+                        self.utils.loader(false);
+                    });
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-company', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    record.company_id             = $(this).data('company_id');
+                    record.company_title          = $(this).data('company_title');
+                    record.company_record_type_id = $(this).data('company_record_type_id');
+                    branching(record.company_record_type_id);
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-record-type', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    let type = $(this).data('record_type_id');
+                    record.is_multi = (type == 1) ? false : true;
+                    yclients.staff(record.company_id, is_editing);
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-staff', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    record.staff_id   = $(this).data('staff_id');
+                    record.staff_name = $(this).data('staff_name');
+                    if (record.is_multi) {
+                        yclients.service(record.company_id);
+                    } else {
+                        yclients.service(record.company_id, record.staff_id, is_editing);
+                    }
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-service', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    record.service_id    = $(this).data('service_id');
+                    record.service_name  = $(this).data('service_name');
+                    record.seance_length = $(this).data('seance_length');
+                    yclients.date(
+                        record.company_id,
+                        record.staff_id,
+                        record.service_id,
+                        record.is_multi,
+                        is_editing
+                    );
+                });
+                $(document)
+                    .on(APP.click_event + self.ns, `${self.utils.id()} .new-service-wrapper .step-to-the-future`,
+                        function (e) {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            let checkboxes = $('.yclients-service.is-checked', self.utils.id());
+                            if (checkboxes.length === 0) {
+                                self.utils.error(self.i18n('errors.choose_service'));
+                                return false;
+                            }
+                            let services = {};
+                            checkboxes.each(function() {
+                                let $parent = $(this).parent();
+                                services[$parent.data('service_id')] = {
+                                    name : $parent.data('service_name'),
+                                    seance_length : $parent.data('seance_length'),
+                                };
+                            });
+                            record.services = services;
+                            let serviceIds  = _.keys(services);
+                            yclients.date(
+                                record.company_id,
+                                record.staff_id,
+                                serviceIds,
+                                record.is_multi,
+                                is_editing
+                            );
+                        },
+                    );
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-date', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    record.date = $(this).data('date');
+                    if (record.is_multi) {
+                        yclients.event(
+                            record.company_id,
+                            record.service_id,
+                            record.date
+                        );
+                    } else {
+                        let serviceIds = _.keys(record.services);
+                        yclients.time(
+                            record.company_id,
+                            record.staff_id,
+                            serviceIds,
+                            record.date,
+                            is_editing
+                        );
+                    }
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-time', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    record.time = $(this).data('time');
+                    if (is_editing) {
+                        yclients.confirm(
+                            record.company_title,
+                            record.fullname,
+                            record.phone,
+                            record.email,
+                            record.notify_by_sms,
+                            record.notify_by_email,
+                            record.comment,
+                            record.staff_name,
+                            record.service_name,
+                            record.date,
+                            record.time,
+                            is_editing,
+                            record.is_multi
+                        );
+                    } else {
+                        yclients.labels(record.company_id, is_editing);
+                    }
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .label-wrapper .step-to-the-future', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    let $inp = $(`${self.utils.id()} div#labelsCategory input[name=tags]`);
+                    let labels = {};
+                    for(let i=0; i<$inp.length; i++) {
+                        if ($inp[i].checked) {
+                            labels[$inp[i].value] = $($inp[i]).next().html();
+                        }
+                    }
+                    record.label = labels;
+                    let names = '';
+                    for (let key in record.services) {
+                        names += record.services[key].name + '<br>';
+                    }
+                    let serviceNames = record.is_multi ? record.service_name : names;
+                    yclients.confirm(
+                        record.company_title,
+                        record.fullname,
+                        record.phone,
+                        record.email,
+                        record.notify_by_sms,
+                        record.notify_by_email,
+                        record.comment,
+                        record.staff_name,
+                        serviceNames,
+                        record.date,
+                        record.time,
+                        is_editing,
+                        record.is_multi
+                    );
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .choose-event', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if ($(this).hasClass('full')) {
+                        self.utils.error(self.i18n('errors.selected_event_is_full'));
+                        return true;
+                    }
+                    record.event_id   = $(this).data('event_id');
+                    record.time       = $(this).data('time');
+                    record.staff_name = $(this).data('staff_name');
+                    record.staff_id   = $(this).data('staff_id');
+                    if (is_editing) {
+                        yclients.confirm(
+                            record.company_title,
+                            record.fullname,
+                            record.phone,
+                            record.email,
+                            record.notify_by_sms,
+                            record.notify_by_email,
+                            record.comment,
+                            record.staff_name,
+                            record.service_name,
+                            record.date,
+                            record.time,
+                            is_editing,
+                            record.is_multi
+                        );
+                    } else {
+                        yclients.labels(record.company_id, is_editing);
+                    }
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .create-record', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    let serviceIds = record.is_multi ? record.service_id : record.services;
+                    yclients.record(
+                        self.utils.getLeadId(),
+                        record.company_id,
+                        record.company_title,
+                        record.fullname,
+                        record.phone,
+                        record.email,
+                        record.notify_by_sms,
+                        record.notify_by_email,
+                        record.comment,
+                        record.staff_id,
+                        record.staff_name,
+                        serviceIds,
+                        record.seance_length,
+                        record.date,
+                        record.time,
+                        record.event_id,
+                        record.label
+                    );
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .editing-record', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    let serviceIds = record.is_multi ? record.service_id : record.services;
+                    yclients.editing(
+                        self.utils.getLeadId(),
+                        record.company_id,
+                        record.company_title,
+                        record.fullname,
+                        record.phone,
+                        record.email,
+                        record.notify_by_sms,
+                        record.notify_by_email,
+                        record.comment,
+                        record.staff_id,
+                        record.staff_name,
+                        serviceIds,
+                        record.seance_length,
+                        record.date,
+                        record.time,
+                        record.event_id
+                    );
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .back-to-the-future', function () {
+                    self.utils.loader(true);
+                    let getCompany = function () {
+                        $.get(self.utils.getUrl('lead', 'company'), {
+                            amo_domain : self.system().subdomain,
+                        }).done(function (response) {
+                            if (response.success) {
+                                if (response.data.length === 1) {
+                                    yclients.init(
+                                        self.utils.getLeadId(),
+                                        true,
+                                        record
+                                    );
+                                } else {
+                                    yclients.company(response.data, is_editing);
+                                }
+                            } else {
+                                self.utils.error(response.error);
+                            }
+                        }).fail(function () {
+                            self.utils.error(self.i18n('errors.server_error'));
+                        }).always(function () {
+                            self.utils.loader(false);
+                        });
+                    };
+                    let serviceIds = record.is_multi ? record.service_id : _.keys(record.services);
+                    if ($(self.utils.id() + ' .company-wrapper').length) {
+                        yclients.init(
+                            self.utils.getLeadId(),
+                            true,
+                            record
+                        );
+                    } else if ($(self.utils.id() + ' .select_type-wrapper').length
+                        || $(self.utils.id() + ' .staff-wrapper').length
+                    ) {
+                        if (record.company_record_type_id == 0 && $(self.utils.id() + ' .staff-wrapper').length) {
+                            if (is_editing) {
+                                getCompany();
+                            } else {
+                                yclients.select_type();
+                            }
+                        } else {
+                            getCompany();
+                        }
+                    } else if ($(self.utils.id() + ' .service-wrapper').length || $(self.utils.id() + ' .new-service-wrapper').length) {
+                        yclients.staff(record.company_id, is_editing);
+                    } else if ($(self.utils.id() + ' .date-wrapper').length) {
+                        if (record.is_multi) {
+                            yclients.service(record.company_id);
+                        } else {
+                            yclients.service(record.company_id, record.staff_id, is_editing);
+                        }
+                    } else if ($(self.utils.id() + ' .events-wrapper').length || $(self.utils.id() + ' .time-wrapper').length) {
+                        yclients.date(
+                            record.company_id,
+                            record.staff_id,
+                            serviceIds,
+                            record.is_multi,
+                            is_editing
+                        );
+                    } else if ($(self.utils.id() + ' .label-wrapper').length) {
+                        yclients.time(
+                            record.company_id,
+                            record.staff_id,
+                            serviceIds,
+                            record.date,
+                            is_editing
+                        );
+                    } else if ($(self.utils.id() + ' .confirm-wrapper').length) {
+                        if (record.is_multi) {
+                            yclients.event(
+                                record.company_id,
+                                record.service_id,
+                                record.date
+                            );
+                        } else {
+                            if (is_editing) {
+                                yclients.time(
+                                    record.company_id,
+                                    record.staff_id,
+                                    serviceIds,
+                                    record.date,
+                                    is_editing
+                                );
+                            } else {
+                                yclients.labels(record.company_id, is_editing);
+                            }
+                        }
+                    }
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .cancel-editing', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    is_editing = false;
+                    yclients.init(self.utils.getLeadId(), true);
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .edit-record', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    is_editing = true;
+                    yclients.edit(self.utils.getLeadId(), true);
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .delete-record', function (e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    is_editing = false;
+                    yclients.delete(
+                        self.utils.getLeadId()
+                    );
+                });
+                $(document).on(APP.click_event + self.ns, self.utils.id() + ' .category-title', function () {
+                    $(this).next('.category-block').slideToggle();
+                    if ($('.icon-arrow-down', this).length > 0) {
+                        $('.separater-arrow', this).html('<span class="icon icon-arrow-top"></span>');
+                    } else {
+                        $('.separater-arrow', this).html('<span class="icon icon-arrow-down"></span>');
+                    }
+                });
+                $(document).on(APP.input_event + self.ns, self.utils.id() + ' input[name="search_service"]', function () {
+                    if (!$(this).val()) {
+                        $('.list-item-grid').show();
+                        return true;
+                    }
+                    let search_value = $(this).val().toLowerCase();
+                    $('.list-item-grid').each(function() {
+                        if ($(this).find('h4').text().toLowerCase().indexOf(search_value) === -1) {
+                            $(this).hide();
+                        } else {
+                            $(this).show();
+                        }
+                    })
+                });
+                return true;
+            },
+            settings: function ($modalBlock) {
+                const CODE = self.params.widget_code;
+                $(document).off(self.ns);
+                $(self.utils.id()).off(self.ns);
+                self.utils.appendCss('settings_v5');
+                const $modalBody           = $modalBlock.parents('.modal-body');
+                const $alreadyInstalled    = $('#already_installed', $modalBlock);
+                const widgetInstallEvent   = `widget:${CODE}:installed`;
+                const widgetUninstallEvent = `widget:${CODE}:removed`;
+                const accountId            = APP.constant('account').id;
+                const $saveButton          = $(`#save_${self.params.widget_code}`, $modalBlock);
+                const widgetIsInstalled    = self.params.status === 'installed';
+                let installed = self.params.already_installed === 'Y';
+                $modalBody.closest('.modal-body').attr('id', self.utils.id('', false));
+                $modalBody.find('#widget_settings__fields_wrapper .widget_settings_block__item_field').hide();
+                let checkChangeYclientsAccaunt = false;
+                let changeYclientsAccaunt      = true;
+                let oldYclientsLogin           = '';
+                if (widgetIsInstalled) {
+                    $(self.utils.id() + ' .widget_settings_block__fields').before(
+                        '<div class="setting-loader-wrapper">'
+                        + '<span class="pipeline_leads__load_more__spinner spinner-icon spinner-icon-abs-center settings-spinner">'
+                        + '</span></div>',
+                    );
+                    Promise.all([
+                        self.utils.post(self.utils.getUrl('settings', 'init'), {}),
+                        self.utils.getTemplatePromise('settings/agree5'),
+                    ]).then(([response, agreeTemplate]) => {
+                            oldYclientsLogin = response === null ? '': response.yclients.login;
+                            $(self.utils.id() + ' .setting-loader-wrapper').replaceWith(
+                                agreeTemplate.render({
+                                    id                : self.utils.id('agree', false),
+                                    amo_email         : APP.widgets.system.amouser,
+                                    yclients_login    : response !== null ? response.yclients.login : '',
+                                    yclients_password : response !== null ? response.yclients.password : '',
+                                    first_install     : self.params.already_installed === undefined,
+                                    widget_code       : CODE,
+                                    widget_installed  : installed,
+                                }),
+                            );
+                        }).catch(response => {
+                            let yclientsRequisites = response.data.yclients;
+                            oldYclientsLogin       = yclientsRequisites.login;
+                            self.utils.getTemplatePromise('settings/error').then(template => {
+                                $(self.utils.id() + ' .setting-loader-wrapper').replaceWith(
+                                    template.render({
+                                        error            : response.error,
+                                        base_templates   : '/templates/',
+                                        amo_email        : APP.widgets.system.amouser,
+                                        amo_id           : accountId,
+                                        yclients_login   : yclientsRequisites.login,
+                                        yclients_password: yclientsRequisites.password,
+                                    })
+                                );
+                            });
+                        });
+                } else {
+                    self.utils.getTemplatePromise('settings/loader').then(template => {
+                        $saveButton.parent().append(
+                            template.render({
+                                end_install : self.i18n('settings.end_install'),
+                            }),
+                        );
+                        $saveButton.hide();
+                        for (let i = 1; i < 20; i++) {
+                            self.utils.sleep(i * 1000).then(() => {
+                                if (i % 4 === 0) {
+                                    $('.pre-loader span').text(self.i18n('settings.end_install'));
+                                } else {
+                                    $('.pre-loader span').append('.');
+                                }
+                                if (i === 3) {
+                                    $saveButton.trigger('click', [true]);
+                                }
+                            });
+                        }
+                    });
+                }
+                if (self.params.already_installed === 'Y') {
+                    $(self.utils.id() + ` #save_${self.params.widget_code}`).on(APP.click_event + self.ns, function (e) {
+                        if (oldYclientsLogin === ''
+                            || oldYclientsLogin === $(self.utils.id() + ' input#yclientsLogin').val()
+                            || !changeYclientsAccaunt
+                        ) {
+                            return true;
+                        }
+                        e.stopPropagation();
+                        e.preventDefault();
+                        checkChangeYclientsAccaunt = true;
+                        self.utils.getTemplatePromise('settings/modal').then(template => {
+                            modalWindow = new Modal({
+                                init   : function ($modal_body) {
+                                    $modal_body
+                                        .trigger('modal:loaded')
+                                        .html(template.render())
+                                        .width(460)
+                                        .height(120)
+                                        .css('padding', '40px 20px 20px 20px')
+                                        .trigger('modal:centrify')
+                                        .append(
+                                            '<span class="modal-body__close"><span class="icon icon-modal-close"></span></span>')
+                                        .attr('id', self.utils.id('modal', false));
+                                },
+                                destroy: function () {
+                                    modalWindow = null;
+                                }
+                            });
+                        });
+                    });
+                    $(document).on(APP.click_event + self.ns, 'button#acceptChangeAccaunt', function () {
+                        changeYclientsAccaunt      = false;
+                        checkChangeYclientsAccaunt = false;
+                        let $modal = $('div#' + self.utils.id('modal', false));
+                        let $close = $modal.find('span.modal-body__close');
+                        $close.trigger(APP.click_event);
+                        $(`#save_${self.params.widget_code}`).trigger(APP.click_event);
+                    });
+                    $(document).on(APP.click_event + self.ns, 'button#cancelChangeAccaunt', function () {
+                        let $modal = $('div#' + self.utils.id('modal', false));
+                        let $close = $modal.find('span.modal-body__close');
+                        $close.trigger(APP.click_event);
+                    });
+                }
+                $(document).off(`${widgetInstallEvent} ${widgetUninstallEvent}`);
+                $modalBody
+                    .off(self.ns)
+                    .on(APP.click_event + self.ns, '.eyes-yclients', function () {
+                        let $icon  = $(this);
+                        let $input = $icon.siblings('input');
+                        if ($icon.hasClass('icon-strikeout-eye')) {
+                            $input.attr('type', 'text');
+                            $icon.removeClass('icon-strikeout-eye').addClass('icon-eye');
+                        } else {
+                            $icon.removeClass('icon-eye').addClass('icon-strikeout-eye');
+                            $input.attr('type', 'password');
+                        }
+                    });
+                $(`#save_${self.params.widget_code}`).on(APP.click_event + self.ns, function (e, savedOnServer) {
+                    if (savedOnServer) {
+                        return;
+                    }
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const $button = $(this);
+                    if ($button.hasClass('button-input-disabled')) {
+                        return;
+                    }
+                    $button.trigger('button:save:disable').trigger('button:load:start');
+                    if (checkChangeYclientsAccaunt) {
+                        $button.trigger('button:load:stop').trigger('button:save:enable');
+                        return;
+                    }
+                    $(self.utils.id() + ' .settings-input').removeClass('error-input');
+                    let $yclientsLogin    = $(self.utils.id() + ' input#yclientsLogin');
+                    let $yclientsPassword = $(self.utils.id() + ' input#yclientsPassword');
+                    if (!$yclientsLogin.val()) {
+                        $yclientsLogin.addClass('error-input');
+                        $button.trigger('button:load:stop').trigger('button:save:enable').trigger('button:save:error');
+                        return;
+                    }
+                    self.utils.post(
+                        self.utils.getUrl('settings', 'save'),
+                        {
+                            yclients_login   : $yclientsLogin.val(),
+                            yclients_password: $yclientsPassword.val(),
+                        },
+                    ).then(response => {
+                        self.params.already_installed = 'Y';
+                        $($alreadyInstalled).val('Y');
+                        $(self.utils.id() + ' .agree-wrapper').removeClass('error-block');
+                        $button.trigger('button:load:stop')
+                            .trigger('button:save:enable')
+                            .trigger(APP.click_event, [true]);
+                    }).catch(response => {
+                        $button.trigger('button:load:stop').trigger('button:save:enable').trigger('button:save:error');
+                        let message = self.i18n('errors.incorrect_details');
+                        if (response.data.yclients_login) {
+                            $yclientsLogin.addClass('error-input');
+                            $yclientsPassword.addClass('error-input');
+                        } else {
+                            message = response.error === undefined || response.error === null
+                                ? self.i18n('errors.server_error')
+                                : response.error;
+                        }
+                        self.utils.error(message);
+                    });
+                });
+                $(`button#${self.params.widget_code}`).on(APP.click_event + self.ns, function (e, savedOnServer) {
+                    if (savedOnServer) {
+                        return;
+                    }
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const $installBtn = $(this);
+                    self.utils.post(
+                        self.utils.getUrl('settings', 'deactivate'),
+                        {
+                            yclients_login   : $(self.utils.id() + ' input#yclientsLogin').val(),
+                            yclients_password: $(self.utils.id() + ' input#yclientsPassword').val(),
+                            status           : 'deactive'
+                        },
+                    ).then(response => {
+                        $installBtn.trigger(APP.click_event, [true]);
+                    }).catch(response => {
+                        let message = response.error === undefined || response.error === null
+                            ? self.i18n('errors.server_error')
+                            : response.error;
+                        self.utils.error(message);
+                    });
+                });
+                return true;
+            },
+            onSave: function () {
+                return true;
+            },
+            advancedSettings : function () {
+                const CODE = self.params.widget_code;
+                self.utils.appendCss('advanced/style');
+                const $page = $('#page_holder');
+                $page.trigger('page:overlay:show');
+                let $area   = $('#work_area');
+                $area.addClass(self.widgetCode);
+                let settings = {};
+                Promise.all([
+                    self.utils.get(self.utils.getUrl('advanced', 'init'), {}),
+                    self.utils.getTemplatePromise('advanced/settings'),
+                ]).then(([response, template]) => {
+                    let key  = `#work_area.${self.widgetCode}`;
+                    settings = response.settings;
+                    $(key).off(self.ns);
+                    let amoManagers = APP.constant('managers');
+                    let managers    = {
+                        0 : {
+                            id     : 0,
+                            option : self.i18n('advanced.choose_manager'),
+                        },
+                    };
+                    for (let key in amoManagers) {
+                        if (!amoManagers[key].active) {
+                            continue;
+                        }
+                        managers[key] = {
+                            id     : key,
+                            option : amoManagers[key].option,
+                        };
+                    }
+                    let preparedGroups         = self.utils.prepareGroups(response.groups, settings.groups);
+                    let preparedGroupsSettings = self.utils.prepareSettingsGroups(response, settings);
+                    settings.groupsSettings    = preparedGroupsSettings;
+                    let preparedMainCompany    = self.utils.prepareMainCompany(response.groups, settings.main_company);
+                    let groupsTitle            = self.i18n('advanced.branches') + ': ' + preparedGroups.checked.toString();
+                    let labels                 = self.utils.prepareLabels(response, settings);
+                    settings.labels            = labels;
+                    let pipelines = self.utils.preparePipelines(response.pipelines);
+                    let scenarios = {
+                        add_note : {
+                            title  : self.i18n('advanced.add_new_record'),
+                            checked: settings.scenarios.add_note.checked,
+                        },
+                        no_create: {
+                            title  : self.i18n('advanced.no_create_lead'),
+                            checked: settings.scenarios.no_create.checked,
+                        },
+                    };
+                    let addTagService = {
+                        title  : self.i18n('advanced.add_tag_service'),
+                        checked: settings.add_tag_service
+                    };
+                    let leadsManager = settings.leads_managers === undefined ? {
+                        group              : [],
+                        contact_responsible: true
+                    } : settings.leads_managers;
+                    let cfs             = APP.constant('account').cf;
+                    let leadCfs         = {
+                        0: {
+                            id    : 0,
+                            option: self.i18n('advanced.choose')
+                        }
+                    };
+                    let contactCfs      = {
+                        0: {
+                            id    : 0,
+                            option: self.i18n('advanced.choose')
+                        }
+                    };
+                    let exceptionFields = ['ID записи, Yclients', 'Время записи, Yclients', 'Дата записи, Yclients', 'ID документа, Yclients', 'Сотрудник, Yclients', 'Длительность процедуры, Yclients', 'Кол-во визитов, Yclients', 'Общая сумма (LTV), Yclients', 'ID клиента, Yclients'];
+                    for (let id in cfs) {
+                        if (exceptionFields.includes(cfs[id].NAME)) {
+                            continue;
+                        }
+                        if (Number(cfs[id].ENTREE_DEALS) === 1 && Number(cfs[id].TYPE_ID) === 1) {
+                            leadCfs[id] = {
+                                id     : id,
+                                option : cfs[id].NAME,
+                            };
+                        }
+                        if (Number(cfs[id].ENTREE_CONTACTS) === 1 && Number(cfs[id].TYPE_ID) === 1) {
+                            contactCfs[id] = {
+                                id     : id,
+                                option : cfs[id].NAME,
+                            };
+                        }
+                    }
+                    let fields = {
+                        fields_record : response.fields_record.length === 0 ? null : response.fields_record,
+                        fields_client : response.fields_client.length === 0 ? null : response.fields_client,
+                        fields_lead   : leadCfs,
+                        fields_contact: contactCfs
+                    };
+                    settings.additional_fields = settings.additional_fields === null || settings.additional_fields === undefined ? {record: {}, client: {}} : settings.additional_fields;
+                    document.getElementById('work-area-' + CODE).innerHTML = template.render({
+                        base_templates     : 'templates/',
+                        groupsItems        : preparedGroups.items,
+                        groupsTitle        : preparedGroups.checked > 0 ? groupsTitle : self.i18n('advanced.choose_branches'),
+                        groupsChecked      : preparedGroups.checked,
+                        groupsItemsTotal   : preparedGroups.total,
+                        mainCompanyItems   : preparedMainCompany.items,
+                        mainCompanyTitle   : preparedMainCompany.checked ? preparedMainCompany.title : self.i18n('advanced.choose_branch'),
+                        mainCompanyChecked : preparedMainCompany.checked,
+                        settings,
+                        pipelines,
+                        managers,
+                        scenarios,
+                        addTagService,
+                        leadsManager       : self.prepareManagersForTemplate(leadsManager.group),
+                        contact_responsible: leadsManager.contact_responsible,
+                        fields
+                    });
+                    let url     = '';
+                    $(key + ' .ycliens-groups-checkboxes_dropdown .checkboxes_dropdown__title_wrapper').addClass('settings-input');
+                    $(key + ' .ycliens-main_company-checkboxes_dropdown .checkboxes_dropdown__title_wrapper').addClass('settings-input');
+                    let inputIsDisable = function ($input, isDisable) {
+                        const $text = $input.closest('.control-checkbox').find('.control-checkbox__text');
+                        const $item = $input.closest('.checkboxes_dropdown__item');
+                        if (isDisable) {
+                            $input.attr('disabled', 'disabled');
+                            $text.addClass('checkboxes_dropdown__label_title-not_active');
+                            $item.addClass('checkboxes_dropdown__label_title-not_active');
+                            if ($input.is(':checked')) {
+                                $input.removeAttr('checked').trigger('change');
+                            }
+                        } else {
+                            $input.removeAttr('disabled');
+                            $text.removeClass('checkboxes_dropdown__label_title-not_active');
+                            $item.removeClass('checkboxes_dropdown__label_title-not_active');
+                        }
+                    };
+                    let groupsCheckboxesDropdownHandler = function (first = false) {
+                        settings.groups = {};
+                        let enabledItems = [];
+                        $(key + ' .ycliens-groups-checkboxes_dropdown input.js-item-checkbox').each(function (index, input) {
+                            const $input = $(input);
+                            const ids    = $input.val().split('-');
+                            const $inputMainCompany = $(key + ' .ycliens-main_company-checkboxes_dropdown input#cbx_drop_main_company_' + ids[1]);
+                            if ($input.is(':checked')) {
+                                if (settings.groups.hasOwnProperty(ids[0])) {
+                                    settings.groups[ids[0]].push(ids[1]);
+                                } else {
+                                    settings.groups[ids[0]] = [ids[1]];
+                                }
+                                if ($.inArray(ids[1], enabledItems) === -1) {
+                                    $inputMainCompany.addClass('active_company');
+                                    if (!settings.main_company) {
+                                        inputIsDisable($inputMainCompany, false);
+                                    }
+                                    enabledItems.push(ids[1]);
+                                }
+                            } else {
+                                if ($.inArray(ids[1], enabledItems) === -1 && !first) {
+                                    $inputMainCompany.removeClass('active_company');
+                                    inputIsDisable($inputMainCompany, true);
+                                }
+                            }
+                        });
+                    };
+                    let mainCompanyCheckboxesDropdownHandler = function (e) {
+                        if (typeof e !== 'undefined') {
+                            e.stopPropagation();
+                            e.preventDefault();
+                        }
+                        settings.main_company = null;
+                        let isCheckedAnyone = $(key + ' .ycliens-main_company-checkboxes_dropdown input:checked').length > 0;
+                        $(key + ' .ycliens-main_company-checkboxes_dropdown input').each(function (index, input) {
+                            const $input = $(input);
+                            if (isCheckedAnyone) {
+                                if (!$input.is(':checked')) {
+                                    inputIsDisable($input, true);
+                                } else {
+                                    if ($input.hasClass('active_company')) {
+                                        settings.main_company = $input.val();
+                                        const $text = $input.closest('.control-checkbox').find('.control-checkbox__text');
+                                        $(key + ' .ycliens-main_company-checkboxes_dropdown .checkboxes_dropdown__checkbox_master.icon')
+                                            .removeClass('icon-checkbox')
+                                            .addClass('icon-checkbox-checked');
+                                        $(key + ' .ycliens-main_company-checkboxes_dropdown .checkboxes_dropdown__title')
+                                            .text($text.attr('title'));
+                                    } else {
+                                        inputIsDisable($input, true);
+                                    }
+                                }
+                            } else {
+                                if ($input.hasClass('active_company')) {
+                                    inputIsDisable($input, false);
+                                }
+                                $(key + ' .ycliens-main_company-checkboxes_dropdown .checkboxes_dropdown__checkbox_master.icon')
+                                    .removeClass('icon-checkbox-checked')
+                                    .addClass('icon-checkbox');
+                                $(key + ' .ycliens-main_company-checkboxes_dropdown .checkboxes_dropdown__title').text(self.i18n('advanced.choose_branch'));
+                            }
+                        });
+                    };
+                    $(document).on('change', '.ycliens-main_company-checkboxes_dropdown input', mainCompanyCheckboxesDropdownHandler);
+                    $(document).on('change', '.ycliens-groups-checkboxes_dropdown input', function () {
+                        groupsCheckboxesDropdownHandler();
+                    });
+                    groupsCheckboxesDropdownHandler(true);
+                    mainCompanyCheckboxesDropdownHandler();
+                    $(key).on(APP.click_event + self.ns, '.filial-title', function () {
+                        let $div = $(this).next();
+                        if ($div.children().length === 0) {
+                            let filial = $div.data('filial');
+                            let type   = $div.data('type');
+                            let group  = {};
+                            let label  = {};
+                            if (type === 'statuses') {
+                                group = settings.groupsSettings[filial];
+                            } else {
+                                label = settings.labels[filial];
+                            }
+                            self.utils.getTemplatePromise(`advanced/tab_leads/block_${type}`).then((template) => {
+                                $div.html(template.render({
+                                    base_templates     : 'templates/',
+                                    id: filial,
+                                    pipelines,
+                                    managers,
+                                    label,
+                                    group
+                                }));
+                            }).catch(error => {
+                                self.getErrorModal(self.i18n('errors.template_error'));
+                            }).finally(() => {
+                                $div.slideDown('slow');
+                                $(this).children('span.icon-down').addClass('icon-up');
+                            });
+                        } else {
+                            if ($div.css('display') === 'none') {
+                                $div.slideDown('slow');
+                                $(this).children('span.icon-down').addClass('icon-up');
+                            } else {
+                                $div.slideUp('slow');
+                                $(this).children('span.icon-down').removeClass('icon-up');
+                            }
+                        }
+                    });
+                    $(key).on('change', '.ycliens-pipeline-select.yclients-event input.pipeline-select__dropdown__item__input', function () {
+                        let event    = $(this).closest('.event-wrapper').data('event');
+                        let filialId = $(this).closest('.event-wrapper').data('filial');
+                        settings.groupsSettings[filialId].events[event].status   = $(this).val();
+                        settings.groupsSettings[filialId].events[event].pipeline = $(this).closest('.pipeline-select').prev('input[type="radio"]').val();
+                    });
+                    $(key).on('change', '.ycliens-pipeline-select.yclients-label input.pipeline-select__dropdown__item__input', function () {
+                        let label    = $(this).closest('.label-wrapper').data('label');
+                        let filialId = $(this).closest('.label-wrapper').data('filial');
+                        settings.labels[filialId].labels[label].status   = $(this).val();
+                        settings.labels[filialId].labels[label].pipeline = $(this).closest('.pipeline-select').prev('input[type="radio"]').val();
+                    });
+                    $(key).on('change', '.yclients-event input[name=manager]', function () {
+                        let filialId = $(this).closest('.managers-wrapper').data('filial');
+                        settings.groupsSettings[filialId].manager = this.value;
+                    });
+                    $(key).on('change', '.yclients-label input[name=manager]', function () {
+                        let filialId = $(this).closest('.managers-wrapper').data('filial');
+                        settings.labels[filialId].manager = this.value;
+                    });
+                    $(key).on('change', '.ycliens-event-checkbox input', function () {
+                        let $event   = $(this).closest('.event-wrapper');
+                        let event    = $event.data('event');
+                        let enabled  = $(this).is(':checked');
+                        let filialId = $event.data('filial');
+                        if (enabled) {
+                            $event.find('.ycliens-pipeline-select').slideDown();
+                        } else {
+                            $event.find('.ycliens-pipeline-select').slideUp();
+                        }
+                        $event.find('.pipeline-select__dropdown__item_selected input').change();
+                        settings.groupsSettings[filialId].events[event].enabled = enabled;
+                    });
+                    $(key).on('change', '.ycliens-label-checkbox input', function () {
+                        let $label   = $(this).closest('.label-wrapper');
+                        let label    = $label.data('label');
+                        let enabled  = $(this).is(':checked');
+                        let filialId = $label.data('filial');
+                        if (enabled) {
+                            $label.find('.ycliens-pipeline-select').slideDown();
+                        } else {
+                            $label.find('.ycliens-pipeline-select').slideUp();
+                        }
+                        $label.find('.pipeline-select__dropdown__item_selected input').change();
+                        settings.labels[filialId].labels[label].enabled = enabled;
+                    });
+                    $(key).on('change', 'input[name=scenarios]', function () {
+                        let $scenario = $(this).closest('.scenario-wrapper');
+                        let scenario  = $scenario.data('scenario');
+                        settings.scenarios[scenario].checked = $(this).is(':checked');
+                    });
+                    $(key).on(APP.click_event + self.ns, '#saveBranches', function () {
+                        $(key + ' .ycliens-main_company-checkboxes_dropdown .settings-input').removeClass('error-input');
+                        url = 'save_groups';
+                        save($(this), {groups : settings.groups, company : settings.main_company});
+                    });
+                    $(key).on(APP.click_event + self.ns, '#saveLeads', function () {
+                        url      = 'save_leads';
+                        let group      = $(key)
+                            .find('.checkboxes_dropdown.managers_leads input:checked')
+                            .toArray()
+                            .map(input => input.value);
+                        let data = JSON.stringify({
+                            priority_label  : $('#yclientsPriorityLabel').prop('checked'),
+                            empty_lead      : $('#yclientsEmptyLead').prop('checked'),
+                            add_tag_service : $('#yclientsAddTagService').prop('checked'),
+                            scenarios       : settings.scenarios,
+                            labels          : settings.labels,
+                            groups_settings : settings.groupsSettings,
+                            leads_managers  : {
+                                group,
+                                contact_responsible : $('#yclientsContactResponsible').prop('checked')
+                            }
+                        });
+                        save($(this), {data});
+                    });
+                    let save = function ($button, params) {
+                        $button.trigger('button:save:disable').trigger('button:load:start');
+                        self.utils.post(self.utils.getUrl('advanced', url), params).then(response => {
+                            $button.trigger('button:load:stop');
+                            $button.trigger('button:saved', [function () {
+                                $button.trigger('button:save:enable');
+                            }, self.i18n('advanced.save_complete')]);
+                        }).catch(error => {
+                            $button.trigger('button:load:stop')
+                                .trigger('button:save:enable')
+                                .trigger('button:save:error');
+                            let message = error.error === undefined ? '' : error.error;
+                            self.getErrorModal(message);
+                            if (error.data !== undefined && error.data === 'company') {
+                                $(key + ' .ycliens-main_company-checkboxes_dropdown .settings-input').addClass('error-input');
+                            }
+                        });
+                    };
+                    $(key).on(APP.click_event + self.ns, '#synchLeads', function () {
+                        const $button = $(this);
+                        $button.trigger('button:save:disable').trigger('button:load:start');
+                        Promise.all([
+                            self.utils.get(self.utils.getUrl('advanced', 'check_synchronization_records'), {}),
+                            self.utils.getTemplatePromise('advanced/tab_synchronization/confirm_synchronization')
+                        ]).then(([response, template]) => {
+                            modalWindow = new Modal({
+                                init   : function ($modal_body) {
+                                    $modal_body
+                                        .trigger('modal:loaded')
+                                        .html(template.render({
+                                            id             : self.utils.id('confirm_synchronization', false),
+                                            synchronization: response,
+                                        }))
+                                        .trigger('modal:centrify')
+                                        .append(
+                                            '<span class="modal-body__close"><span class="icon icon-modal-close"></span></span>')
+                                        .attr('id', self.utils.id('modal_synchronization', false));
+                                    const $startSynchronizationButton = $('#button_start_synchronization');
+                                    const $textForSynchronization     = $('#text_for_synchronization');
+                                    if (response.status === 'started') {
+                                        $startSynchronizationButton.attr('disabled', true)
+                                            .addClass('button-input-saved')
+                                            .trigger('button:save:disable');
+                                        $textForSynchronization.attr('disabled', true);
+                                        self.utils.getTemplatePromise('advanced/tab_synchronization/complete_message').then(template => {
+                                            $modal_body.append(template.render({
+                                                started: 'is_still_started',
+                                            }));
+                                        });
+                                        return true;
+                                    }
+                                    $modal_body.on(
+                                        APP.input_event + self.ns, '#text_for_synchronization',
+                                        function () {
+                                            if ($(this).val().toUpperCase() === self.i18n('advanced.synchronize')) {
+                                                $startSynchronizationButton.attr('disabled', false)
+                                                    .trigger('button:save:enable');
+                                            } else {
+                                                $startSynchronizationButton.attr('disabled', true)
+                                                    .trigger('button:save:disable');
+                                            }
+                                        }
+                                    );
+                                    $modal_body.on(
+                                        APP.click_event + self.ns, '#button_start_synchronization',
+                                        function () {
+                                            $startSynchronizationButton.attr('disabled', true)
+                                                .addClass('button-input-saved')
+                                                .trigger('button:save:disable');
+                                            $textForSynchronization.attr('disabled', true);
+                                            $('.message-synchronization').remove();
+                                            self.utils.post(
+                                                self.utils.getUrl('advanced', 'synchronization_records'),
+                                                {},
+                                            ).then(response => {
+                                                self.utils.getTemplatePromise('advanced/tab_synchronization/complete_message').then(template => {
+                                                    $modal_body.append(template.render());
+                                                });
+                                                $button.trigger('button:load:stop');
+                                                $button.trigger('button:saved', [
+                                                    function () {
+                                                        $button.trigger('button:save:enable');
+                                                    }, self.i18n('advanced.send_complete')
+                                                ]);
+                                            }).catch(error => {
+                                                $button.trigger('button:load:stop')
+                                                    .trigger('button:save:enable')
+                                                    .trigger('button:save:error');
+                                                $startSynchronizationButton.trigger('button:save:error');
+                                                let message = error.error === undefined ? '' : error.error;
+                                                self.getErrorModal(message);
+                                            });
+                                        }
+                                    );
+                                },
+                                destroy: function () {
+                                    modalWindow = null;
+                                    $button.trigger('button:load:stop').trigger('button:save:enable');
+                                },
+                            });
+                        });
+                    });
+                    $(key).on('change' + self.ns, 'label.all-group input[name=all-group]', function () {
+                        if (changeInput) {
+                            return false;
+                        }
+                        let $this     = $(this);
+                        let checked   = $this.prop('checked');
+                        let value     = $this.val();
+                        let $dropDown = $this.parents('.checkboxes_dropdown');
+                        let $inputs   = $dropDown.find(' input[name=' + value + ']');
+                        changeGroup = true;
+                        for (let i = 0; i < $inputs.length; i++) {
+                            if ($($inputs[i]).prop('checked') === checked) {
+                                continue;
+                            }
+                            $($inputs[i]).trigger('click');
+                        }
+                        changeGroup = false;
+                    });
+                    $(key).on('change' + self.ns, 'label.alone-element input[name!=all-group]', function () {
+                        if (changeGroup) {
+                            return false;
+                        }
+                        changeInput = true;
+                        let change  = true;
+                        let name    = this.name;
+                        let $parent = $(this).closest('.checkboxes_dropdown').parent();
+                        let $inputs = $(`input[name=${name}]`, $parent);
+                        let $group  = $(`input[data-value=${name}]`, $parent)[0];
+                        let checked = this.checked;
+                        if (checked) {
+                            for (let i = 0; i < $inputs.length; i++) {
+                                if ($inputs[i].checked != checked) {
+                                    change = false;
+                                    break;
+                                }
+                            }
+                            if (!change) {
+                                changeInput = false;
+                                return true;
+                            }
+                            $($group).trigger('click');
+                        } else if (!checked && $group.checked) {
+                            $($group).trigger('click');
+                        }
+                        changeInput = false;
+                        return true;
+                    });
+                    $(key).on(APP.click_event + self.ns, '#saveFields', function () {
+                        const $button = $(this);
+                        $button.trigger('button:save:disable').trigger('button:load:start');
+                        let additional_fields = {
+                            record: {},
+                            client: {}
+                        };
+                        $('input[name="lead_cf"]').each(function(){
+                            let $parent = $(this).closest('.get8-yclients-cf');
+                            let code    = $parent.data('code');
+                            let id      = $parent.data('id');
+                            additional_fields.record[code] = {id, id_amo : this.value};
+                        });
+                        $('input[name="contact_cf"]').each(function(){
+                            let $parent = $(this).closest('get8-yclients-cf');
+                            let code    = $parent.data('code');
+                            let id      = $parent.data('id');
+                            additional_fields.client[code] = {id, id_amo : this.value};
+                        });
+                        let params = {
+                            additional_fields
+                        };
+                        self.utils.post(self.utils.getUrl('advanced', 'save_fields'), params).then(response => {
+                            $button.trigger('button:load:stop');
+                            $button.trigger('button:saved', [function () {
+                                $button.trigger('button:save:enable');
+                            }, self.i18n('advanced.save_complete')]);
+                        }).catch(error => {
+                            $button.trigger('button:load:stop')
+                                .trigger('button:save:enable')
+                                .trigger('button:save:error');
+                            let message = error.error === undefined ? '' : error.error;
+                            self.getErrorModal(message);
+                        });
+                    });
+                }).catch(error => {
+                    let message = error.error === undefined ? '' : error.error;
+                    self.getErrorModal(message);
+                }).finally(function (){
+                    $page.trigger('page:overlay:hide');
+                });
+            },
+            destroy : function () {
+                modalWindow = null;
+            },
+        };
+    };
+});

@@ -1,0 +1,318 @@
+define(function(require) {
+  const CONSTANTS = require('./constants.js');
+  const Vue = require('./node_modules/vue.js');
+  const settings = require('./modules/settings.js');
+  const global = require('./modules/helpers/global.js');
+  const dpSettings = require('./modules/dpSettings.js');
+  const createPhoneApp = require('./modules/phone/main.js');
+  const createAxios = require('./utils/axios.js');
+  const tools = require('./utils/tools.js');
+  const PubSub = require('./utils/pubsub.js');
+  const createApi = require('./utils/api.js');
+  const Socket = require('./utils/websocket.js');
+  const createPhone = require('./utils/phone.js');
+  const FieldsHider = require('./modules/fieldsHider.js');
+
+  // получаем данные о срм пользователе от интеграции
+  const auth = async () => {
+    const r = await tools.request(this, 'cors', {
+      url: `${CONSTANTS.API_URI}/crm/v1/auth`,
+      async: true,
+      method: 'POST',
+      data: JSON.stringify({
+        user_id: AMOCRM.constant('user').id,
+        account_id: AMOCRM.constant('account').id
+      })
+    });
+
+    return r;
+  };
+
+  const TelphinWidget = function () {
+    this.CONSTANTS = CONSTANTS;
+    // токен для идентификации связки
+    this.token = Vue.ref('');
+    // имя добавочного
+    this.label = Vue.ref('');
+    // номер добавочного
+    this.phone = Vue.ref('');
+    // id добавочного
+    this.ext_id = Vue.ref(0);
+    // есть ли связка добавочного с срм пользователем
+    this.enabled_ext = Vue.ref(false);
+    // отображать ли телефон
+    this.enabled_phone = Vue.ref(false);
+    // включен ли webrtc на телефоне
+    this.enabled_phone_webrtc = Vue.ref(false);
+    // call waiting для webrtc
+    this.webrtc_call_waiting = Vue.ref(true);
+    // главная ли это страница (главной считается 1я открытая страница, на которой подымается sip и wss)
+    this.isMaster = Vue.ref(false);
+    // websocket
+    this.ws = undefined;
+    // widget API
+    this.API = undefined;
+    // SharedWorker
+    this.worker = undefined;
+    // BroadcastChannel
+    this.broadcast = undefined;
+    // телефон
+    this.phoneApp = { phone: undefined, vue: undefined };
+    // PubSub emitter events
+    this.pubsub = PubSub;
+    this.tools = tools;
+    this.global = global;
+    this.hiderSettings = Vue.ref({ hide: false });
+    this.hider = new FieldsHider(this);
+
+    this.callbacks = {
+      render: () => true,
+
+      init: async () => {
+        const r = await auth();
+        this.token.value = r.token;
+        this.label = r.label;
+        this.phone = r.phone;
+        this.ext_id.value = r.ext_id;
+        this.enabled_ext.value = r.enabled_ext;
+        this.enabled_phone.value = r.enabled_phone;
+        this.enabled_phone_webrtc.value = r.enabled_phone_webrtc;
+        this.hiderSettings.value = r.hider_settings;
+        window.TelphinWidget = this;
+        this.hider.handle();
+
+        // вставляем стили виджета
+        global.injectStyles(this);
+
+        // согласно доке, рендерить нужно в render, НО там при переходах отрисовывается заново
+        this.createWorker();
+        this.createBroadcast();
+
+        if (this.enabled_ext.value) {
+          /**
+           * @param {object} m
+           * @param {string} m.value номер телефона
+           * @param {object|undefined} m.model сущность, из карточки котороый клик на номер 
+           */
+          this.add_action('phone', async (m) => {
+            const model = m.model;
+            const phone = m.value;
+            let params = {};
+            if (model.defaults.ID) {
+              params = { entity: { id: model.defaults.ID, element_type: model.element_type } };
+            }
+            this.enabled_ext.value && this.phoneApp.phone.call(phone, params);
+          });
+
+          const callbacksWatch = (newValue) => {
+            this.callbacks.contacts = newValue ? {
+              selected: () => {
+                this.widgetsOverlay(false);
+                const data = this.list_selected().selected;
+                const list = data
+                  .filter(item => item.phones[0] || false)
+                  .map(item => {
+                    let list_model = AMOCRM.data.current_list.where({id: item.id})[0] || {};
+                    const type = list_model.get('element_type');
+                    let entity = {
+                      id: item.id,
+                      phone: item.phones[0],
+                      type: type == 1 ? 'contact' : 'company',
+                      name: list_model.get('name')['text'],
+                      url: list_model.get('name')['url']
+                    };
+                    if (type != 3) {
+                      const company = list_model.get('company_name') || null;
+                      if (company && company.id && company.name) {
+                        entity.company = company;
+                      }
+                    }
+                    return entity;
+                  });
+                this.phoneApp.vue.store.dispatch('outCalling/contactsInit', list);
+              }
+            } : undefined;
+            this.callbacks.leads = newValue ? {
+              selected: () => {
+                this.widgetsOverlay(false);
+                const data = this.list_selected().selected;
+                const list = data
+                  .map(item => {
+                    let list_model = AMOCRM.data.current_list.where({id: item.id})[0] || {};
+                    return {
+                      id: item.id,
+                      type: item.type,
+                      name: list_model.get('name')['text'],
+                      url: list_model.get('name')['url'],
+                      main_contact: list_model.get('main_contact')
+                    };
+                  })
+                  .filter(item => item.main_contact != false);
+                this.phoneApp.vue.store.dispatch('outCalling/leadsInit', list);
+              }
+            }: undefined;
+          };
+          // вкл/выкл обзвонов по контактам и лидам
+          callbacksWatch(this.enabled_phone.value);
+
+          // наблюдение за изменением отображения телефона
+          Vue.watch(this.enabled_phone, (newValue) => {
+            this.broadcast.postMessage({ to: 'all', type: 'enabled_phone', data: { value: newValue } });
+            callbacksWatch(newValue);
+            if (newValue) {
+              this.init();
+            }
+            if (!newValue) {
+              this.phoneApp.vue && this.phoneApp.vue.dispose();
+              this.phoneApp.vue = null;
+            }
+          });
+
+          // наблюдение за изменением типа телефона
+          Vue.watch(this.enabled_phone_webrtc, (newValue) => {
+            window.TelphinWidget.broadcast.postMessage({ to: 'all', type: 'enabled_phone_webrtc', data: { value: newValue } });
+          });
+
+          this.pubsub.p.subscribe(this.pubsub.types.enabled_phone, (_, data) => { this.enabled_phone.value = data.value; });
+          this.pubsub.p.subscribe(this.pubsub.types.enabled_field_hider , (_, data) => { this.enabled_field_hider.value.hide = data.value; });
+          this.pubsub.p.subscribe(this.pubsub.types.dispose, (_, data) => { this.dispose(); });
+        }
+
+        return true;
+      },
+      // используется для навешивания событий на действия предпринимаемые пользователем
+      // например нажатие пользователя на кнопку.
+      bind_actions: () => true,
+      // вызывается при щелчке на иконку виджета в области настроек
+      settings: async () => await settings(this),
+      // вызывается в области видимости digital_pipeline
+      dpSettings: async () => await dpSettings(this),
+      onSave: () => true,
+      destroy: () => {
+        this.dispose();
+      },
+    };
+
+    this.createWorker = () => {
+      this.worker = new SharedWorker(this.get_settings().path + '/utils/worker.js', 'amoCRM');
+      this.worker.port.start();
+      this.worker.port.addEventListener('message', async (e) => {
+        const type = e.data.type || 'unknown';
+        if (type === 'master_page' || type === 'slave_page') {
+          this.isMaster.value = type === 'master_page';
+          await this.init();
+        }
+        if (type === 'dispose') {
+          this.dispose();
+        }
+      });
+      window.addEventListener('unload', () => {
+        this.worker.port.postMessage({ type: 'close' });
+      });
+    }
+
+    this.createBroadcast = () => {
+      this.broadcast = new BroadcastChannel('tlpn');
+      this.broadcast.addEventListener('message', (e) => {
+        const { to, type, data } = e.data;
+        if (to === 'all') {
+          if (type === 'enabled_phone') {
+            this.enabled_phone.value = data.value;
+            if (!data.value) {
+              this.phoneApp.vue && this.phoneApp.vue.dispose();
+            }
+          }
+          if (type === 'enabled_phone_webrtc') {
+            this.enabled_phone_webrtc.value = data.value;
+          }
+          if (type === 'webrtc_call_waiting') {
+            this.webrtc_call_waiting.value = data.value;
+          }
+          if (type === 'route') {
+            const { data } = e.data;
+            this.phoneApp.vue.router.push(data);
+          }
+          if (type === 'phone.vue') {
+            const { action, data } = e.data;
+            this.phoneApp.vue[action](data);
+          }
+        }
+        if (this.enabled_phone) {
+          if (this.isMaster.value && to === 'master') {
+            if (type === 'phone') {
+              const { action, data } = e.data;
+              if (action === 'call') {
+                const {destination, options} = data;
+                window.TelphinWidget.phoneApp.phone[action](destination, options);
+                return;
+              }
+              if (action === 'dtmf') {
+                const {call, tone} = data;
+                window.TelphinWidget.phoneApp.phone[action](call, tone);
+                return;
+              }
+              window.TelphinWidget.phoneApp.phone[action](data);
+              return;
+            }
+            if (type === 'dispatch') {
+              const { action, data } = e.data;
+              this.phoneApp.vue.store.dispatch(action, data);
+              return;
+            }
+          }
+          if (!this.isMaster.value && to === 'slave') {
+            if (type === 'route') {
+              const { data } = e.data;
+              this.phoneApp.vue.router.push(data);
+            }
+            if (type === 'phone.vue') {
+              const { action, data } = e.data;
+              this.phoneApp.vue[action](data);
+            }
+            return;
+          }
+        }
+      });
+    };
+
+    this.init = () => {
+      // axios создаем всегда, используется settings, dpSettings
+      !this.axios && (this.axios = createAxios(this));
+      !this.API && (this.API = createApi(this.axios));
+
+      // если есть связка срм пользователя с добавочным
+      if (this.enabled_ext.value) {
+        this.ws && this.ws.stop();
+        if (this.isMaster.value) {
+          this.ws = new Socket(`${CONSTANTS.WSS_URI}/ws?auth=${this.token.value}`);
+        }
+        // если есть связка - поднимаем (для коллбэков без телефона)
+        !this.phoneApp.phone && (this.phoneApp.phone = createPhone());
+      }
+      // если включено использовать телефон
+      if (this.enabled_phone.value ) {
+        !this.phoneApp.vue && (this.phoneApp.vue = createPhoneApp());
+      }
+    };
+
+    this.dispose = () => {
+      this.ws && this.ws.stop();
+      // другие вкладки могут не получить ивент о дестрое
+      setTimeout(() => {
+        this.broadcast && this.broadcast.close();
+        this.broadcast = null;
+      }, 2000);
+      this.worker && this.worker.port.close();
+      this.phoneApp.vue && this.phoneApp.vue.dispose();
+      this.phoneApp.phone && this.phoneApp.phone.dispose();
+      this.worker = this.ws = this.phoneApp.vue = this.phoneApp.phone = undefined;
+      this.enabled_ext.value = this.enabled_phone.value = this.enabled_phone_webrtc.value = false;
+      this.token.value = '';
+      this.ext_id.value = 0;
+    };
+
+    return this;
+  };
+
+  return TelphinWidget;
+});

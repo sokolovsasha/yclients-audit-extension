@@ -1,0 +1,174 @@
+define(['jquery'], function($) {
+	let Widget = function() {
+		let $this = this,
+			F5;
+		let User = APP.constant('user');
+		let Account = APP.constant('account');
+
+		this.name = 'Mailer';
+		this.version = 1;
+		this.class_name = "f5_mailer";
+		this.host = 'widgets.comf5.ru';
+		this.url = 'https://' + $this.host;
+		this._langs = ['ru', 'en', 'es', 'pt'];
+		this.language = (this._langs.includes(APP.lang_id) ? APP.lang_id : 'en');
+
+		this.active_users = null;
+		this.admin_users = null;
+		this.script_url = null;
+
+		this.callbacks = {
+
+			render: function() {
+				$this.script_url = $this.params.path + '/vendor/v' + $this.version;
+				$this.active_users = $this.get_settings().active_users ? JSON.parse($this.get_settings().active_users) : {};
+				$this.admin_users = $this.get_settings().admin_users ? JSON.parse($this.get_settings().admin_users) : {};
+				return true;
+			},
+			init: function() {
+				if (!$this.active_users[User.id] && !$this.admin_users[User.id]) {
+					return false;
+				}
+				require([$this.script_url + '/lib/F5mailer.js'], function(F5mailer) {
+					F5 = new F5mailer($this);
+					require([$this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], function(WidgetClass, LangPack) {
+						$this[$this.name] = new WidgetClass($this, F5, LangPack);
+					});
+				});
+				return true;
+			},
+			bind_actions: function() {
+				return true;
+			},
+			settings: function ($modal_body) {
+				$('.modal .modal-body').hide();
+				require([$this.script_url + '/lib/F5mailer.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], function (F5mailer, WidgetClass, LangPack) {
+					F5 = new F5mailer($this);
+					$this[$this.name] = new WidgetClass($this, F5, LangPack);
+					$this[$this.name].initConfig($modal_body);
+				});
+				return true;
+			},
+			onSave: function(settings) {
+				return $this[$this.name].Config.onSave(settings);
+			},
+			dpSettings: function() {
+				$('.digital-pipeline__edit-process-container').css( 'visibility', 'hidden' );
+
+				if (!$this[$this.name] || !$this[$this.name].Dp)
+				{
+					$('.js-trigger-cancel').click();
+
+					return false;
+				}
+
+				if (!$this.active_users[User.id] && !$this.admin_users[User.id])
+				{
+					$('.js-trigger-cancel').click();
+
+					return false;
+				}
+
+				return $this[$this.name].Dp.open();
+			},
+			destroy: function() {},
+			contacts: {
+				selected: function() {
+					if (!$this[$this.name]) {
+						return false;
+					}
+					$this[$this.name].selectedContacts(
+						$this.list_selected()
+					);
+				}
+			},
+			leads: {
+				selected: function() {
+					if (!$this[$this.name]) {
+						return false;
+					}
+					$this[$this.name].selectedLeads(
+						$this.list_selected()
+					);
+				}
+			},
+			tasks: {
+				selected: function() {}
+			},
+			salesbotDesignerSettings: function($body, renderRow, params) {
+				$this[$this.name].initSalesbotDesignerSettings($body, renderRow, params);
+				return {
+					exits: [{
+						code: 'success',
+						title: $this.i18n('salesbot').success_callback_title
+					}, {
+						code: 'fail',
+						title: $this.i18n('salesbot').fail_callback_title
+					}]
+				};
+			},
+			onSalesbotDesignerSave: function(handler_code, params) {
+				if (params.mailer_template == 'none') {
+					throw 'Param mailer_template is none';
+				}
+
+				return JSON.stringify([{
+					"question": [{
+						"handler": 'widget_request',
+						"params": {
+							"url": `https://hooks.widgets.comf5.ru/sb/${$this.name}/${APP.constant('account').id}/${$this.params.widget_id}`,
+							"data": {
+								"send_template": params.mailer_template,
+								"send_smtp": params.mailer_smtp,
+								"send_recipient": params.mailer_recipient
+							}
+						}
+					}, {
+						"handler": 'goto',
+						"params": {
+							"type": 'question',
+							"step": 1
+						}
+					}]
+				}, {
+					"question": [{
+						"handler": "conditions",
+						"params": {
+							"logic": "and",
+							"conditions": [{
+								"term1": "{{json.status}}",
+								"term2": "success",
+								"operation": "="
+							}],
+							"result": [{
+								"handler": "exits",
+								"params": {
+									"value": "success"
+								}
+							}]
+						}
+					}, {
+						"handler": "exits",
+						"params": {
+							"value": "fail"
+						}
+					}]
+				}]);
+			},
+
+			initMenuPage: function( params )
+			{
+				require([$this.script_url + '/lib/F5mailer.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], function (F5mailer, WidgetClass, LangPack) {
+					F5 = new F5mailer($this);
+					$this[$this.name] = new WidgetClass($this, F5, LangPack);
+					$this[$this.name].initMenuPage( params );
+				});
+
+				return;
+			}
+		};
+
+		return this;
+	};
+	return Widget;
+});

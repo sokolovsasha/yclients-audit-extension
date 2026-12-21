@@ -1,0 +1,100 @@
+'use strict';
+define(function (require) {
+    const $               = require('jquery');
+    const CORE            = require('./js/core.js');
+    const WIDGET_MODULE   = require('./js/widget.js');
+    const SETTINGS_MODULE = require('./js/settings.js');
+
+    return function () {
+
+        const self = this;
+
+        const initModules = async () => {
+            self.core            = self.core ? self.core : await new CORE(self);
+            self.widget_module   = self.widget_module ? self.widget_module : await new WIDGET_MODULE(self);
+            self.settings_module = self.settings_module ? self.settings_module : await new SETTINGS_MODULE(self);
+        };
+
+        const renderWidgetSettings = async ($modalBlock) => {
+            await self.settings_module.render($modalBlock);
+        };
+
+        let renderCleanupFunction;
+        let initCleanupFunction;
+
+        this.callbacks = {
+            async settings($modalBlock) {
+                await initModules();
+
+                const $modalBody = $modalBlock.parents('.modal-body');
+
+                $modalBody.attr('id', 'getdouble_settings');
+                $('#fake', $modalBlock)
+                    .parents('.widget_settings_block__item_field')
+                    .hide();
+
+                await renderWidgetSettings($modalBody);
+            },
+            async init() {
+
+                return true;
+            },
+            async bind_actions() {
+
+                return true;
+            },
+            async render() {
+                if (_.isFunction(renderCleanupFunction)) {
+                    renderCleanupFunction();
+                    renderCleanupFunction = null;
+                }
+
+                await initModules();
+
+                const area = APP.getV3WidgetsArea();
+                if (![
+                    self.core.constants.areas.WIDGET_AREA_CCARD,
+                    self.core.constants.areas.WIDGET_AREA_COMCARD,
+                    self.core.constants.areas.WIDGET_AREA_LCARD,
+                ].includes(area)) {
+                    return true;
+                }
+
+                self.widget_module.bindEvents();
+
+                initCleanupFunction   = self.widget_module.init();
+                renderCleanupFunction = self.widget_module.render(area);
+
+                if(
+                    self.core.threeDayPassed() &&
+                    area != 'settings.widgets' &&
+                    self.core.userIsAdmin()
+                    ) {
+                    self.core.get(self.core.getUrl('check_review', 'check_review'))
+                    .then(response => {
+                        if(response.data.last_date.date == null) {
+                            self.core.get(self.core.getUrl('check_review', 'close_review'));
+                        } else {
+                            let lastDate    = new Date(response.data.last_date.date).getDate();
+                            let currentDate = new Date().getUTCDate();
+                            if(!response.data.review_status && lastDate != currentDate){
+                                self.core.setReviewsModal();
+                            }
+                        }
+                    }).catch(error => {
+                        console.error('Произошла ошибка:', error);
+                    });
+                }
+
+                return true;
+            },
+            destroy() {
+                return true;
+            },
+            onSave() {
+                return true;
+            },
+        };
+        return this;
+    };
+});

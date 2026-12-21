@@ -1,0 +1,13 @@
+(function () {
+  const scriptUrl = new URL(document.currentScript.src);
+  const widgetUrl = new URL('./widget.js', scriptUrl);
+  const version = scriptUrl.searchParams.get('v');
+
+  if (version !== null) {
+    widgetUrl.searchParams.set('v', version);
+  }
+
+  define([widgetUrl.href], function (widget) {
+    return widget;
+  });
+})();

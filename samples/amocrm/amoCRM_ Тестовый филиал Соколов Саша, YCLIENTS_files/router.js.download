@@ -1,0 +1,103 @@
+define(['underscore', 'backbone', 'lib/common/urlparams'],
+    /**
+     * @param {UnderscoreStatic} _
+     * @param {Backbone} Backbone
+     * @param {UrlParams} UrlParams
+     * @return {I18nClass}
+     */
+    function (_, Backbone, UrlParams) {
+        /**
+         * @class RouterClass
+         * @param {WidgetController} widget
+         * @return {RouterClass}
+         * @constructor
+         */
+        return Backbone.Router.extend({
+            /**
+             * define paths for widgets page
+             * @member {Object}
+             */
+            _paths: null,
+
+            /**
+             * @member {WidgetController}
+             */
+            _widget: null,
+
+            view: null,
+
+            views: {},
+
+            /**
+             * @member {Object}
+             */
+            routes: function () {
+                var routes = {};
+                return routes;
+            },
+
+            initialize: function (widget) {
+                this._widget_code = widget.get_settings().widget_code;
+                this._widget = widget;
+                this._paths = {
+                    'advanced_settings': 'settings/widgets/' + this._widget_code + '/',
+                    'widget_page': 'widget_page/' + this._widget_code + '/',
+                }
+            },
+
+            addRoute: function (path, name, handler) {
+                var handler = arguments[arguments.length - 1];
+                if (!_.isFunction(handler)) {
+                    throw Error("Route handler must be function");
+                }
+                this.routes[arguments[0]] = handler;
+                this.route.apply(this, arguments);
+            },
+
+            addAdvancedRoute: function (path, name, handler) {
+                arguments[0] = this._paths.advanced_settings + path;
+                this.addRoute.apply(this, arguments);
+            },
+
+            addWidgetPageRoute: function (path, name, handler) {
+                this.addRoute(this._paths.widget_page + path, name, handler);
+            },
+
+            navigateMathRoute: function (options) {
+                options = options || {
+                    trigger: true
+                };
+                return this.navigate(Backbone.history.getFragment(), options);
+            },
+
+            navigateWithPaths: function (pathCode, name, options) {
+                options = options || {
+                    trigger: true
+                };
+                this.navigate(this._paths[pathCode] + name, options);
+            },
+
+            navigateFake: function(path) {
+                this.navigate(path, {trigger: false, replace: true});
+            },
+
+            parseQueryString: function() {
+                return UrlParams.QStoJSON(UrlParams.getQueryString());
+            },
+
+            remove: function() {
+                this.routes = {};
+                if(this.view != null) this.views.current = this.view;
+                var views = Object.values(this.views);
+                while (views.length) {
+                    view = views.shift();
+                    if (view && _.isFunction(view.remove)) {
+                        view.remove();
+                    }
+                }
+                this.view = null;
+                this.views = {};
+            }
+        });
+    }
+);

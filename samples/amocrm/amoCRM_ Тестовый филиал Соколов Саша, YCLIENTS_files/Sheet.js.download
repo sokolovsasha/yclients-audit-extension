@@ -1,0 +1,202 @@
+define(['backbone', 'moment', 'underscore', './../utils/container.js', './SheetField.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {moment} moment
+     * @param {underscore} _
+     * @param {Container} Container
+     * @param {SheetFieldModel} SheetField
+     * @return {Sheet}
+     */
+    function (Backbone, moment, _, Container, SheetField) {
+        return Backbone.Model.extend({
+            defaults: {
+                "key": null,
+                "name": null,
+                "use_filter": true,
+                "pivots": {},
+                "main_entity": null,
+                "fields": {},
+                "sync": {},
+            },
+
+            initialize: function (data) {
+                var collection = new Backbone.Collection();
+                collection.comparator = 'sort';
+                if (_.has(data, 'fields') && _.isObject(data.fields)) {
+                    _.each(data.fields, (field, index) => {
+                        field.sort = index;
+                        if (!_.has(field, "entity")) {
+                            field.entity = this.get("key");
+                            if (field.key == 'index' && _.has(field, 'index')) {
+                                field.key = field.index + '.index';
+                            }
+                            field.key = this.get("key") + '.' + field.key;
+                        }
+
+                        if (field.key === field.entity + '.id' || field.key === field.entity + '.uid') {
+                            field.required = true;
+                        }
+
+                        var SetupJSON = Container.getWidgetConfig().get('config');
+                        if (_.has(SetupJSON, field.entity) && _.has(SetupJSON[field.entity].fields, field.key)) {
+                            collection.push(new SheetField(_.extend({ title: field.name }, field)));
+                        } else if (Container.has('custom_fields') && Container.get('custom_fields').findWhere({ 'key': field.key })) {
+                            collection.push(new SheetField(_.extend({ title: field.name }, field)));
+                        }
+                    });
+                    this.set('fields', collection);
+                } else {
+                    this.set('fields', collection);
+                }
+
+                if (_.has(data, 'use_filter') && ((_.isBoolean(data.use_filter) && data.use_filter) || JSON.parse(data.use_filter))) {
+                    this.set('use_filter', true);
+                } else {
+                    this.set('use_filter', false);
+                }
+
+                if (['user', 'pipeline', 'status', 'customer_status'].includes(this.get('key'))) {
+                    this.set('use_filter', false);
+                }
+
+                var pivotsKeys = this.getPivotsKeys();
+                if (!_.has(data, 'pivots')) {
+                    this.set('pivots', _.reduce(pivotsKeys, (obj, key) => { obj[key] = false; return obj; }, {}));
+                } else {
+                    this.set('pivots', _.reduce(pivotsKeys, (obj, key) => { obj[key] = _.has(data.pivots, key) ? JSON.parse(data.pivots[key]) == true : false; return obj }, {}));
+                }
+
+                if (_.has(data, 'main_entity') && pivotsKeys.length) {
+                    this.set('main_entity', data.main_entity);
+                } else {
+                    this.set('main_entity', this.get('key'));
+                }
+
+                var syncKeys = this.getSyncKeys();
+                if (!_.has(data, 'sync')) {
+                    this.set('sync', _.reduce(syncKeys, (obj, key) => { obj[key] = true; return obj; }, {}));
+                } else {
+                    this.set('sync', _.reduce(syncKeys, (obj, key) => { obj[key] = _.has(data.sync, key) ? JSON.parse(data.sync[key]) == true : false; return obj }, {}));
+                }
+            },
+
+            initializeFields: function () {
+                if (this.getPivotsKeys().length && this.get('fields').length > 0) {
+                    var fields = this.get('fields').filter((field) => {
+                        if (field && field.get('entity') != this.get('key') && !this.getActivePivots().includes(field.get('entity'))) {
+                            return false;
+                        } else return true;
+                    });
+                    var collection = new Backbone.Collection(fields);
+                    collection.comparator = 'sort';
+                    this.set('fields', collection);
+                    return true;
+                } else if (this.get('fields').length > 0) return true;
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                if (!_.has(SetupJSON, this.get('main_entity'))) return false;
+                var fields = SetupJSON[this.get('main_entity')].fields;
+                if (_.isObject(fields) && Object.keys(fields).length > 0) {
+                    _.each(Object.keys(fields), (fieldKey) => {
+                        this.get('fields').push(new SheetField({
+                            key: fieldKey,
+                            active: true,
+                            entity: this.get('main_entity'),
+                            name: Container.get('i18n').get(fieldKey),
+                            required: fieldKey === this.get('main_entity') + '.id' || fieldKey === this.get('main_entity') + '.uid'
+                        }));
+                    });
+                }
+            },
+
+            getPivotsKeys: function () {
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                if (_.has(SetupJSON, this.get('key')) && _.has(SetupJSON[this.get('key')], 'linked')) {
+                    return _.filter(Object.values(SetupJSON[this.get('key')].linked), (key) => {
+                        return key == 'main_contact' || Container.getWidgetConfig().get('lists').includes(key);
+                    });
+                } else {
+                    return [];
+                }
+            },
+
+            getSyncKeys: function () {
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                if (_.has(SetupJSON, this.get('key')) && _.has(SetupJSON[this.get('key')], 'sync')) {
+                    return SetupJSON[this.get('key')]['sync'];
+                } else {
+                    return [];
+                }
+            },
+
+            getActivePivots: function () {
+                let actives = [];
+                let pivots = [];
+                _.each(this.get('pivots'), (val, key) => { if (val == true) actives.push(key); });
+                _.each(actives, (key) => { if (key == 'main_contact') key = 'contact'; pivots.push(key); });
+                return _.uniq(pivots);
+            },
+
+            getAviableFieldsCount: function () {
+                var total = 0;
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                if (_.has(SetupJSON, this.get('key'))) {
+                    total += Object.keys(SetupJSON[this.get('key')].fields).length;
+                    total += Container.get('custom_fields').where({ 'entity': this.get('key') }).length;
+
+                    _.each(this.getActivePivots(), (entity) => {
+                        total += Object.keys(SetupJSON[entity].fields).length;
+                        total += Container.get('custom_fields').where({ 'entity': entity }).length;
+                    });
+                }
+                return total;
+            },
+
+            getAviableFields: function () {
+                var collection = new Backbone.Collection();
+                var aviable_entities = this.getActivePivots();
+                aviable_entities.push(this.get('key'));
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                var customFields = Container.get('custom_fields');
+                _.each(aviable_entities, (entity) => {
+                    if (_.has(SetupJSON, entity)) {
+                        var fields = SetupJSON[entity].fields;
+                        if (_.isObject(fields) && Object.keys(fields).length > 0) {
+                            _.each(Object.keys(fields), (fieldKey) => {
+                                collection.push(new SheetField({
+                                    key: fieldKey,
+                                    active: true,
+                                    entity: entity,
+                                    name: Container.get('i18n').get(fieldKey),
+                                    required: fieldKey === entity + '.id' || fieldKey === entity + '.uid'
+                                }));
+                            });
+                        }
+                    }
+
+                    var cfields = customFields.where({ 'entity': entity });
+                    _.each(cfields, (field) => {
+                        collection.push(new SheetField({
+                            key: entity + '.' + field.get('uid'),
+                            active: true,
+                            entity: entity,
+                            name: field.get('name'),
+                        }));
+                    });
+                });
+                return collection;
+            },
+
+            toJSON: function () {
+                return {
+                    'key': this.get('key'),
+                    'name': this.get('name'),
+                    'use_filter': this.get('use_filter'),
+                    'main_entity': this.get('main_entity'),
+                    'pivots': this.get('pivots'),
+                    "sync": this.get("sync"),
+                    'fields': this.get('fields').sort().toJSON(),
+                }
+            }
+        });
+    }
+)

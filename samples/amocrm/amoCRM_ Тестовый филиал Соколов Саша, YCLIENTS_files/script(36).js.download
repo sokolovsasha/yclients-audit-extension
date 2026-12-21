@@ -1,0 +1,24 @@
+define(["./vendor/app.js?v=" + Date.now()], function (AppObj) {
+    return function (localUrl) {
+        const isLocal = typeof localUrl === 'string' && /^http:\/\/localhost:\d+$/.test(localUrl);
+        const App = new AppObj(this, isLocal ? localUrl : null);
+
+        this.callbacks = {
+            render: function () {
+                return true;
+            },
+            init: function () {
+                return App.init();
+            },
+            bind_actions: function () {},
+            settings: function ($settings_modal) {
+                App.settings($settings_modal);
+            },
+            onSave: function (settings) {
+                return App.Settings.onSave(settings);
+            },
+            destroy: function () {},
+        };
+        return this;
+    };
+});

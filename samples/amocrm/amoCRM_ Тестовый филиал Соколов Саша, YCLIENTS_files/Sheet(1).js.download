@@ -1,0 +1,233 @@
+define(['backbone', 'underscore', './../../base_view.js', './../../../models/Uploader.js', './../../common/list.js', './pattern_modal.js', './formula_modal.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {UnderscoreStatic} _
+     * @param {WidgetBaseView} BaseView
+     * @param {Uploader} Uploader
+     * @param {CommonListView} ListView
+     * @param {FieldPatternModal} FieldPatternModal
+     * @param {FieldFormulaModal} FieldFormulaModal
+     * @return {SheetEditView}
+     */
+    function (Backbone, _, BaseView, Uploader, ListView, FieldPatternModal, FieldFormulaModal) {
+        return BaseView.extend(
+            /**
+             * @class SheetEditView
+             * @extends BaseView
+             * @this SheetEditView
+             */
+            {
+                _event_bus: null,
+
+                _classes: function () {
+                    return _.extend({}, BaseView.prototype._classes.call(this), {
+                        'sheet:remove': 'js-sheet-remove',
+                        'sheet:edit': 'js-sheet-config-edit',
+                        'sheet:fields': 'js-field-add',
+                        'sheet:name': 'js-field-name',
+                        'sheet:agitation': 'js-field-agitation',
+                        'sheet:template': 'js-field-template',
+                    });
+                },
+
+                events: function () {
+                    var events = {};
+                    events['click ' + this._selector('sheet:remove')] = this.removeSheet;
+                    events['click ' + this._selector('sheet:edit')] = this.editSheet;
+                    events['click ' + this._selector('sheet:fields')] = this.addFieldsSheet;
+                    events['change ' + this._selector('sheet:name')] = this.changeNameField;
+                    events['controls:change ' + this._selector('sheet:agitation')] = this.changeAgitationField;
+                    events['focus ' + this._selector('sheet:template')] = this.renderTemplateModal;
+                    return events;
+                },
+
+                initialize: function (params) {
+                    BaseView.prototype.initialize.apply(this, arguments);
+                    this._ns += 'uploader:edit:sheet';
+                    this.sheet = params.sheet;
+                    this._event_bus = params.event_bus;
+
+                    this._event_bus.on('click:action', _.bind(this.handleClickAction, this));
+
+                    this.columns = new Backbone.Collection([
+                        { 'code': 'id', 'title': this._i18n.get('advanced_settings.list.id'), 'template': 'id', 'sortable': false },
+                        { 'code': 'name', 'title': this._i18n.get('advanced_settings.list.field'), 'template': 'input', 'sortable': false, 'width': '320px' },
+                        { 'code': 'entity', 'title': this._i18n.get('advanced_settings.list.entity'), 'template': 'text', 'sortable': false, 'width': '160px' },
+                        { 'code': 'type', 'title': this._i18n.get('advanced_settings.list.type'), 'template': 'text', 'sortable': false, 'width': '190px' },
+                        { 'code': 'agitation', 'title': this._i18n.get('advanced_settings.list.agitation'), 'template': 'select', 'sortable': false, 'width': '190px', },
+                        { 'code': 'template', 'title': this._i18n.get('advanced_settings.list.template'), 'template': 'input', 'sortable': false },
+                    ]);
+
+                    this.actions = new Backbone.Collection([
+                        { 'code': 'delete', 'title': 'Удалить', 'icon': 'icon-delete-trash', 'multiply': true },
+                    ]);
+
+                    this.render();
+                },
+
+                load: async function () {
+                    try {
+                        this._data = _.object(['tmpl'], await Promise.all([
+                            this._render.renderPromise('advanced_settings/uploaders/sheet'),
+                        ]));
+                    } catch (error) {
+                        this._notify.showErrorModal(error);
+                    }
+                },
+
+                render: async function (refresh = false) {
+                    await this.load();
+                    const render = this._data.tmpl;
+                    this.$el.html(render.template.render(_.extend(render.params, {
+                        sheet: this.sheet,
+                        active_fields: this.sheet.get('fields').where({ active: true }).length,
+                        total_fields: this.sheet.getAviableFieldsCount(),
+                    })));
+
+                    this.renderList();
+                },
+
+                renderList: function () {
+                    let options = {
+                        'wrapper_class_name': 'wrapper-fields-list',
+                        'empty_text': this._i18n.get('errors.nothing-display'),
+                        'class_name': 'js-fields-list',
+                        'add_row': false,
+                        'columns': this.columns.models,
+                        'actions': this.actions,
+                        'items': new Backbone.Collection(this.sheet.get('fields').sort().where({ active: true })).clone(),
+                        'paginate': false,
+                    }
+
+                    this.list instanceof ListView ? this.list.remove() : _.noop;
+                    this.list = new ListView({
+                        event_bus: this._event_bus, el: this.$el.find('.js-content-list'), options
+                    });
+
+                    this.list.render(() => {
+                        setTimeout(() => {
+                            $('.js-fields-list .list__table').sortable({
+                                items: '.js-list-row:not(#list_head)',
+                                cancel: "a,button,input, #list_head",
+                                cursor: "move",
+                                axis: "y",
+                                update: (event, ui) => {
+                                    var $elements = $('.js-list-row:not(#list_head)');
+                                    $elements.each((index, el) => {
+                                        var field = this.sheet.get('fields').findWhere({ key: el.dataset.id });
+                                        field.set({ sort: index }, { silent: true });
+                                    });
+                                }
+                            });
+                        }, 1000);
+                    });
+                },
+
+                removeSheet: function () {
+                    var self = this;
+                    this._notify.confirmModal({
+                        text: 'Действительно хотите удалить лист?',
+                        accept: function (modal) {
+                            this.destroy();
+                            self._event_bus.trigger('edit:change');
+                            self._event_bus.trigger('sheet:remove', self.sheet);
+                        },
+                    });
+                },
+
+                handleClickAction: function (collection, action) {
+                    if (!_.isString(action) && collection.length == 0) return false;
+                    if (action == 'delete') this.deleteFields(collection);
+                    else return false;
+                },
+
+                deleteFields: function (collection) {
+                    collection.each((field) => this.sheet.get('fields').remove(field));
+                    this._event_bus.trigger('edit:change');
+                    this.render();
+                },
+
+                editSheet: function () {
+                    this._event_bus.trigger("sheet:modal", this.sheet, { create: false });
+                },
+
+                addFieldsSheet: function () {
+                    this._event_bus.trigger("sheet:fields", this.sheet);
+                },
+
+                changeNameField: function (event) {
+                    let $row = $(event.currentTarget).parents('.list-row.js-list-row');
+                    let field = this.sheet.get('fields').findWhere({ key: $row.data('id') });
+                    if (!field) return false;
+                    let value = $(event.currentTarget).val().trim();
+                    if (value.length == 0) value = field.get('title');
+                    field.set({ name: value });
+                    this._event_bus.trigger('edit:change');
+                    this.render();
+                },
+
+                changeAgitationField: function (event) {
+                    let $row = $(event.currentTarget).parents('.list-row.js-list-row');
+                    let field = this.sheet.get('fields').findWhere({ key: $row.data('id') });
+                    if (!field) return false;
+                    let value = $(event.currentTarget).find('input').val();
+                    field.set({ agitation: value });
+                    this._event_bus.trigger('edit:change');
+                    this.render();
+                },
+
+                renderTemplateModal(event) {
+                    let $row = $(event.currentTarget).parents('.list-row.js-list-row');
+                    let field = this.sheet.get('fields').findWhere({ key: $row.data('id') });
+                    if (!field) return false;
+
+                    if (field.get('agitation') == 'formula') this.renderFormulaModal(field);
+                    else if (field.get('agitation') == 'pattern') this.renderPatternModal(field)
+                },
+
+                renderPatternModal(field) {
+                    const self = this;
+                    this._container.get('modal', {
+                        id: 'uploader-sheet-field-pattern',
+                        disable_overlay_click: true,
+                        init: function ($modal_body) {
+                            self.patternModalView = new FieldPatternModal({ el: $modal_body, modal: this, event_bus: self._event_bus, model: field });
+                            self.patternModalView.render();
+                        },
+                        destroy: function () {
+                            if (self.patternModalView instanceof FieldPatternModal) {
+                                self.patternModalView.remove();
+                            }
+                        },
+                    });
+                },
+
+                renderFormulaModal(field) {
+                    const self = this;
+                    this._container.get('modal', {
+                        id: 'uploader-sheet-field-formula',
+                        disable_overlay_click: true,
+                        init: function ($modal_body) {
+                            self.formulaModalView = new FieldFormulaModal({ el: $modal_body, modal: this, event_bus: self._event_bus, model: field });
+                            self.formulaModalView.render();
+                        },
+                        destroy: function () {
+                            if (self.formulaModalView instanceof FieldFormulaModal) {
+                                self.formulaModalView.remove();
+                            }
+                        },
+                    });
+                },
+
+                appendStyles: function (file, head) {
+                    return BaseView.prototype.appendStyles.call(this, file, head);
+                },
+
+                remove: function () {
+                    this.setElement(this.$el.find('.js-sheet-editor'));
+                    return BaseView.prototype.remove.apply(this, arguments);
+                }
+            }
+        );
+    }
+);

@@ -1,0 +1,155 @@
+define(['backbone', 'moment', 'underscore', './../utils/container.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {moment} moment
+     * @param {underscore} _
+     * @param {Container} Container
+     * @return {SheetField}
+     */
+    function (Backbone, moment, _, Container) {
+        return Backbone.Model.extend({
+            defaults: {
+                "key": null,
+                "name": null,
+                "title": null,
+                "required": false,
+                "type": 'text',
+                "entity": null,
+                'agitation': null,
+                'template': null,
+                'active': true,
+                'required': false,
+                "sort": 0,
+            },
+
+            initialize: function (data) {
+                if (_.has(data, 'active') && ((_.isBoolean(data.active) && data.active) || JSON.parse(data.active))) {
+                    this.set('active', true);
+                } else if (_.has(data, 'active') && ((_.isBoolean(data.active) && data.active == false) || JSON.parse(data.active) == false)) {
+                    this.set('active', false);
+                } else {
+                    this.set('active', true);
+                }
+
+                if (_.has(data, 'required') && ((_.isBoolean(data.required) && data.required) || JSON.parse(data.required))) {
+                    this.set('required', true);
+                } else {
+                    this.set('required', false);
+                }
+
+                var SetupJSON = Container.getWidgetConfig().get('config');
+                if (_.has(SetupJSON, this.get('entity')) && _.has(SetupJSON[this.get('entity')].fields, this.get('key'))) {
+                    var typeAggitation = SetupJSON[this.get('entity')].fields[this.get('key')];
+                    if (_.isArray(typeAggitation)) {
+                        this.set('type', typeAggitation[0]);
+                        if (!_.has(data, 'agitation')) {
+                            this.set('agitation', typeAggitation[1]);
+                        }
+                    } else {
+                        this.set('type', typeAggitation);
+                    }
+                } else if (Container.get('custom_fields').findWhere({ 'key': this.get('key') })) {
+                    var cfType = this.getCFType(Container.get('custom_fields').findWhere({ 'key': this.get('key') }).get('field_type'));
+                    if (_.isArray(cfType)) {
+                        this.set('type', cfType[0]);
+                        if (!_.has(data, 'agitation')) {
+                            this.set('agitation', cfType[1]);
+                        }
+                    } else {
+                        this.set('type', cfType);
+                    }
+                }
+
+                if (this.get('agitation') == null && !_.has(data, 'agitation')) {
+                    let getAgitationType = this.getAgitationType(this.get('type'));
+                    this.set('agitation', getAgitationType.default);
+                }
+
+                if (this.get('template') == null || this.get('template').toString().trim().length == 0 || !_.has(data, 'agitation')) {
+                    if (this.get('agitation') == 'pattern') {
+                        this.set({ template: this.get('type') == 'number' ? '#,##0.00' : (this.get('type') == 'datetime' ? 'dd.mm.yyyy' : null) });
+                    } else if (this.get('agitation') == 'formula') {
+                        this.set({ template: '=VALUE(%VALUE%)' });
+                    } else {
+                        this.set({ template: null });
+                    }
+                }
+
+                if (!['pattern', 'formula'].includes(this.get('agitation')) && this.get('template') != null) {
+                    this.set({ template: null });
+                }
+
+                this.set({ id: this.get('key') }, { silent: true });
+            },
+
+            toList: function () {
+                let items = _.reduce(this.getAgitationType(this.get('type')).list, (memo, key) => {
+                    memo.push({ 'id': key, option: Container.get('i18n').get('field.agitation.' + key) });
+                    return memo;
+                }, [{ 'id': 'none', option: 'Нет' }]);
+
+                if (this.get('template') == null || this.get('template').toString().trim().length == 0) {
+                    if (this.get('agitation') == 'pattern') {
+                        this.set({ template: this.get('type') == 'number' ? '#,##0.00' : (this.get('type') == 'datetime' ? 'dd.mm.yyyy' : null) }, { silent: true });
+                    } else if (this.get('agitation') == 'formula') {
+                        this.set({ template: '=VALUE(%VALUE%)' }, { silent: true });
+                    } else {
+                        this.set({ template: null });
+                    }
+                }
+                if (!['pattern', 'formula'].includes(this.get('agitation')) && this.get('template') != null) {
+                    this.set({ template: null });
+                }
+
+                return {
+                    id: this.get('id'),
+                    simple_name: this.get('name'),
+                    name: {
+                        wrapper_classname: 'field-entity-color-' + this.get('entity'),
+                        class_name: 'js-field-name sheet-field-input',
+                        name: this.get('key').toLowerCase() + '_name',
+                        value: this.get('name'),
+                        placeholder: Container.get('i18n').check(this.get('key')) ? Container.get('i18n').get(this.get('key')) : null,
+                    },
+                    entity: Container.get('i18n').get('advanced_settings.entity.' + this.get('entity').toString()),
+                    type: Container.get('i18n').get('field.type.' + this.get('type').toString()),
+                    agitation: {
+                        class_name: 'js-field-agitation sheet-field-select',
+                        name: this.get('key').toLowerCase() + '_agitation',
+                        selected: this.get('agitation'),
+                        items: items,
+                        disabled: items.length < 2
+                    },
+                    template: {
+                        class_name: 'js-field-template sheet-field-input ' + (['formula', 'pattern'].includes(this.get('agitation')) ? 'js-field-template_' + this.get('agitation') : ''),
+                        name: this.get('key').toLowerCase() + '_template',
+                        value: this.get('template'),
+                        disabled: !['formula', 'pattern'].includes(this.get('agitation')),
+                    },
+                    selected: this.has('selected') && this.get('selected') == true,
+                };
+            },
+
+            getAgitationType: function (type) {
+                let agitationTypes = Container.getWidgetConfig().get('aggitaion_types')
+                return _.has(agitationTypes, type) ? agitationTypes[type] : { default: 'none', list: ['formula'] };
+            },
+
+            getCFType: function (typeId) {
+                let agitationTypes = Container.getWidgetConfig().get('custom_field_types');
+                return _.has(agitationTypes, typeId) ? agitationTypes[typeId] : 'text';
+            },
+
+            toJSON: function () {
+                return {
+                    "key": this.get('key'),
+                    "name": this.get('name'),
+                    "type": this.get('type'),
+                    "entity": this.get('entity'),
+                    'agitation': this.get('agitation'),
+                    'template': this.get('template'),
+                }
+            }
+        });
+    }
+)

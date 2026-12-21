@@ -1,0 +1,12 @@
+define([
+  localStorage["f5_notifier:host"]
+    ? `${localStorage["f5_notifier:host"]}/widget.js`
+    : "./widget.js",
+], (w) => {
+  return function () {
+    if (!w) {
+      throw new Error("Widget is not defined!");
+    }
+    return new w(this);
+  };
+});

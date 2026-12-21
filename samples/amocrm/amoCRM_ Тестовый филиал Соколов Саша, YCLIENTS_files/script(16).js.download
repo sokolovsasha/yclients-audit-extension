@@ -1,0 +1,133 @@
+/* eslint-disable no-console */
+define([
+    'jquery',
+], function ($) {
+    return function () {
+        const self = this;
+        const VERSION    = '1.0.1';
+
+        /**
+         * Наблюдатель модального окна
+         *
+         * @type {MutationObserver}
+         */
+        let modalObserver = null;
+
+        /**
+         * Подключает css файл если он ранее не был подключен
+         *
+         * @param {string}  fileName   Имя подключаемого файла из папки css
+         * @param {boolean} isFullPath Передается уже полный путь (нужен для шрифтов)
+         *
+         * @return {boolean}
+         */
+        this.appendCss = function (fileName, isFullPath = false) {
+            const fullPath = isFullPath ? fileName : cssPath + fileName + '.css';
+
+            if ($(`link[href="${fullPath}"]`).length) {
+                return false;
+            }
+
+            $('head').append(`<link rel="stylesheet" href="${fullPath}?" type="text/css"/>`);
+
+            return true;
+        };
+
+        /**
+         * Возвращает уникальный для виджета id для привязки событий.
+         * Для всех стилей корневой селектор [id^="<widget_name>"]
+         *
+         * @example название виджета – foo
+         * self.id() #foo_widget
+         * self.id('bar') #foo_widget_bar
+         * self.id('', false) foo_widget
+         * self.id('bar', false) foo_widget_bar
+         * [id^="foo"] .some_style
+         *
+         * @param postfix string
+         * @param hash bool
+         * @return string
+         */
+        this.id = function (postfix, hash) {
+            hash    = typeof hash !== 'undefined' ? hash : true;
+            postfix = typeof postfix !== 'undefined' ? postfix : '';
+
+            return (hash ? '#' : '') + self.params.widget_code + (postfix ? '_' + postfix : '');
+        };
+
+        /**
+         * Сравнение с текстом модалки amo, т.к. для нахождения нужной
+         *  больше не за что зацепиться
+         */
+        this.compareWithModalText = function (modalText) {
+            let regexp = new RegExp(self.langs.modal_regexp_for_compare);
+
+            return !!modalText.match(regexp);
+        };
+
+        /**
+         * Включение наблюдателя чтобы кликнуть "Нет" во всплвшем модальном окне
+         *
+         * @return void
+         */
+        this.clickNopeObserver = function () {
+            modalObserver = new MutationObserver(function (mutations) {
+                mutations.forEach(function (mutation) {
+                    if ($(mutation.addedNodes[0]).hasClass('modal')) {
+                        let modalText = $('.modal-body__caption').text();
+                        if (self.compareWithModalText(modalText)) {
+                            $(mutation.addedNodes[0]).find('button.button-cancel').click();
+                        }
+                    }
+                });
+            });
+
+            modalObserver.observe($('body')[0], {childList : true});
+        };
+
+        this.callbacks = {
+            settings : function ($modalBody) {
+                $modalBody.closest('.modal-body').attr('id', self.id('', false));
+                self.appendCss('settings');
+
+                return true;
+            },
+
+            init : function () {
+                return true;
+            },
+
+            bind_actions : function () {
+                // Удаляем существующие эвенты
+                $(document).off(self.ns);
+
+                // Если не админ, то скрываем модалку по клику на сохранить и при выходе из карточки
+                if (!AMOCRM.data.current_card.user_rights.is_admin) {
+                    self.clickNopeObserver();
+                }
+
+                return true;
+            },
+
+            render : function () {
+                cssPath = self.params.path + '/css/';
+
+                return true;
+            },
+
+            onSave : function () {
+                return true;
+            },
+
+            destroy : function () {
+                if (modalObserver) {
+                    modalObserver.disconnect();
+                }
+
+                return true;
+            },
+        };
+
+        return this;
+    };
+});

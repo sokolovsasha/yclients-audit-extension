@@ -1,0 +1,47 @@
+define(["jquery"], function($){
+    var CustomWidget = function () {
+
+        var self = this;
+
+        this.setEntities = function() {
+            let $card_fields = $('#card_fields');
+            let $card = $card_fields.find('.card-fields__linked-block-item_companies-contacts');
+            $card_fields.find('.card-fields__linked-block').append($card);
+            $card.show();
+        };
+
+        this.callbacks = {
+            init: function(){
+
+                if (self.system().area != 'lcard') return true;
+
+                self.setEntities();
+                $('#card_tabs').on('click', '.js-card-tab:not(#linked_context_settings)', self.setEntities);
+
+                return true;
+            },
+            bind_actions: function(){
+                return true;
+            },
+            render: function(){
+                return true;
+            },
+            dpSettings: function(){},
+            destroy: function(){},
+            contacts: {selected: function(){}},
+            leads: {selected: function(){}},
+            settings: function(settings){
+                settings.find('input[name="change_me"]')
+                    .val(Math.random())
+                    .change()
+                    .closest('.widget_settings_block__item_field')
+                    .hide();
+            },
+            onSave: function(){
+                return true;
+            }
+        };
+        return this;
+    };
+    return CustomWidget;
+});
