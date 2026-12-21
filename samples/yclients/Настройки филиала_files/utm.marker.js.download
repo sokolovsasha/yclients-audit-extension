@@ -1,0 +1,276 @@
+// utitls 
+function getCookie(name) {
+  var cookies = document.cookie.split("; ");
+  for (var i = 0; i < cookies.length; i++) {
+    var cookie = cookies[i].split("=");
+
+    try {
+      var cookieName = decodeURIComponent(cookie[0]);
+      if (cookieName === name) {
+        return decodeURIComponent(cookie[1]);
+      }
+    } catch (error) {
+      console.error("Error decoding cookie value:", error);
+    }
+  }
+
+  return null;
+}
+
+var daysInTwoYears = 365 * 2;
+var daysInThreeMonths = 90;
+function setCookie(name, value, days) {
+  var expires = new Date();
+  expires.setDate(expires.getDate() + days);
+  var domain = "." + document.location.hostname.split(".").slice(-2).join(".")
+
+  try {
+    var cookieValue = value ? encodeURIComponent(value) : ''
+    document.cookie = name + "=" + cookieValue + "; expires=" + expires.toUTCString() + "; domain=" + domain + "; path=/";
+  } catch (error) {
+    console.error('Error encoding cookie value: ', error);
+  }
+}
+
+function getQueryParams(url) {
+  const paramArr = url.slice(url.indexOf('?') + 1).split('&');
+  const params = {};
+  paramArr.map(param => {
+    const [key, val] = param.split('=');
+    params[key] = decodeURIComponent(val);
+  })
+  return params;
+}
+
+function makeYcName(name) {
+  return 'yc_' + name;
+}
+
+function getHostname(urlString) {
+  try {
+    var url = new URL(urlString);
+    return url.hostname;
+  } catch {
+    return ''
+  }
+}
+
+function extractTopLevelDomain(urlString) {
+  try {
+    var hostname = getHostname(urlString);
+    var hostnameParts = hostname.split('.');
+    if (hostnameParts.length < 2) return ''
+    return hostnameParts.slice(-2).join('.');
+  } catch {
+    return ''
+  }
+}
+
+
+function isReferrerDomainSame(referrer) {
+  var referrerTLD = extractTopLevelDomain(referrer);
+  var currentTLD = extractTopLevelDomain(document.location.origin);
+  return referrerTLD === currentTLD
+}
+
+function isSourceChanged(newSource, oldSource) {
+  return newSource !== oldSource
+}
+
+function resetAllLabelCookies(labels) {
+  for (var i = 0; i < labels.length; i++) {
+    var label = labels[i];
+    var ycLabel = makeYcName(label);
+    setCookie(ycLabel, null, daysInTwoYears);
+  }
+}
+
+function collectUtm() {
+  // contants
+  var organicReferrer = {
+    'www.yam.com': 'yam',
+    'www.yahoo.com': 'yahoo',
+    'yahoo.cn': 'yahoo',
+    'm.yahoo.com': 'yahoo', 
+    '360.cn': '360.cn',
+    'www.alltheweb.com': 'alltheweb',
+    'www.altavista.com': 'altavista',
+    'www.ask.com': 'ask',
+    'search.aol.fr': 'ask',
+    'alicesuche.aol.de': 'ask',
+    'search.auone.jp': 'auone',
+    'isearch.avg.com': 'avg',
+    'search.babylon.com': 'babylon',
+    'biglobe.ne.jp': 'biglobe',
+    'www.bing.com': 'bing',
+    'search.centrum.cz': 'centrum.cz',
+    'search.comcast.net': 'comcast',
+    'search.conduit.com': 'conduit',
+    'www.daum.net': 'daum',
+    'duckduckgo.com': 'duckduckgo',
+    'www.ecosia.org': 'ecosia',
+    'www.ekolay.net': 'ekolay',
+    'www.globo.com': 'globo',
+    'go.mail.ru': 'go.mail.ru', 
+    'www.google.com': 'google',
+    'www.google.co.uk': 'google', 
+    'www.google.ru': 'google',
+    'www.haosou.coms': 'haosou.com',
+    'search.incredimail.com': 'incredimail',
+    'www.kvasir.no': 'kvasir',
+    'www.bing.com': 'live',
+    'www.lycos.com': 'lycos', 
+    'www.msn.com': 'msn',
+    'money.msn.com': 'msn', 
+    'local.msn.com': 'msn',
+    'www.mynet.com': 'mynet', 
+    'najdi.si': 'najdi',
+    'www.ozu.es': 'ozu',
+    'https:www.qwant.com': 'qwant',
+    'search-results.com': 'search-results',
+    'sesam.no': 'sesam',
+    'www.seznam.cz': 'seznam', 
+    'www.so.coms': 'so.com',
+    'www.startsiden.no': 'startsiden',
+    'www.szukacz.pl': 'szukacz',
+    'search.ukr.net': 'ukr',
+    'goo.ne.jp': 'goo.ne',
+    'search.smt.docomo.ne.jp': 'search.smt.docomo',
+    'www.alice.com': 'alice',
+    'aliceadsl.fr': 'alice',
+    'search.virgilio.it': 'virgilio',
+    'rakuten.co.jp': 'rakuten',
+    'www.yandex.com': 'yandex',
+    'ya.ru': 'yandex',
+    'yandex.ru': 'yandex',
+    'szukaj.onet.pl': 'onet', 
+    'www.cnn.com': 'cnn',
+    'search.lycos.de': 'lycos',
+    'www.mamma.com': 'mamma',
+    'www.naver.com': 'naver',
+    'search.netscape.com': 'netscape',
+    'rambler.ru': 'rambler',
+    'www.sogou.com': 'sogou',
+    'buscador.terra.com.br': 'terra', 
+    'search.tut.by': 'tut.by',
+    'www.voila.fr': 'voila',
+    'www.wp.pl': 'wirtualna polska',
+    'www.baidu.com': 'baidu',
+    'www.eniro.se': 'eniro',
+    'www.aol.com': 'aol',
+  };
+
+  var UTM_SOURCE = 'utm_source';
+  var UTM_MEDIUM = 'utm_medium';
+  var UTM_CAMPAIGN = 'utm_campaign';
+  var UTM_CONTENT = 'utm_content';
+  var UTM_TERM = 'utm_term';
+  var UTM_CLICK_ID = 'utm_click_id';
+  var REFFERAL_URL = 'referral_url';
+
+  var utmLabels = [
+    UTM_SOURCE,
+    UTM_MEDIUM,
+    UTM_CAMPAIGN,
+    UTM_CONTENT,
+    UTM_TERM,
+    UTM_CLICK_ID,
+  ];
+
+  // main variables
+  var utmLabelsAreInQuery = false;
+  var cookiesAlreadySet = false;
+  var direct = false;
+
+  var referrer = document.referrer;
+  var referrerHostname = getHostname(referrer);
+
+  if (isReferrerDomainSame(referrer)) return;
+  if (isSourceChanged(referrerHostname, getCookie(makeYcName(UTM_SOURCE)))) {
+    resetAllLabelCookies(utmLabels);
+  };
+
+  var queryString = window.location.search;
+  var queryParams = queryString.slice(1).split('&');
+
+  var ycUtmDict = {};
+
+  // set default values for ycUtmDict
+  // and check if utm cookies are already set
+  for (var i = 0; i < utmLabels.length; i++) {
+    var ycUtmLabel = makeYcName(utmLabels[i]);
+    ycUtmDict[ycUtmLabel] = null;
+
+    if (!cookiesAlreadySet && getCookie(ycUtmLabel)) {
+      cookiesAlreadySet = true;
+    }
+  }
+
+  // set real values for ycUtmDict
+  ycUtmDict[makeYcName(REFFERAL_URL)] = referrer || null;
+  for (var i = 0; i < queryParams.length; i++) {
+    var paramTuple = String(queryParams[i]).split('=');
+
+    if (utmLabels.indexOf(paramTuple[0]) !== -1) {
+      ycUtmDict[makeYcName(paramTuple[0])] = paramTuple[1];
+      utmLabelsAreInQuery = true;
+    }
+  }
+
+  if (!utmLabelsAreInQuery) {
+    direct = !!referrer;
+
+    ycUtmDict[makeYcName(UTM_SOURCE)] = 'direct'
+    ycUtmDict[makeYcName(UTM_MEDIUM)] = 'none';
+
+    if (referrer) {
+      ycUtmDict[makeYcName(UTM_SOURCE)] = referrerHostname;
+      ycUtmDict[makeYcName(UTM_MEDIUM)] = organicReferrer[referrerHostname] ? 'organic' : 'referral';
+    }
+  }
+
+  if (cookiesAlreadySet && direct) return;
+  for (var label in ycUtmDict) {
+    setCookie(label, ycUtmDict[label], daysInTwoYears);
+  }
+}
+
+function collectPromo() {
+
+  var queryParams = getQueryParams(window.location.href);
+  if (queryParams.promo || queryParams.Promo || queryParams.PROMO) {
+    setCookie('promo', queryParams.promo || queryParams.Promo || queryParams.PROMO, daysInThreeMonths);
+  }
+}
+
+function detectLanguage() {
+  var language_code = {
+    ru: 1,
+    en: 2
+  }
+  if (navigator.languages) {
+    for (var index = 0; index < navigator.languages.length; ++index) {
+      var language = navigator.languages[index];
+      if (language.match(/ru/ig)) {
+        return {
+          code: language_code.ru,
+          slug: 'ru'
+        }
+      }
+    }
+  }
+  return {
+    code: language_code.en,
+    slug: 'en'
+  }
+}
+
+function setLanguageMarker() {
+  setCookie('lang', detectLanguage().code, daysInThreeMonths);
+  setCookie('ycl_language_id', detectLanguage().code, daysInThreeMonths);
+  setCookie('erp_language_id', detectLanguage().code, daysInThreeMonths);
+}
+
+setLanguageMarker()
+collectUtm()
+collectPromo()
