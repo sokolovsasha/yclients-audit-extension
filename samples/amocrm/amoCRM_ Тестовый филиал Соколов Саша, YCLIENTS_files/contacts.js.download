@@ -1,0 +1,53 @@
+define([], function() {
+  return () => ({
+    namespaced: true,
+
+    state: () => ({
+      contacts: [],
+      error: null
+    }),
+
+    getters: {
+      contacts: state => state.contacts,
+      error: state => state.error
+    },
+
+    mutations: {
+      SET_CONTACTS: (state, payload) => {state.contacts = payload},
+      UPDATE_CONTACT: (state, contact) => {
+        const list = state.contacts;
+        const index = list.findIndex(e => e.id == contact.id);
+        if (index > -1) {
+          list[index] = contact;
+          state.contacts = [ ...list ];
+        }
+      },  
+      SET_ERROR: (state, error) => (state.error = error)
+    },
+
+    actions: {
+      get: async ({ dispatch, commit }) => {
+        try {
+          const response = await window.TelphinWidget.axios.get('/crm/contacts');
+          commit('SET_CONTACTS', response.data);
+        } catch (error) {
+          dispatch('setError', error);
+        }
+      },
+
+      handleChangeStatusEvent: ({ state, commit }, payload) => {
+        const list = state.contacts;
+        const index = list.findIndex(e => e.id == payload.extension_id);
+        if (index > -1) {
+          const c = list[index];
+          c.call_status_id = payload.new_status_id;
+          commit("UPDATE_CONTACT", c);
+        } else {
+          dispatch('get');
+        }
+      },
+
+      setError: ({ commit }, payload) => commit("SET_ERROR", payload)
+    }
+  });
+});

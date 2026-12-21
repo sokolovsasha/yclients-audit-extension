@@ -1,0 +1,687 @@
+define([
+        "./../support/Collection.js",
+        "./../lib/api.js",
+        "./../lib/notify.js",
+        "jquery",
+    ], function (Collection,
+                 ApiLib,
+                 NotifyJS,
+                 $,
+    ) {
+        "use strict";
+
+        let $this, App, Widget, Library, Lang, Api, Notify, AmoTimezone;
+
+        function EmployeesApi(AppObj) {
+            $this = this;
+            App = AppObj;
+            Widget = App.Widget;
+            Library = App.Library;
+            Lang = App.Lang;
+
+            AmoTimezone = APP.constant('account').timezone;
+
+            Api = new ApiLib(App);
+            Notify = new NotifyJS(App);
+
+            this.accountUrl = `https://${APP.constant("account").subdomain}.amocrm.ru`
+        }
+
+        /**
+         * Добавление активности сотрудника
+         *
+         * @return {Promise<*>}
+         */
+        EmployeesApi.prototype.addActivity = async function () {
+            return new Promise((resolve) => {
+                const request = Api.post(`/activity/set`, {user_timezone: Library.getBrowserGMT() + ""})
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            resolve(data);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Получение активности всех сотрудников за сегодня
+         * @param {Object} timePoints
+         * @param {Number} userId
+         * @return {Promise<*[] | boolean>}
+         */
+        EmployeesApi.prototype.getUserActivityPerWeek = async function (timePoints, userId) {
+            let userActivitiesPerWeek = App.getCache(userId + "", "user_activity_per_week");
+
+            if (userActivitiesPerWeek.count() > 0) {
+                return userActivitiesPerWeek.first();
+            }
+
+            return new Promise((resolve) => {
+                let request = Api.get(`/activity/week/${userId}`)
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            data = data.response.activity;
+                            const date = new Date();
+
+                            const daysActivities = [
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 1), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 2), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 3), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 4), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 5), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 6), AmoTimezone, false),
+                                    activity: []
+                                },
+                                {
+                                    date: Library.convertTimestampToDate(new Date().setDate(date.getDate() - 7), AmoTimezone, false),
+                                    activity: []
+                                },
+                            ];
+                            let userTimezone = false;
+                            if (data) {
+                                userTimezone = data[Object.keys(data)[Object.keys(data).length - 1]].timezone;
+                                for (let requestElement of data) {
+                                    if (requestElement.hasOwnProperty("time")) {
+                                        let time = requestElement.time;
+                                        const convertTime = Library.convertTimestampToDate(time, AmoTimezone, true);
+                                        const pointIndex = timePoints.findIndex((point) => point.time == Library.roundHours(convertTime));
+                                        const dayAgo = checkDayAgo(time) - 1;
+                                        if (typeof daysActivities[dayAgo] == "undefined") {
+                                            daysActivities[dayAgo] = {
+                                                date: Library.convertTimestampToDate(time, AmoTimezone, false),
+                                                activity: []
+                                            };
+                                        }
+                                        daysActivities[dayAgo].activity.push({
+                                            time: convertTime,
+                                            timezone: requestElement.timezone,
+                                            point: pointIndex
+                                        });
+                                    }
+                                }
+                            }
+
+                            App.addToCache({
+                                "user_activity_per_week": userId,
+                                "type": "week",
+                                days_activities: daysActivities,
+                                timezone: userTimezone
+                            })
+
+                            resolve((App.getCache(userId, "user_activity_per_week")).first());
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+
+        }
+
+        /**
+         * old time => 230.39999999990687 ms
+         * new time => 200 ms
+         * @param timePoints
+         * @returns {Promise<unknown>}
+         */
+        EmployeesApi.prototype.getUsersActivityPerDayAndStatuses = async function (timePoints) {
+            let userActivitiesPerDay = App.getCache("day", "type");
+
+            if (userActivitiesPerDay.count() > 0) {
+                return userActivitiesPerDay.first();
+            }
+
+            const [data,
+                taskAndLeads,
+                managers,
+                online,
+                allGroup,
+            ] = await Promise.all([
+                Api.get("/activity/day"),
+                taskAndLeadsInfo(),
+                APP.constant("managers"),
+                APP.sdk.showUserStatus(),
+                APP.constant("groups")
+            ]);
+
+            if (data.status === false || !data.response) {
+                if (data.error?.code == "405") {
+                    Notify.error(Lang("widget.from"), Lang("payment.status.subscribe.-1"));
+                    App.destroy();
+                } else {
+                    App.getErrorMessage(data);
+                }
+                return false;
+            }
+
+            const activities = data.response.activities;
+            let users = data.response.users;
+            const convertData = convertActivities(activities, timePoints);
+            const activitiesArray = convertData.activities;
+            const pointsArray = convertData.points;
+
+            if (users.length === 0) {
+                users = [{id: -1, name: ""}];
+            }
+
+            const currentUserId = APP.constant("user").id;
+            let currentUserData = {};
+            const userArray = {};
+            const regex = /['"]+/g;
+
+            for (const key in managers) {
+                if (!managers[key].active) {
+                    continue;
+                }
+
+                const user = managers[key];
+                const { id, group, login, title, avatar } = user;
+                const userStatus = { id: -1, name: Lang("select.status.without") };
+                let phone = "";
+                let workTime = activitiesArray[id];
+                let timezone = null;
+                const userGroup = (allGroup[group.replace(regex, '').trim()]).trim();
+                const userIndex = users.findIndex(({ user_id }) => +user_id === +id);
+                if (userIndex !== -1) {
+                    const userData = users[userIndex];
+                    if (userData.hasOwnProperty("status_id") || userData.hasOwnProperty("name")) {
+                        userStatus.id   = userData.status_id;
+                        userStatus.name = userData.name;
+                    }
+                    phone = userData.phone || "";
+                    if (currentUserId && +currentUserId === +(userData.user_id)) {
+                        currentUserData.user_id         = userData.user_id;
+                        currentUserData.status_id       = userData.status_id;
+                        currentUserData.name            = userData.name;
+                        currentUserData.phone           = userData.phone || "";
+                        currentUserData.email           =  userData.email || "";
+                        currentUserData.profile_image   = getAvatarUrl(avatar);
+                        currentUserData.tasks_and_leads = getTasksAndLeadsString(taskAndLeads, id)
+                    }
+                }
+
+                if (!userArray.hasOwnProperty(userGroup)) {
+                    userArray[userGroup] = [];
+                }
+
+                if (workTime) {
+                    timezone = workTime[0].timezone;
+                }
+
+                userArray[userGroup].push({
+                    id,
+                    name: title,
+                    email: login,
+                    phone,
+                    active: online[id].online,
+                    timezone,
+                    tasks_and_leads: getTasksAndLeadsString(taskAndLeads, id),
+                    work_time: workTime || false,
+                    group: userGroup,
+                    points: pointsArray[id] || false,
+                    status: userStatus,
+                    profile_image: getAvatarUrl(avatar)
+                });
+            }
+
+            App.addToCache({
+                "type": "day",
+                users: userArray,
+                "current_user_data": currentUserData
+            })
+
+            return App.getCache("day", "type").first();
+        }
+
+    /**
+         * Массив с метками времени по пять минут с 00:00 до 00:00
+         * old time => 0.2999999998137355 ms
+         * new time => 0.10000000009313226 ms
+         * @return {*[]}
+         */
+        EmployeesApi.prototype.getTimePoints = function () {
+            let timePoints = [];
+            let hour = 0;
+            let minute = 0;
+            timePoints.push({point: 0, time: `00:00`});
+            for (let i = 1; i <= 287; i++) { // 1-2 ms
+                minute += 5;
+                if (minute >= 60) {
+                    hour += 1;
+                    minute = 0;
+                }
+                if (hour === 24) {
+                    break;
+                }
+                timePoints.push({
+                    point: i,
+                    time: `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
+                });
+            }
+            return timePoints;
+        }
+
+
+        /**
+         * Получение всех статусов +
+         *
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.getAllStatuses = async function () {
+            let statuses = App.getCache("statuses", "type");
+
+            if (statuses.count() > 0) {
+                return (statuses.first()).statuses;
+            }
+
+            return new Promise((resolve) => {
+                let request = Api.get(`/statuses`)
+                    .done(function (data) {
+                        if (data.status === false) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            App.addToCache({
+                                "type": "statuses",
+                                "statuses": data.response,
+                            })
+                            resolve(((App.getCache("statuses", "type")).first()).statuses);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Создание нового статуса
+         *
+         * @param {String} status
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.createStatus = async function (status) {
+            return new Promise((resolve) => {
+                let request = Api.post('/status/create', {status: status})
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            App.removeFromCache("statuses", "type");
+                            resolve(data.response);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Изменение существующего статуса
+         *
+         * @param {Number} statusId
+         * @param {String} status новое название статуса
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.changeStatus = async function (statusId, status) {
+            return new Promise((resolve) => {
+                let request = Api.post('/status/change', {id: statusId, name: status})
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            App.removeFromCache("statuses", "type");
+                            resolve(data.response);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Удаление статуса
+         *
+         * @param {Number} statusId
+         * @return {Promise<boolean>}
+         */
+        EmployeesApi.prototype.deleteStatus = async function (statusId) {
+            return new Promise((resolve) => {
+                let request = Api.get(`/status/delete/${statusId}`)
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            App.removeFromCache("statuses", "type");
+                            resolve(data.status === 200);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Получение статуса конкретного сотрудника
+         *
+         * @param {Number} userId
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.getUserStatus = async function (userId) {
+
+            return new Promise((resolve) => {
+                let request = Api.get(`/status/employee/${userId}`)
+                    .done(function (data) {
+                        if (data.status === false || !data.response) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            if (data.status === 200) {
+                                resolve(data.response);
+                            } else {
+                                resolve(false);
+                            }
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Изменение статуса конкретного сотрудника
+         *
+         * @param {Number} userId
+         * @param {Number} statusId id статуса на который меняется
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.changeUserStatus = async function (userId, statusId) {
+            return new Promise((resolve) => {
+                let request = Api.get(`/status/employee/${userId}/change/${statusId}`)
+                    .done(function (data) {
+                        if (data.status === false) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            if (data.status === 200) {
+                                App.removeFromCache("day", "type");
+                                return data.response;
+                            } else if (data.status === 204) {
+                                Library.showErrorModal(Lang("errors.user.error"));
+                                resolve(false);
+                            }
+                            resolve(false);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * Удаление статуса конкретного сотрудника
+         *
+         * @param {Number} userId
+         * @return {Promise<boolean|any>}
+         */
+        EmployeesApi.prototype.removeUserStatus = async function (userId) {
+
+            return new Promise((resolve) => {
+                let request = Api.get(`/status/employee/${userId}/remove`)
+                    .done(function (data) {
+                        if (data.status === false) {
+                            if ((data.error).hasOwnProperty("code") && data.error.code == "405") {
+                                Notify.error(Lang('widget.from'), Lang("payment.status.subscribe.-1"));
+                                App.destroy();
+                            } else {
+                                App.getErrorMessage(data);
+                            }
+                            resolve(false);
+                        } else {
+                            if (data.status === 200) {
+                                return data.response;
+                            } else if (data.status === 204) {
+                                Library.showErrorModal(Lang("errors.user.error"));
+                                resolve(false);
+                            }
+                            resolve(false);
+                        }
+                    })
+                    .fail(function () {
+                        Notify.error(Lang('errors.response.error'));
+                        resolve(false);
+                    });
+            });
+        }
+
+        /**
+         * old time => 0.8000000002793968 ms
+         * new time => 0.599999999627471 ms
+         * @param activities
+         * @param timePoints
+         * @returns {{activities: *[], points: *[]}}
+         */
+        function convertActivities(activities, timePoints) {
+            const timeArray = {};
+            const pointsArray = {};
+
+            for (let i = 0; i < activities.length; i++) {
+                const requestElement = activities[i];
+                const time = requestElement.time;
+                const convertTime = Library.convertTimestampToDate(time, AmoTimezone, true);
+                const roundedTime = Library.roundHours(convertTime);
+                const pointIndex = timePoints.reduce((result, point, index) => {
+                    if (point.time === roundedTime) {
+                        result = index;
+                    }
+                    return result;
+                }, -1);
+
+                if (!timeArray[requestElement.user_id]) {
+                    timeArray[requestElement.user_id] = [];
+                    pointsArray[requestElement.user_id] = [];
+                }
+
+                timeArray[requestElement.user_id].push({
+                    timezone: requestElement.timezone,
+                    point: pointIndex
+                });
+                pointsArray[requestElement.user_id].push(pointIndex);
+            }
+
+            return {activities: timeArray, points: pointsArray};
+        }
+
+        /**
+         * Получения разницы в днях от текущей даты
+         *
+         * @param {Number} timestamp
+         * @return {number}
+         */
+        function checkDayAgo(timestamp) {
+            let currentDate = Date.parse(new Date());
+            let days = (currentDate - timestamp) / 86400000; //86400000 - ms в дне
+            return Math.round(days);
+        }
+
+        /**
+         * Получения активных задач и активных сделок по всем пользователям
+         *
+         * @return {Promise<[{id: string, option: string},{id: string, option: string}]|*|[*]|DataTransferItemList>}
+         */
+        async function taskAndLeadsInfo() { // 200-250ms
+            const currentDay = new Date(new Date().getTime()).toLocaleString(undefined, {
+                timeZone: AmoTimezone,
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric"
+            });
+
+            let entityInfo;
+            try {
+                entityInfo = await Promise.race([
+                    $.ajax({
+                        type: 'GET',
+                        cache: true,
+                        headers: {
+                            "X-Requested-with": "XMLHttpRequest"
+                        },
+                        url: `/ajax/stats/by_activities/?from=${currentDay}&to=${currentDay}`,
+                        crossDomain: true,
+                        timeout: 15000, // 15 seconds timeout
+                        success: function (data) {
+                            return data;
+                        },
+                        error: function (jqXHR, textStatus, errorThrown) {
+                            Notify.error(Lang('widget.from'), Lang("errors.analytic.timeout"));
+                            return false;
+                        }
+                    }),
+                    new Promise((resolve, reject) => {
+                        setTimeout(() => reject("Timeout"), 15000); // Reject the promise after 15 seconds
+                    })
+                ]);
+            } catch (error) {
+                if (error === "Timeout") {
+                    Notify.error(Lang('widget.from'), Lang("errors.analytic.timeout"));
+                    entityInfo = false;
+                }
+            }
+
+            if (entityInfo === false) {
+                return entityInfo;
+            }
+            return entityInfo.response.items;
+        }
+
+        /**
+         *
+         * @param {Number} min
+         * @param {Number} max
+         * @return {number}
+         */
+        function getRandomInt(min, max) {
+            min = Math.ceil(min);
+            max = Math.floor(max);
+            return Math.floor(Math.random() * (max - min)) + min;
+        }
+
+        function getAvatarUrl(avatar) {
+            if (avatar.trim() === '') {
+                return `${$this.accountUrl}/frontend/images/interface/avatars/${getRandomInt(1, 10)}.jpeg`;
+            } else {
+                return `${$this.accountUrl}${avatar}`;
+            }
+        }
+
+        function pluralizeTasks(num) {
+            return Library.pluralize(num, Lang("pluralize.tasks"));
+        }
+
+        function pluralizeLeads(num) {
+            return Library.pluralize(num, Lang("pluralize.leads"));
+        }
+        
+        function getTasksAndLeadsString(taskAndLeads, id) {
+            if (taskAndLeads === false) {
+                return false;
+            }
+            const tasks = taskAndLeads[id]?.active_tasks;
+            const leads = taskAndLeads[id]?.leads_in_work;
+            if (tasks && leads) {
+                return `${pluralizeLeads(leads.total)}, ${pluralizeTasks(tasks.total)}`;
+            }
+            if (tasks) {
+                return `${pluralizeTasks(tasks.total)}`;
+            }
+            if (leads) {
+                return `${pluralizeLeads(leads.total)}`;
+            }
+            return false;
+        }
+
+        return EmployeesApi;
+    }
+
+);

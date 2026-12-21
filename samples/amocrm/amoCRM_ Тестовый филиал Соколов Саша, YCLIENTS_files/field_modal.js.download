@@ -1,0 +1,190 @@
+define(['backbone', 'underscore', './../../base_view.js', './../../../models/Sheet.js', './../../common/list.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {UnderscoreStatic} _
+     * @param {BaseView} BaseView
+     * @param {SheetModel} Sheet
+     * @param {CommonListView} ListView
+     * @return {UploaderFieldModal}
+     */
+    function (Backbone, _, BaseView, Sheet, ListView) {
+        return BaseView.extend(
+            /**
+             * @class UploaderFieldModal
+             * @extends BaseView
+             * @this UploaderFieldModal
+             */
+            {
+
+                _event_bus: null,
+
+
+                _classes: function () {
+                    return {
+                        'model:entity': 'js-filter-entity',
+                        'model:query': 'js-filter-query',
+                        'save': 'js-save',
+                        'close': 'js-close',
+                    }
+                },
+
+                events: function () {
+                    var events = {};
+                    events['click ' + this._selector('close')] = this.closeModal;
+                    events['click ' + this._selector('save')] = this.saveSheet;
+                    events['controls:change ' + this._selector('model:entity')] = this.changeEntity;
+                    events['change ' + this._selector('model:query')] = this.changeSearch;
+                    return events;
+                },
+
+                initialize: function (params) {
+                    BaseView.prototype.initialize.apply(this, arguments);
+                    this._ns += ':sheet';
+                    this.uploader = params.uploader;
+                    this.modal = params.modal;
+                    this.props = params.props;
+                    this._event_bus = params.event_bus;
+                    this._list_event_bus = _.extend({}, Backbone.Events);
+                    this.model = params.model;
+                    this.filter = {entity: this.model.get('main_entity'), query: null};
+                    this.items = this.model.getAviableFields().clone();
+                    this.selected = new Backbone.Collection();
+
+                    this._list_event_bus.on('click:action', _.bind(this.handleClickAction, this));
+                    this._list_event_bus.on('list:selected', _.bind(this.listSelecteChange, this));
+
+                    this.columns = new Backbone.Collection([
+                        { 'code': 'id', 'title': this._i18n.get('advanced_settings.list.id'), 'template': 'id', 'sortable': false },
+                        { 'code': 'simple_name', 'title': this._i18n.get('advanced_settings.list.field'), 'template': 'text', 'sortable': false, },
+                        { 'code': 'type', 'title': this._i18n.get('advanced_settings.list.type'), 'template': 'text', 'sortable': false, },
+                    ]);
+
+                    this.actions = new Backbone.Collection();
+                },
+
+                load: async function () {
+                    try {
+                        this._data = _.object(['tmpl'], await Promise.all([
+                            this._render.renderPromise('advanced_settings/uploaders/modal_field'),
+                        ]));
+                    } catch (error) {
+                        this._notify.showErrorModal(error);
+                    }
+                },
+
+                render: async function (refresh = false) {
+                    await this.load();
+                    if (!_.isUndefined(this._data.tmpl)) {
+                        const render = this._data.tmpl;
+                        this.$el.html(render.template.render(_.extend(render.params, {
+                            model: this.model,
+                            filter: this.filter,
+                            selected_count: this.selected.length,
+                        })));
+
+                        this.renderList();
+
+                        this.$el.trigger('modal:loaded').trigger("modal:centrify");
+                    }
+                },
+
+                renderList: function () {
+                    let options = {
+                        'wrapper_class_name': 'wrapper-fields-list',
+                        'empty_text': this._i18n.get('errors.nothing-display'),
+                        'class_name': 'js-sheet-fields-list',
+                        'add_row': false,
+                        'columns': this.columns.models,
+                        'actions': this.actions,
+                        'items': new Backbone.Collection(this.items.filter((item) => {
+                            if(this.model.get('fields').length > 0 && this.model.get('fields').findWhere({key: item.get('key')})) {
+                                return false;
+                            }
+
+                            if(_.has(this.filter, 'entity') && item.get('entity') != this.filter.entity) {
+                                return false;
+                            }
+
+                            if(_.has(this.filter, 'query') && _.isString(this.filter.query) && this.filter.query.trim().length) {
+                                if(!item.get('name').toLowerCase().trim().match(this.filter.query.trim().toLowerCase()) &&  !item.get('key').toLowerCase().trim().match(this.filter.query.trim().toLowerCase())) {
+                                    return false;
+                                }
+                            }
+
+                            return true;
+                        })).clone(),
+                        'paginate': false,
+                        'limit': 15,
+                        'reset_filter': false,
+                        'page': this.list instanceof ListView ? this.list.options.page : 1,
+                    }
+
+                    this.list instanceof ListView ? this.list.remove() : _.noop;
+
+                    this.list = new ListView({
+                        event_bus: this._list_event_bus, el: this.$el.find('.js-content-list'), options
+                    });
+                    this.list.render();
+                },
+
+                setSelected: function(collection) {
+                    this.selected.add(collection.models, {silent : true});
+                    this.render();
+                },
+
+                handleClickAction: function (collection, action) {
+                    if (!_.isString(action) && collection.length == 0) return false;
+                    if (action == 'add') this.setSelected(collection);
+                    else return false;
+                },
+
+                changeEntity: function(event) {
+                    this.filter.entity = event.target.value;
+                    this.render();
+                },
+
+                listSelecteChange: function(collection) {
+                    this.items.each((model) => {
+                        let item = collection.get(model.id);
+                        model.set({'selected': item != null }, {silent: true})
+                    });
+
+                    this.selected = new Backbone.Collection(this.items.filter((item) => item.get('selected')));
+                    if(this.selected.length == 0) this._elem('save').hide();
+                    else {
+                        let string = this._i18n.get('action.add') + " " + this._i18n.pluralize(this.selected.length, this._i18n.get('pluralize.columns'));
+                        this._elem('save').find('.button-input-inner__text').html(string);
+                        this._elem('save').show();
+                    }
+                },
+
+                changeSearch: function(event) {
+                    this.filter.query = event.target.value;
+                    this.render();
+                },
+
+                saveSheet: function(event) {
+                    $(event.currentTarget).trigger('button:load:start');
+                    var lastSortIndex = this.model.get('fields').length > 0 ? this.model.get('fields').sort().last().get('sort') : 0;
+                    this.selected.each((model, index) => { model.set({sort: lastSortIndex + index}, {silent: true});})
+                    this.model.get('fields').add(this.selected.each(model => model.unset('selected', {silent: true})), {silent : true});
+                    this.closeModal();
+                    this._event_bus.trigger('edit:change');                  
+                    this._event_bus.trigger('edit:render');                  
+                },
+
+                closeModal: function() {
+                    this.modal?.destroy();
+                },
+
+                appendStyles: function (file, head) {
+                    return BaseView.prototype.appendStyles.call(this, file, head);
+                },
+
+                remove: function () {
+                    return BaseView.prototype.remove.apply(this, arguments);
+                }
+            }
+        );
+    }
+);

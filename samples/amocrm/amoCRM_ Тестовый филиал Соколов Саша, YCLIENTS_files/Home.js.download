@@ -1,0 +1,153 @@
+define([
+  '../components/DialPad.js',
+  '../assets/icons.js'
+], function (DialPad, icons) {
+  const template = `
+    <div id="dialpad" class="dialpad tlph-scrollbar">
+      <div class="dialpad__row dialpad__phone-container">
+        <input
+          type="text"
+          ref="phoneInput"
+          :value="number"
+          @input="e => number = e.target.value"
+          @focus="inputFocused = true"
+          @blur="inputFocused = false"
+          @keyup.enter="onInitCall()"
+          class="dialpad__input"
+        />
+        <span
+          class="dialpad__input--suffix"
+          :class="{ disabled: number.length < 1 }"
+          @click="clear"
+        >
+          ${icons.clearable}
+        </span>
+      </div>
+
+      <DialPad @onClick="handleClick" />
+
+      <div class="dialpad__row dialpad__call">
+        <el-dropdown
+          v-if="menuAonVisible"
+          split-button
+          type="primary"
+          placement="top"
+          trigger="click"
+          class="aon-btn"
+          popper-class="aon-btn-dropdown"
+          @click="onInitCall()"
+        >
+          <span class="el-dropdown-link">
+            ${icons.callStart(17, 17)}
+          </span>
+          <template #dropdown>
+            <div class="aon-btn-dropdown__content">
+              <div class="aon-btn-dropdown__title">
+                {{ $t('call.outgoing_number') }}
+              </div>
+              <div class="flex flex-col">
+                <el-dropdown-menu class="aon-btn-dropdown-menu">
+                  <el-dropdown-item
+                    v-for="aon, i in aonList"
+                    :key="i"
+                    class="aon-btn-dropdown-menu__item"
+                    @click="onInitCall(aon.value)"
+                  >
+                    {{ aon.value }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </div>
+            </div>
+          </template>
+        </el-dropdown>
+        <div v-else class="dialpad__row dialpad__call">
+          <el-button type="primary" style="padding: 1.4rem 2.5rem;" @click="onInitCall()">
+            ${icons.callStart(17, 17)}
+          </el-button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return {
+    name: 'Home',
+    components: {
+      DialPad
+    },
+    setup() {
+      const store = window.TlpVuex.useStore();
+      const visibility = window.TelphinWidget.phoneApp.vue.isOpen;
+      const aonList = window.TlpVue.computed(() => store.getters['aon/aons']);
+      const menuAonVisible = window.TlpVue.computed(() => aonList.value.length > 1);
+      const number = window.TlpVue.ref('');
+      const searchAon = window.TlpVue.ref('');
+      const filteredAons = window.TlpVue.computed(() => {
+        if (!searchAon.value) return aonList.value;
+        return aonList.value.filter(aon => {
+          return aon.includes(searchAon.value.toString().toLowerCase());
+        });
+      });
+      const inputFocused = window.TlpVue.ref(false);
+      const phoneInput = window.TlpVue.ref(null);
+      const dropdownPopperOption = window.TlpVue.ref({
+        strategy: 'fixed',
+        placement: 'top',
+        modifiers: [{
+          name: 'computeStyles',
+          options: {
+            gpuAcceleration: false
+          }
+        }, {
+          name: 'offset',
+          options: {
+            enabled: true,
+            offset: () => [-27, 10]
+          }
+        }]
+      });
+
+      const handleClick = key => {
+        number.value += `${key}`;
+        phoneInput.value.focus();
+      };
+      const clear = () => {
+        number.value = number.value.slice(0, -1) || '';
+        phoneInput.value.focus();
+      }
+      const onInitCall = (aon) => {
+        if (number.value) {
+          store.dispatch('phone/call', {destination: number.value, options: { aon: aon } });
+        }
+      }
+
+      // при переходе на страницу срабатывает mounted - фокусим поле ввода номера
+      window.TlpVue.onMounted(() => {
+        if (phoneInput.value) {
+          phoneInput.value.focus();
+        }
+      });
+
+      // отслеживаем открытие окна и фокусим поле ввода номера
+      window.TlpVue.watch(visibility, (newValue, oldValue) => {
+        if (newValue === true) {
+          phoneInput.value.focus();
+        }
+      });
+
+      return {
+        phoneInput,
+        number,
+        menuAonVisible,
+        searchAon,
+        filteredAons,
+        aonList,
+        inputFocused,
+        dropdownPopperOption,
+        handleClick,
+        clear,
+        onInitCall
+      };
+    },
+    template: template
+  };
+});

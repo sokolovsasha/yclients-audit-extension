@@ -1,0 +1,672 @@
+define([
+  "jquery",
+  "underscore",
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+], function ($, _, Subwidget, Modal) {
+  "use strict";
+
+  let App, Library, $Body, $this;
+
+  function CfSelectSearch(data, AppObj) {
+    Subwidget.apply(this, arguments);
+    $this = this;
+    App = AppObj;
+    Library = App.Library;
+
+    App.Library.linkCSS("subwidgets/cf_select_search");
+
+    this.areas = [
+      "contacts.card",
+      "leads.card",
+      "companies.card",
+      "leads.list",
+      "leads.pipeline",
+      "contacts.list",
+      "companies.list",
+      "settings.users",
+    ];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  CfSelectSearch.prototype = Object.create(Subwidget.prototype);
+
+  CfSelectSearch.prototype.constructor = CfSelectSearch;
+
+  CfSelectSearch.prototype.setup = function () {
+    let checked_fields = $this.settings.params?.fields || [];
+    let cfs = _.chain(APP.constant("account").cf)
+      .filter(function (cf) {
+        return (
+          _.contains([1, 2, 3], _.property("ELEMENT_TYPES")(cf)[0]) &&
+          _.contains([4, 5], _.property("TYPE_ID")(cf))
+        );
+      })
+      .sortBy("sort")
+      .map(function (cf) {
+        return {
+          id: cf.ID,
+          option: cf.NAME,
+          element_type: _.property("ELEMENT_TYPES")(cf)[0],
+          is_checked: _.contains(checked_fields, cf.ID),
+        };
+      })
+      .groupBy(function (cf) {
+        return cf.element_type;
+      })
+      .value();
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/cf_select_search/setup", {
+        subwidget: $this,
+        params: $this.settings.params,
+        groups: $this.getGroupsUsers(),
+        group_cfs: cfs,
+        import: _.contains(checked_fields, 0),
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("CfSelectSearch model setup", error);
+      });
+  };
+
+  CfSelectSearch.prototype.bind_actions = function () {
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  CfSelectSearch.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+    let fields = [];
+    let users = {};
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function () {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function () {
+        managers.push(+$(this).val());
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-fields-checkbox:checked`
+      ),
+      function () {
+        fields.push(+$(this).val());
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-users-checkbox:checked`
+      ),
+      function () {
+        const $checkbox = $(this);
+        users[$checkbox.attr("name")] = +$checkbox.val();
+      }
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+      fields: fields,
+      users: users,
+    };
+  };
+
+  CfSelectSearch.prototype.init = function () {
+    if (!$this.isActive()) {
+      return false;
+    }
+    if (!$this.inArea()) {
+      return false;
+    }
+    if (!$this.userIsActive()) {
+      return false;
+    }
+    $this.checked_fields = $this.settings.params?.fields || [];
+    if ($this.checked_fields.length == 0) {
+      return false;
+    }
+    if (APP.isCard() && APP.data.current_card) {
+      $this.Card();
+    }
+    if (
+      [
+        "leads.list",
+        "leads.pipeline",
+        "contacts.list",
+        "companies.list",
+      ].includes(APP.getV3WidgetsArea())
+    ) {
+      $this.List();
+    }
+    if (
+      ["settings.users"].includes(APP.getV3WidgetsArea()) &&
+      $this.settings.params.users
+    ) {
+      if ($this.settings.params.users.delete_and_deactivate) {
+        $this.Users();
+      }
+    }
+  };
+
+  CfSelectSearch.prototype.List = function () {
+    let searchInit = $(".f5_cf_select_search_filter-input");
+    if (searchInit.length > 0) {
+      return false;
+    }
+
+    $.each($this.checked_fields, function (index, cf_id) {
+      let field = $(
+        `[data-field-name^="filter"][data-field-name$="[${cf_id}]"]`
+      );
+      Library.renderTemplate(
+        `subwidgets/cf_select_search/list/filter_search`,
+        {}
+      ).then((output) => {
+        field.find(".checkboxes_dropdown__list").prepend(output);
+
+        const $itemsWrapper = field.find(
+          ".checkboxes_dropdown__list__wrapper__inner"
+        );
+
+        field
+          .find(".f5_cf_select_search_filter-input")
+          .on("input", function () {
+            if ($(this).val().length < 1) {
+              $itemsWrapper.find(".checkboxes_dropdown__item").show();
+            } else {
+              const idsToHide = searchEnumsByText(
+                $(this).val(),
+                APP.constant("account").cf[cf_id].ENUMS
+              );
+              const selector = `[data-value]:not(${idsToHide
+                .map((id) => `[data-value="${id}"]`)
+                .join(",")})`;
+
+              $itemsWrapper
+                .find(selector)
+                .parents(".checkboxes_dropdown__item")
+                .hide();
+              $(`[data-value]`)
+                .not(selector)
+                .parents(".checkboxes_dropdown__item")
+                .show();
+            }
+          });
+      });
+    });
+
+    //** Вкладка импорта */
+    if (_.contains($this.checked_fields, 0)) {
+      let importCallback = function (mutationsList, observer) {
+        for (let mutation of mutationsList) {
+          if (mutation.type === "childList") {
+            Array.from(mutation.addedNodes).forEach(function (node) {
+              if (
+                node.classList &&
+                node.classList.contains("modal") &&
+                node.classList.contains("modal-list") &&
+                node.classList.contains("modal-list-import")
+              ) {
+                let checkModalInterval = setInterval(() => {
+                  let modalListImportSettings = $(
+                    ".modal-list-import-settings"
+                  );
+                  if (modalListImportSettings.length > 0) {
+                    $this.renderImportSelect();
+                    clearInterval(checkModalInterval);
+                  }
+                }, 500);
+              }
+            });
+          }
+        }
+      };
+
+      let observer = new MutationObserver(importCallback);
+
+      observer.observe(document.body, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+      });
+    }
+  };
+
+  CfSelectSearch.prototype.Card = function () {
+    $this.cardData = transformObject(APP.data.current_card.model.attributes);
+
+    $.each($this.checked_fields, function (index, cf_id) {
+      $this.fieldEvents(cf_id);
+    });
+
+    // событие для скрытия списка при клике за его пределами
+    $(document).on("click", function (e) {
+      if (
+        !$(e.target).is(".cf_select_search") &&
+        !$(e.target).parents().is(".cf_select_search")
+      ) {
+        if (
+          ["leads.card"].includes(APP.getV3WidgetsArea()) &&
+          $(".cf_select_search:visible").length > 0
+        ) {
+          APP.data.current_card.validator.checkErrors();
+        }
+        $(".cf_select_search").hide();
+      }
+    });
+    
+    $(`.linked-form__field-multiselect .checkboxes_dropdown__title_wrapper`).on(
+      "click",
+      (e) => {
+        $('.cf_select_search[style*="display: block"]').hide()
+      }
+    );
+
+  };
+
+  CfSelectSearch.prototype.fieldEvents = function (cf_id) {
+    $(`.linked-form__field-select[data-id="${cf_id}"]`).on(
+      "controls:select:open",
+      (e) => {
+        $this.renderSearchFieldSelect(cf_id, e);
+      }
+    );
+  };
+
+  CfSelectSearch.prototype.renderSearchFieldSelect = function (cf_id, e) {
+    $(".cf_select_search").hide();
+    $(e.target).hide();
+
+    const $parentBlock = $(e.target).closest(`[data-id="${cf_id}"]`);
+
+    const custom_field = APP.constant("account").cf[cf_id];
+    let modelData = getDataForSelectElement(cf_id, e);
+    const $cfSelectSearch = $parentBlock.find(
+      `.cf_select_search[data-id="${cf_id}"]`
+    );
+
+    _.each(custom_field.ENUMS, function (item) {
+      item.VALUE = _.escape(item.VALUE);
+    });
+
+    if (!$cfSelectSearch.length) {
+      Library.renderTemplate(`subwidgets/cf_select_search/card/searched_list`, {
+        cf_id: cf_id,
+        enums: _.sortBy(custom_field.ENUMS, "SORT"),
+        type: custom_field.TYPE_ID,
+        card_data: modelData,
+      }).then((output) => {
+        $parentBlock.find(".linked-form__select").before(output);
+        $this.searchSelectEvents(
+          $parentBlock.find(`.cf_select_search[data-id="${cf_id}"]`),
+          custom_field
+        );
+        $parentBlock.find(".cf_select_search_input").focus();
+      });
+    } else {
+      $cfSelectSearch.show();
+
+      // Находим элементы блока, чистим поле поиска и отображаем все скрытые элементы
+      $cfSelectSearch
+        .find(".cf_select_search_input")
+        .val("")
+        .focus()
+        .trigger("input");
+    }
+  };
+
+  CfSelectSearch.prototype.renderImportSelect = function () {
+    App.Library.linkCSS("subwidgets/cf_select_search_import");
+
+    let imports = $(".control--select.new-import__settings__field");
+    imports.find(".control--select--button").on("click", function (e) {
+      //** Скрытие списка по умолчанию */
+      $(".control--select--list-opened").hide();
+      $("#control_overlay").remove();
+
+      setTimeout(() => {
+        let $btn = $(this);
+        let $input = $btn.parent().find(".control--select--input");
+        let enums = getEnums();
+
+        let rect = $btn[0].getBoundingClientRect();
+        const topWindow = rect.top + window.scrollY;
+        const left = rect.left + window.scrollX;
+
+        $(".cf_select_search").hide();
+        Library.renderTemplate(
+          "subwidgets/cf_select_search/card/searched_list_import",
+          {
+            cf_id: $input.attr("name"),
+            enums: enums,
+            type: 4,
+            card_data: $(
+              ".control--select--list--item-selected.control--select--list--item-key_selected"
+            ).data("value"),
+            style: `top: ${topWindow}px; left: ${left}px; width: 200px`,
+          }
+        ).then((output) => {
+          $(".new-import__settings__scroller__wrapper").prepend(output);
+          $(".cf_select_search_input").focus();
+
+          $this.searchImportEvent($btn, $input, enums);
+        });
+      }, 10);
+    });
+
+    function getEnums() {
+      let enums = [];
+      $(".control--select--list-opened li").each(function () {
+        enums.push({
+          ID: $(this).data("value"),
+          VALUE: $(this).text().trim(),
+          disabled: $(this).data("value") === "disabled",
+        });
+      });
+      return enums;
+    }
+  };
+
+  CfSelectSearch.prototype.searchImportEvent = function ($btn, $input, enums) {
+    const name_input = $input.attr("name");
+    const $searchContainer = $(`.cf_select_search[data-id="${name_input}"]`);
+    if ($searchContainer.length > 1) {
+      $searchContainer.not(":first").remove();
+    }
+    const $searchInput = $searchContainer.find("input.cf_select_search_input");
+    const $enumsContainer = $searchContainer.find("ul");
+    const $scroller = $(".modal-list-import-settings .modal-scroller");
+
+    $searchInput.off("input").on("input", (e) => {
+      const $thisInput = $(e.target);
+
+      if ($thisInput.val().trim().length < 1) {
+        $enumsContainer.find("li").show();
+      } else {
+        $enumsContainer.find("li").hide();
+        const sanitizedValue = $thisInput
+          .val()
+          .trim()
+          .replace(/[\\^$.*+?()[\]{}|]/g, "");
+        const regex = new RegExp(sanitizedValue, "gi");
+
+        let searchResults = _.filter(enums, function (elem) {
+          return regex.test(elem.VALUE);
+        });
+
+        searchResults.map((obj) => obj.id);
+        searchResults.forEach((item) => {
+          $enumsContainer.find(`li[data-value="${item.ID}"]`).show();
+        });
+      }
+    });
+
+    $enumsContainer
+      .off("click")
+      .on("click", 'li:not([data-value="disabled"])', function () {
+        $input.val($(this).data("value"));
+        $btn.val($(this).data("value"));
+        $btn
+          .parent()
+          .find(".control--select--list")
+          .find('li[data-value="' + $(this).data("value") + '"]')
+          .click();
+        $searchContainer.remove();
+      });
+
+    $(document).on("click", function (e) {
+      if (
+        !$(e.target).is(".cf_select_search") &&
+        !$(e.target).parents().is(".cf_select_search")
+      ) {
+        $(".cf_select_search").hide();
+      }
+    });
+
+    $(".js-hs-scroller").scroll(function () {
+      $(".cf_select_search").hide();
+    });
+
+    $(window).on("resize", function () {
+      changePositionSearch();
+    });
+    $scroller.scroll(function () {
+      changePositionSearch();
+    });
+
+    function changePositionSearch() {
+      let rect = $btn[0].getBoundingClientRect();
+      const topWindow = rect.top + window.scrollY;
+      const left = rect.left + window.scrollX;
+
+      const topDocument =
+        rect.top + $(".modal-list-import-settings .modal-scroller").scrollTop();
+      const scrollValue = $scroller.scrollTop();
+
+      if (topWindow < topDocument) {
+        $searchContainer.css("top", topDocument - scrollValue);
+      } else {
+        $searchContainer.css("top", topWindow - scrollValue);
+      }
+      $searchContainer.css("left", left);
+    }
+  };
+
+  CfSelectSearch.prototype.searchSelectEvents = function (
+    $element,
+    custom_field
+  ) {
+    const $searchContainer = $element;
+    const $searchInput = $searchContainer.find("input.cf_select_search_input");
+    const $enumsContainer = $searchContainer.find("ul");
+    const enums = custom_field.ENUMS;
+
+    $searchInput.off("input").on("input", (e) => {
+      const $thisInput = $(e.target);
+
+      if ($thisInput.val().trim().length < 1) {
+        $enumsContainer.find("li").show();
+      } else {
+        const idsToHide = searchEnumsByText($thisInput.val(), enums);
+        const selector = `[data-value]:not(${idsToHide
+          .map((id) => `[data-value="${id}"]`)
+          .join(",")})`;
+
+        $enumsContainer.find(selector).hide();
+        $(`[data-value]`).not(selector).show();
+      }
+    });
+
+    $enumsContainer.off("click").on("click", "li", function () {
+      const $parent = $(this).parents(".linked-form__field__value");
+      const cf_id = $searchContainer.data("id");
+      $(this).addClass("selected").siblings().removeClass("selected");
+      $parent
+        .find(`[name="CFV[${cf_id}]"]`)
+        .attr("data-prev-value", $(this).data("value"))
+        .val($(this).data("value"))
+        .trigger("controls:change");
+
+      $searchContainer.hide();
+    });
+  };
+
+  CfSelectSearch.prototype.Users = function () {
+    $("body").on("modal:loaded", (e) => {
+      if ($(e.target).find(".modal-body__inner__managers-select").length) {
+        const $modal = $(e.target);
+        const $managersSelect = $modal.find(
+          ".modal-body__inner__managers-select"
+        );
+        const $itemsWrapper = $managersSelect.find("ul");
+
+        Library.renderTemplate(
+          `subwidgets/cf_select_search/settings/users_search`,
+          {}
+        ).then((output) => {
+          $itemsWrapper.prepend(output);
+          $managersSelect
+            .find(".f5_cf_select_search_users-input")
+            .on("input", function () {
+              if ($(this).val().length < 1) {
+                $itemsWrapper.find("li.control--select--list--item").show();
+              } else {
+                const idsToHide = searchManagersByText($(this).val());
+                const selector = `[data-value]:not(${idsToHide
+                  .map((id) => `[data-value="${id}"]`)
+                  .join(",")})`;
+
+                $itemsWrapper.find(selector).hide();
+                $(`[data-value]`).not(selector).show();
+              }
+            });
+        });
+
+        $managersSelect.on("controls:select:open", function () {
+          $itemsWrapper.addClass("f5_cf_select_opened");
+        });
+
+        $managersSelect.on("controls:change", function () {
+          $itemsWrapper.removeClass("f5_cf_select_opened");
+        });
+
+        $modal.find(":not(.modal-body__ur-managers)").on("click", (e) => {
+          if (
+            !$(e.target).hasClass("f5_cf_select_search_users-wrapper") &&
+            !$(e.target).hasClass("f5_cf_select_search_users-input")
+          ) {
+            $itemsWrapper.removeClass("f5_cf_select_opened");
+          }
+        });
+      }
+    });
+  };
+
+  const searchManagersByText = function (text) {
+    const sanitizedValue = text.replace(/[\\^$.*+?()[\]{}|]/g, "");
+    const regex = new RegExp(sanitizedValue, "gi");
+
+    let searchResults = _.filter(APP.constant("managers"), function (manager) {
+      return regex.test(manager.title);
+    });
+
+    return searchResults.map((obj) => obj.id);
+  };
+
+  const searchEnumsByText = function (text, enums) {
+    const sanitizedValue = text.replace(/[\\^$.*+?()[\]{}|]/g, "");
+    const regex = new RegExp(sanitizedValue, "i");
+
+    const words = sanitizedValue.split(" ");
+
+    const array = [];
+
+    words.forEach((word) => {
+      if (word === "") {
+        return;
+      }
+
+      let searchResults = _.filter(enums, function (en) {
+        const str = en.VALUE.toLowerCase();
+        return regex.test(str);
+      });
+      array.push(...searchResults.map((obj) => obj.ID));
+    });
+    return _.uniq(array);
+  };
+
+  const getDataForSelectElement = function (cf_id, e) {
+    let modelData = $this.cardData;
+    if (!$this.cardData["CFV"][cf_id]) {
+      const $form = $(e.target).parents("form");
+      const foundObject = APP.data.current_card
+        .getLinkedForms()
+        .form_views.find((form) => {
+          return form.el == $form[0];
+        });
+      if (typeof foundObject !== "undefined") {
+        modelData = transformObject(foundObject.model.attributes);
+        /** если в form нет данные, то берем из DOM*/
+        if (typeof modelData["CFV"][cf_id] === "undefined") {
+          let arr = {};
+          $(`input[name^="CFV[${cf_id}]["]`).each(function () {
+            if ($(this).prop("checked")) {
+              arr[+$(this).val()] = $(this).val();
+            }
+          });
+          modelData = arr;
+        }
+      } else {
+        /** если в current_card нет данные, то берем из DOM*/
+        let arr = {};
+        $(`input[name^="CFV[${cf_id}]["]`).each(function () {
+          if ($(this).prop("checked")) {
+            arr[+$(this).val()] = $(this).val();
+          }
+        });
+        modelData = arr;
+      }
+    }
+    return typeof modelData["CFV"] !== "object"
+      ? modelData
+      : modelData["CFV"][cf_id];
+  };
+
+  function transformObject(object) {
+    const transformedObject = {};
+    for (const [key, value] of Object.entries(object)) {
+      const match = key.match(/(\w+)\[(\w+)](\[(\w+)])?/);
+      if (match) {
+        const [, prefix, firstId, , secondId] = match;
+        transformedObject[prefix] = transformedObject[prefix] || {};
+        if (secondId) {
+          transformedObject[prefix][firstId] =
+            transformedObject[prefix][firstId] || {};
+          transformedObject[prefix][firstId][secondId] = value;
+        } else {
+          transformedObject[prefix][firstId] = value;
+        }
+      } else {
+        transformedObject[key] = value;
+      }
+    }
+    return transformedObject;
+  }
+
+  return CfSelectSearch;
+});

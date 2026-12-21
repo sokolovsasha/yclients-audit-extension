@@ -1,0 +1,211 @@
+define([
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+  "underscore",
+], function (Subwidget, Modal, _) {
+  "use strict";
+
+  const PAGE_SIZE = 500;
+  const viewsWithWrappedLoadPage = new WeakSet();
+
+  let App, $Body;
+
+  function ElementCount(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+
+    let $this = this;
+
+    this.areas = [
+      "contacts.list",
+      "leads.list",
+      "leads.pipeline",
+      "companies.list",
+      "customers.list",
+      "customers.pipeline",
+      "todo.list",
+      "todo.calendar",
+      "catalogs.list",
+    ];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  ElementCount.prototype = Object.create(Subwidget.prototype);
+  ElementCount.prototype.constructor = ElementCount;
+
+  ElementCount.prototype.setup = function () {
+    let $this = this;
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/element_count/setup", {
+        subwidget: $this,
+        params: $this.settings.params,
+        groups: $this.getGroupsUsers(),
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("ElementCount model setup", error);
+      });
+  };
+
+  ElementCount.prototype.bind_actions = function () {
+    let $this = this;
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  ElementCount.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+    let statuses = [];
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+    };
+  };
+
+  function hasSelectedPageSize(view) {
+    const filter = view?.search?.filter;
+    const value = filter?.filter_values?.ELEMENT_COUNT;
+    if (value !== undefined) {
+      return Number(value) === PAGE_SIZE;
+    }
+
+    return _.some(
+      filter?.checked_fields,
+      (fields) => _.isArray(fields) && _.contains(fields, "ELEMENT_COUNT")
+    );
+  }
+
+  ElementCount.prototype.init = function () {
+    const $document = $(document).off(".f5ElementCount");
+    const canApply = () =>
+      this.isActive() && this.inArea() && this.userIsActive();
+
+    if (!canApply()) {
+      return false;
+    }
+
+    const initialView = APP.data.current_view;
+    if (!$("#filter_form #ELEMENT_COUNT").get(0)) {
+      App.Library.renderTemplate("subwidgets/element_count/select_list").then(
+        (template) => {
+          if (
+            APP.data.current_view === initialView &&
+            !$("#filter_form #ELEMENT_COUNT").get(0)
+          ) {
+            $("#filter_form #filter_fields").prepend(template);
+          }
+        }
+      );
+    }
+
+    function updateList() {
+      const view = APP.data.current_view;
+      if (!canApply() || !view) {
+        return;
+      }
+
+      if (typeof view.loadPage === "function" && !viewsWithWrappedLoadPage.has(view)) {
+        const originalLoadPage = view.loadPage;
+        // Pagination and reload build their query independently of the filter form.
+        view.loadPage = function (options) {
+          const query = options.query_string;
+          if (
+            this === APP.data.current_view &&
+            canApply() &&
+            hasSelectedPageSize(this) &&
+            !new URLSearchParams(query).has("ELEMENT_COUNT")
+          ) {
+            options = {
+              ...options,
+              query_string: (query ? query + "&" : "") + "ELEMENT_COUNT=" + PAGE_SIZE,
+            };
+          }
+          return originalLoadPage.call(this, options);
+        };
+        viewsWithWrappedLoadPage.add(view);
+      }
+
+      const count = view.search_summary?.count;
+      if (!hasSelectedPageSize(view) || count == null || !Number.isFinite(Number(count))) {
+        return;
+      }
+
+      const $pagination = $("#list_pagination");
+      if (!$pagination.length) {
+        return;
+      }
+
+      const maxPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
+      const hasNextPage = Number(view.page < maxPage);
+      const template = App.Widget.render(
+        { ref: "/tmpl/list/common/pagination.twig" },
+        {
+          page: view.page,
+          max_page: maxPage,
+          has_next_page: hasNextPage,
+          only_rows: true,
+        }
+      );
+
+      // amoCRM uses the container attribute or the view's page count to navigate.
+      if ($pagination.attr("data-has-next-page") === undefined) {
+        view.max_page = maxPage;
+      } else {
+        view.has_next_page = hasNextPage;
+        $pagination.attr("data-has-next-page", hasNextPage);
+      }
+      $pagination.empty().append(template);
+    }
+
+    $document.on(
+      "page:overlay:hide.f5ElementCount button:disable.f5ElementCount",
+      updateList
+    );
+    updateList();
+  };
+
+  return ElementCount;
+});

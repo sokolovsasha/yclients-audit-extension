@@ -1,0 +1,121 @@
+define([
+	"underscore",
+], function(
+	_,
+) {
+	"use strict";
+
+	class customModal {
+		constructor(options, App) {
+			this.options = $.extend({
+				destroy: _.noop,
+			},
+				options || {}
+			);
+
+			this.$el = null;
+			this.App = App;
+			this.Library = App.Library;
+			this.widgetClass = App.env.widget.class_name;
+
+			this.id = options.id;
+			this.size = options.size;
+			this.content = options.content;
+
+			this.offset = {
+				x: 0,
+				y: 0
+			};
+			this.expanded = true;
+
+			this.left;
+			this.top;
+
+			this.onTransitionEnd = _.debounce(this.onTransitionEnd, 0)
+		}
+
+		async render() {
+			const html = await this.Library.renderTemplate("common/modal", {
+				title: this.title,
+				content: this.content,
+				size: this.size || 's'
+			});
+
+			$("div#card_holder").append(html);
+
+			this.$el = $("div#card_holder").find(`.${this.widgetClass}-modal`);
+
+			let scrollHeight = this.$el.find(`.${this.widgetClass}-modal-body__fields`).prop('scrollHeight')
+			let innerHeight = this.$el.find(`.${this.widgetClass}-modal-body__fields`).innerHeight()
+			if (innerHeight > scrollHeight - 1) {
+				this.$el.find(`.${this.widgetClass}-modal-body__fields`).addClass('no-scroll')
+			}
+			
+			this.bind_actions();
+			this.onCentrify();
+
+			$(`.${this.widgetClass}-modal p>img`).on('load', () => {
+				this.onCentrify();
+			});
+		}
+
+		bind_actions() {
+			this.$el.on(
+				"mousedown",
+				_.bind((e) => {
+					if (this.$el[0] !== e.target || e.target.className !== `${this.widgetClass}-modal`) {
+						return true;
+					}
+
+					this.$el.attr("grabbing", true);
+
+					this.left = parseFloat(this.$el.css("left"));
+					this.top = parseFloat(this.$el.css("top"));
+
+					this.offset = {
+						x: e.clientX - this.left,
+						y: e.clientY - this.top
+					};
+
+					$(document).on(`mousemove.${this.widgetClass}:form:grabbing`, (e) => {
+						this.$el.css({
+							left: `${e.clientX - this.offset.x}px`,
+							top: `${e.clientY - this.offset.y}px`,
+						});
+					});
+
+					$(document).on(`mouseup.${this.widgetClass}:form:grabbing`, (e) => {
+						$(document).off(`mousemove.${this.widgetClass}:form:grabbing`);
+						this.$el.removeAttr("grabbing");
+					});
+				}, this)
+			);
+
+			// TODO Убрать или переписать 
+			this.$el.on("click", ".icon-modal-close", _.bind(this.destroy, this));
+
+			//
+			this.$el.on('transitionend', _.bind(this.onTransitionEnd, this))
+		}
+
+		onTransitionEnd(e) {
+			this.$el.removeClass("animation");
+		}
+
+		onCentrify(e) {
+			this.top = (window.innerHeight - this.$el.innerHeight()) / 2;
+			this.left = (window.innerWidth - this.$el.innerWidth()) / 2;
+			this.setPosition();
+		}
+
+		setPosition() {
+			this.$el.css({ left: `${this.left}px`, top: `${this.top}px` });
+		}
+
+		destroy() {
+			this.$el.remove();
+			this.options.destroy();
+		}
+	}
+	return customModal;
+});

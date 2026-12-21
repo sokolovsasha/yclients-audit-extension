@@ -1,0 +1,86 @@
+define(['underscore', './../lang/ru.js'],
+    /**
+     * @param {UnderscoreStatic} _
+     * @param {LangFile} Lang
+     * @return {I18nClass}
+     */
+    function (_, Lang) {
+        var I18n;
+        /**
+         * @class I18nClass
+         * @param {SampleWidgetController} widget
+         * @return {I18nClass}
+         * @constructor
+         */
+        I18n = function (widget) {
+            this._widget = widget;
+            return this;
+        };
+
+        _.extend(I18n.prototype,
+            /**
+             * @lends {I18nClass.prototype}
+             * @this {I18nClass}
+             */
+            {
+                /**
+                 * Get localization text
+                 * @param {String} key
+                 * @param {Object} replace
+                 * @return {String}
+                 */
+                get: function (key, replace) {
+                    replace = replace || {};
+                    var text = I18n.prototype._get.call(I18n.prototype, key);
+                    if (typeof text !== 'string') { return key; }
+                    return text.replace(/{{([^}]+)}}/g, _.bind(function(s, key) {
+                        return replace.hasOwnProperty(key) ? replace[key] :
+                            (I18n.prototype.check.call(I18n.prototype, key) ? I18n.prototype.get.call(I18n.prototype._get.call(I18n.prototype, key), replace) : s);
+                    }, this));
+                },
+
+                /**
+                 * Get translate
+                 * @param {String} key 
+                 */
+                _get: function(key) {
+                    return this.check(key) ? Lang(key) : key;
+                },
+                /**
+                 * Check if exist translate
+                 * @param {String} key
+                 * @return {Boolean}
+                 */
+                check: function(key) {
+                    return Lang(key) !== false;
+                },
+
+                /**
+                 * Get current amoCRM language
+                 * @returns {String}
+                 */
+                lang_id: function() {
+                    return APP.lang_id;
+                },
+
+                /**
+                 * Pluralize text in grammar form 
+                 * @param {Integer} num
+                 * @param {String|Array} forms
+                 * @return {String}
+                 */
+                pluralize: function (num, forms) {
+                    forms = typeof forms == 'string' ? forms.split(",") : forms;
+                    let n = Math.abs(num) % 100;
+                    var n1 = n % 10;
+                    if (n > 10 && n < 20) { return num + " " + forms[2]; }
+                    if (n1 > 1 && n1 < 5) { return num + " " + forms[1]; }
+                    if (n1 == 1) { return num + " " + forms[0]; }
+                    return num + " " + forms[2];
+                }
+            }
+        );
+
+        return I18n;
+    }
+);

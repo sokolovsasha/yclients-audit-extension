@@ -1,0 +1,59 @@
+define([
+  './DialPad.js',
+  '../assets/icons.js'
+], function(DialPad, icons) {
+  const template = `
+    <div class="dtmfpad">
+      <input
+        type="text"
+        :value="number"
+        @input.prevent="e => number = e.target.value"
+        @keypress.capture.prevent.stop
+        @keydown.prevent.stop
+        class="dtmfpad__input"
+      />
+      <DialPad @onClick="handleClick" />
+
+      <div class="dtmfpad__row">
+        <div class="dtmfpad__action">
+          <el-button color="#FF8242" style="padding: 1.5em 2.5em;" @click="handleHangup">
+          ${icons.callEnd}
+          </el-button>
+          <span class="dtmfpad__hide" @click="handleHide">
+            {{ $t('hide') }}
+          </span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return {
+    name: 'DtmfPad',
+    components: {
+      DialPad
+    },
+    emits: ['onClick', 'onHide', 'onHangup'],
+    setup(_, context) {
+      const number = window.TlpVue.ref('');
+
+      const handleClick = (key) => {
+        number.value += `${key}`;
+        context.emit('onClick', key);
+      };
+      const handleHide = () => {
+        context.emit('onHide');
+      };
+      const handleHangup = () => {
+        context.emit('onHangup');
+      };
+
+      return {
+        number,
+        handleClick,
+        handleHide,
+        handleHangup
+      };
+    },
+    template: template
+  };
+});

@@ -1,0 +1,108 @@
+(define(['underscore'], function (_) {
+    var objects = {};
+    var factories = [];
+
+    /**
+     * @type {Object}
+     */
+    var Container = {};
+
+    /**
+     * @methodOf Container
+     * @param {String} key
+     * @return {*}
+     */
+    Container.get = function (key) {
+        var isFactory = factories.indexOf(key) !== -1;
+
+        if (!objects[key]) {
+            throw new Error('Object "%s" not found'.replace('%s', key))
+        }
+
+        if (!isFactory && typeof objects[key] === 'function') {
+            objects[key] = objects[key](Container);
+        }
+
+        if (isFactory) {
+            return factory(objects[key], _(arguments).slice(1));
+        }
+
+        return objects[key];
+    };
+
+    function factory(obj, args) {
+        args.unshift(Container);
+        return obj.apply(Container, args);
+    }
+
+    /**
+     * @methodOf Container
+     * @param {String} key
+     * @param {*} value
+     * @return void
+     */
+    Container.set = function (key, value) {
+        objects[key] = value;
+    };
+
+    /**
+     * @methodOf Container
+     * @param {String} key
+     * @param {*} value
+     * @return void
+     */
+    Container.remove = function (key) {
+        delete objects[key];
+    };
+
+    /**
+     * @methodOf Container
+     * @param {String} key
+     * @param {*} value
+     * @return void
+     */
+    Container.factory = function (key, value) {
+        if (typeof value !== 'function') {
+            throw new Error('Value for "%s" is not a function'.replace('%s', key))
+        }
+
+        this.set(key, value);
+        factories.push(key);
+    };
+
+    /**
+     * @methodOf Container
+     * @param {String} key
+     * @return void
+     */
+    Container.has = function (key) {
+        return objects[key] !== undefined;
+    }
+
+
+    _.extend(Container, {
+        getWidget: function () {
+            return Container.get('widget');
+        },
+        getWidgetConfig: function () {
+            return Container.get('model_config');
+        },
+        getSettings: function ($modal_body) {
+            return Container.get('settings', $modal_body);
+        },
+        getDpSettings: function ($modal_body, fields) {
+            return Container.get('dp_settings', $modal_body, fields);
+        },
+        getAdvancedSettings: function ($work_area) {
+            return Container.get('advanced_settings', $work_area);
+        },
+        getCardView: function (area) {
+            return Container.get('card_view', area);
+        },
+        getLeadsList: function (ids) {
+            return Container.get('leads_list', ids);
+        }
+    });
+
+    return Container;
+}));

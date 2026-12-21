@@ -1,0 +1,1666 @@
+define(['jquery',
+    'underscore',
+    'twig',
+    'moment',
+    'lib/interface/users_select',
+    'lib/common/fn',
+    'lib/common/browserdetect',
+], function ($, _, Twig, moment, UsersSelect, Fn, BrowserDetect) {
+    "use strict";
+
+    let $this,
+        Widget,
+        _tpls = {},
+        _disposable_token = {
+            value: null,
+            expire_at: 0,
+        },
+        Lang;
+
+    function F5notifier(CustomWidget) {
+        $this = this;
+        Widget = CustomWidget;
+        this.managers = this.getManagers();
+        this.account = this.getAccount();
+        this.system = this.getSystem();
+        this.user = this.getUser();
+        this.area = this.getArea();
+
+        this._lib = {};
+        this._tpls = {};
+        this.modals = {};
+        this._modals = {};
+        this._checkElems = {};
+        this._timestamp = this.currentTime();
+        this._account_current;
+        this._sales_bots;
+        this.w_class_name = 'f5-notifier';
+        this.tpl_format = '.twig';
+        this.query_limit = 250;
+        this.user_select = null;
+        this._boot();
+    };
+
+    F5notifier.prototype.getDisposableToken = function () {
+        let stamp = Math.round(Date.now() / 1000);
+        return new Promise(function (resolve, reject) {
+            if (_disposable_token.value && stamp < _disposable_token.expire_at) {
+                return resolve(_disposable_token.value);
+            }
+            $.get('/ajax/v2/integrations/' + Widget.params.oauth_client_uuid + '/disposable_token').
+                then((result) => {
+                    _disposable_token.value = result.token;
+                    _disposable_token.expire_at = stamp + 900; // cache 15 minutes
+                    resolve(_disposable_token.value);
+                }).
+                fail((e) => {
+                    reject(e);
+                });
+        });
+    };
+
+    F5notifier.prototype._boot = function () {
+        this.linkCSS('f5_notifier_css', Widget.script_url + '/lib/f5.css');
+    };
+
+    F5notifier.prototype.hostUrl = function () {
+        return 'https://' + Widget.host;
+    };
+
+    F5notifier.prototype.setLangPack = function (LangPack) {
+        Lang = LangPack;
+    };
+
+    F5notifier.prototype.linkCSS = function (id, link) {
+        if (!$('#f5_style_link_' + id).get(0)) {
+            $('body').append('<link id="f5_style_link_' + id + '" rel="stylesheet" href="' + link + '?v=' + Widget.get_version() + '">');
+        }
+    };
+
+    F5notifier.prototype.insertCSS = function (id, styles) {
+        if (!$('#f5_style_css_' + id).get(0)) {
+            $('body').append('<style id="f5_style_css_' + id + '">' + styles + '</style>');
+        }
+    };
+
+    F5notifier.prototype.removeCSS = function (id) {
+        $('#f5_style_css_' + id).remove();
+    };
+
+    F5notifier.prototype.linkJS = function (id, link, cache) {
+        if (!$('#f5_js_link_' + id).get(0)) {
+            $('body').append('<script id="f5_js_link_' + id + '" src="' + link + (!cache ? '?_=' + Date.now() : '') + '"></script>');
+        }
+    };
+
+    F5notifier.prototype.removeJS = function (id) {
+        $('#f5_js_link_' + id).remove();
+    };
+
+    F5notifier.prototype.insertHTML = function (id, html) {
+        if (!$('#' + id).get(0)) {
+            $('body').append(html);
+        }
+    };
+
+    F5notifier.prototype.buildChangersForUsersInputs = function ($inputs) {
+        $inputs.each(function () {
+            $this.buildChangerForUsersInput($(this));
+        });
+    };
+
+    F5notifier.prototype.buildChangerForUsersInput = function ($input) {
+        let $box = $input.parent(),
+            user_id = $input.attr('id'),
+            input_name = $input.attr('name'),
+            input_value = $input.val(),
+            checked = input_value ? 'checked' : '',
+            $field = $box.find('.widget_settings_block__title_field');
+
+        $field.attr('title', $field.text());
+
+        $box.append(`<label class="control-checkbox f5-user-changer">
+			 <div class="control-checkbox__body">
+				<input type="checkbox" class="f5-changer-user-btn" id="changer_usr_btn_` + user_id + `" data-inpname="` + input_name + `" ` + checked + `>
+				<span class="control-checkbox__helper "></span>
+			 </div>
+		  </label>`);
+
+        let $changer = $box.find('#changer_usr_btn_' + user_id);
+        $input.hide();
+        $changer.on('change', function () {
+            $input.val(
+                $(this).prop('checked') ? 1 : ''
+            ).trigger('change');
+        });
+    };
+
+    F5notifier.prototype.buildRangeForInput = function ($input) {
+        $input.replaceWith(`
+			<input type="range" id="${$input.attr('id')}" name="${$input.attr('name')}" class="${$input.attr('class')}" value="${$input.val()}" min="0.1" max="1" step="0.1">
+		`);
+    }
+
+    F5notifier.prototype.buildSbRangeForInput = function ($field, $input) {
+        let code = $field.attr('data-field-name') || '';
+        $field.append(`
+			<input type="range" id="${code}" name="${code}" class="${this.w_class_name}-control-range" value="${$input.val()}" min="0.1" max="1" step="0.1">
+		`);
+    }
+
+    F5notifier.prototype.buildCheckboxForInput = function ($input, label) {
+        var options = {
+            id: $input.attr('id') ? $input.attr('id') + '_checkbox' : '',
+            class_name: $input.attr('class') || '',
+            checked: $input.val() === 'Y',
+            disabled: $input.data('disabled') || '',
+            value: $input.val() || '',
+            text: label,
+            additional_data: 'title="' + ($input.attr('title') || '') + '"',
+        };
+        $input.after(
+            Widget.render({ ref: '/tmpl/controls/checkbox.twig' }, options)
+        );
+        $input.hide();
+        let $checkbox = $input.parent().find('input[type=checkbox]');
+        $checkbox.on('change', function () {
+            let val = 'N';
+            if ($(this).prop('checked')) val = 'Y';
+            $input.val(val).trigger('change');
+        });
+        $checkbox.trigger('change');
+    };
+
+    F5notifier.prototype.buildColorPicker = function () {
+        let colors = ["#fffeb2", "#fffd7f", "#fff000", "#ffeab2", "#ffdc7f", "#ffce5a", "#ffdbdb", "#ffc8c8", "#ff8f92", "#d6eaff", "#c1e0ff", "#98cbff", "#ebffb1", "#deff81", "#87f2c0", "#f9deff", "#f3beff", "#ccc8f9", "#eb93ff", "#f2f3f4", "#e6e8ea"];
+
+        if (APP.constant('settings_pipeline_template_params') && APP.constant('settings_pipeline_template_params').data && APP.constant('settings_pipeline_template_params').data.statuses_colors) {
+            colors = APP.constant('settings_pipeline_template_params').data.statuses_colors;
+        }
+        return `<div class="notifier_dp_notification_type_tips tips js-tip color-palette tips_mouse color-palette-opened" style="display: none;">
+			<div class="tips__inner custom-scroll js-tip-items">
+				<div title="${Lang('default')}" class="tips-item js-tips-item js-form-color status-possible-color" data-color="#fff">
+					<span style="background-color: #fff">&nbsp;</span>
+				</div>${colors.map(e => {
+            return `<div class="tips-item js-tips-item js-form-color status-possible-color" data-color=${e}>
+						<span style="background-color: ${e}">&nbsp;</span>
+					</div>`;
+        }).join('')}
+			</div>
+		</div>`;
+    };
+
+    F5notifier.prototype.buildTextAreaForInput = function ($input, placeholder = '') {
+
+        var options = {
+            id: $input.attr('id') || '',
+            class_name: $input.attr('class') || '',
+            name: $input.attr('name') || '',
+            value: $input.prop("defaultValue") || '',
+            placeholder: placeholder
+        };
+
+        $input.after(
+            Widget.render({ ref: '/tmpl/controls/textarea.twig' }, options)
+        );
+        $input.hide();
+
+        let $textarea = $input.parent().find('textarea');
+
+        $textarea.on('change', function () {
+            $input.val($(this).val()).trigger('change');
+        });
+
+        $textarea.css('width', '100%');
+        $textarea.trigger('change');
+    };
+
+    F5notifier.prototype.buildSbTextAreaForInput = function ($field, $input, placeholder = '') {
+        let $html = Widget.render({ ref: '/tmpl/controls/textarea.twig' }, {
+            id: $field.attr('data-field-name') || '',
+            class_name: $field.attr('data-field-name') || '',
+            name: $field.attr('data-field-name') || '',
+            value: $input.prop("defaultValue") || '',
+            placeholder: placeholder,
+            style: {
+                width: '100%'
+            }
+        });
+        $field.append($html);
+    };
+
+    F5notifier.prototype.buildSbTextForInput = function ($field, $input, placeholder = '', title = '') {
+        let $html = Widget.render({ ref: '/tmpl/controls/input.twig' }, {
+            id: $field.attr('data-field-name') || '',
+            class_name: $field.attr('data-field-name') || '',
+            name: $field.attr('data-field-name') || '',
+            value: $input.val() || '',
+            placeholder: placeholder,
+            additional_data: `title="${title}"`,
+            style: {
+                width: '100%'
+            }
+        });
+        $field.append($html);
+    };
+
+    F5notifier.prototype.buildSelectForInput = function ($input, elements) {
+        var options = {
+            id: $input.attr('id') || '',
+            class_name: $input.attr('class') || '',
+            name: $input.attr('name') || '',
+            selected: $input.val() || '',
+            items: elements
+        };
+        $input.after(
+            Widget.render({ ref: '/tmpl/controls/select.twig' }, options)
+        );
+        $input.hide();
+        let $hiddenInput = $input.parent().find('.control--select .control--select--input');
+        $hiddenInput.on('change', function () {
+            $input.val($(this).val()).trigger('change');
+        });
+        $hiddenInput.trigger('change');
+    };
+
+    F5notifier.prototype.buildSbSelectForField = function ($field, $input, elements) {
+        var options = {
+            id: $input.attr('id') || '',
+            class_name: $input.attr('class') || '',
+            name: $field.attr('data-field-name') || '',
+            selected: $input.val() || '',
+            items: elements
+        };
+        $field.append(
+            Widget.render({ ref: '/tmpl/controls/select.twig' }, options)
+        );
+        let $control = $field.find('.control--select'),
+            $hiddenInput = $control.find('.control--select--input');
+        $control.addClass(`${this.w_class_name}-control-select ${this.w_class_name}-control-input`);
+        $hiddenInput.on('change', function () {
+            $input.val($(this).val()).trigger('change');
+        });
+        $hiddenInput.trigger('change');
+    };
+
+    F5notifier.prototype.buildSbCheckboxForField = function ($field, $input, disabled = false) {
+        var input_val = $input.val(),
+            options = {
+                id: $input.attr('id') || '',
+                class_name: $input.attr('class') || '',
+                name: $field.attr('data-field-name') || '',
+                checked: input_val === 'Y',
+                value: $input.val(),
+                disabled,
+            };
+        $field.append(
+            Widget.render({ ref: '/tmpl/controls/checkbox.twig' }, options)
+        );
+        let $control = $field.find('.control-checkbox'),
+            $hiddenInput = $control.find('input[type="checkbox"]');
+        $control.addClass(`${this.w_class_name}-control-checkbox ${this.w_class_name}-control-input`);
+        $hiddenInput.on('change', function () {
+            var is_checked = $(this).prop('checked'),
+                val = is_checked ? 'Y' : 'N';
+            $input.val(val).trigger('change');
+            $hiddenInput.val(val);
+        });
+        $hiddenInput.trigger('change');
+    };
+
+    F5notifier.prototype.buildMultiSelectForInput = function ($input, elements) {
+        let selected = $input.val() || '',
+            selected_elems = selected.split(',');
+        elements.forEach(el => {
+            el.is_checked = false;
+            if (selected_elems.includes(el.id)) el.is_checked = true;
+        });
+        let options = {
+            id: $input.attr('id') || '',
+            class_name: $input.attr('class') || '',
+            items: elements,
+            name_is_array: true
+        };
+
+        $input.after(
+            Widget.render({ ref: '/tmpl/controls/checkboxes_dropdown.twig' }, options)
+        );
+        $input.hide();
+        let $checkbox = $input.parent().find('.checkboxes_dropdown');
+        $checkbox.find('input.js-item-checkbox').on('change', function () {
+            let val = [];
+            $checkbox.find('input.js-item-checkbox:checked').each(function () {
+                let v = $(this).val();
+                if (v === 'all') {
+                    val = [v];
+                    $checkbox.find('input.js-item-checkbox:checked').not(this).prop('checked', false);
+                    return false;
+                }
+                val.push(v);
+            });
+            $input.val(val.join(',')).trigger('change');
+        });
+    };
+
+    F5notifier.prototype.buildSbMultiSelectForInput = function ($hiddenInput, $input, $field, elements) {
+        let selected = $input.val() || '',
+            selected_elems = selected.split(',');
+        elements.forEach(el => {
+            el.is_checked = false;
+            if (selected_elems.includes(el.id)) el.is_checked = true;
+        });
+        let options = {
+            id: $input.attr('id') || '',
+            class_name: $input.attr('class') || '',
+            items: elements,
+            name_is_array: true
+        };
+
+        $field.append(
+            Widget.render({ ref: '/tmpl/controls/checkboxes_dropdown.twig' }, options)
+        );
+
+        let $checkbox = $field.find('.checkboxes_dropdown');
+        $checkbox.addClass(`${this.w_class_name}-control-multiselect ${this.w_class_name}-control-input`);
+        $checkbox.find('input.js-item-checkbox').on('change', function () {
+            let val = [];
+            $checkbox.find('input.js-item-checkbox:checked').each(function () {
+                let v = $(this).val();
+                if (v === 'all') {
+                    val = [v];
+                    $checkbox.find('input.js-item-checkbox:checked').not(this).prop('checked', false);
+                    return false;
+                }
+                val.push(v);
+            });
+            $input.val(val.join(',')).trigger('change');
+            $hiddenInput.val($input.val()).trigger('change');
+        });
+    };
+
+    F5notifier.prototype.elementsSelectRender = function (selector) {
+        $(selector).each(function () {
+            $this.elementSelectRender($(this));
+        });
+    };
+
+    F5notifier.prototype.elementSelectRender = function ($select) {
+        var $parent = $select.parent(),
+            uniq_class = 'f5-crm-select-elem-' + Date.now(),
+            options = {
+                id: $select.attr('id') || '',
+                class_name: ($select.attr('class') || '') + ' notifier-f5-crm-select ' + uniq_class,
+                name: $select.attr('name') || '',
+                selected: $select.find('option:selected').val() || '',
+                search: $select.data('search') || false,
+                show_subtitle: $select.data('show_subtitle') ? true : false,
+                items: []
+            };
+        if ($select.hasClass('notifier-f5-crm-select')) {
+            return false;
+        }
+        $select.find('option').each(function () {
+            options.items.push({
+                option: $(this).html().trim(),
+                id: $(this).val(),
+                disabled: $(this).data('disabled') || false,
+                additional_data: 'data-subtitle=' + $(this).data('subtitle') || '',
+            });
+        });
+        $select.replaceWith(
+            Widget.render({ ref: '/tmpl/controls/select.twig' }, options)
+        );
+        $select = $parent.find('.' + uniq_class);
+        if (options.search) {
+            let $ul = $select.find('ul'),
+                $button = $select.find('button'),
+                value = $button.data('value'),
+                span_text = $button.find('.control--select--button-inner').text();
+            $button.replaceWith(
+                `<div class="control--select--button f5-crm-select-button" type="button" data-value="` + value + `"><span class="control--select--button-inner">` + span_text + `</span></div>`
+            );
+            $ul.prepend('<li class="f5-crm-select-search" data-disabled="1"><input type="text" class="f5-crm-select-search-input" placeholder="' + Lang('placeholder.search') + '" data-disabled="1"></li>');
+            let $searchInput = $select.find('.f5-crm-select-search-input');
+            $select.find('.f5-crm-select-search').click(false);
+            $searchInput.on('keyup change', function () {
+                let val = ($(this).val() + '').toLowerCase();
+                $ul.find('li.control--select--list--item').each(function () {
+                    if ($(this).text().toLowerCase().indexOf(val) == -1) {
+                        $(this).hide();
+                    } else {
+                        $(this).show();
+                    }
+                });
+            });
+        }
+        if (options.show_subtitle) {
+            $select.find('li.control--select--list--item').each(function () {
+                let subtitle = $(this).data('subtitle') || '';
+                $(this).append(`<span class="control--select--list--item-inner-subtitle" title="${subtitle}"></span>`);
+            });
+
+            let selected_type = $select.find('li.control--select--list--item-selected').data('subtitle') || '';
+            $('.' + uniq_class).attr('title', selected_type);
+        }
+
+        return $select;
+    };
+
+    F5notifier.prototype.elementsCheckboxRender = function (selector) {
+        $(selector).each(function () {
+            $this.elementCheckboxRender($(this));
+        });
+    };
+
+    F5notifier.prototype.elementCheckboxRender = function ($input) {
+        let id = $input.attr('id') || '',
+            class_name = $input.attr('class') || '',
+            name = $input.attr('name') || '',
+            value = $input.val() || '',
+            checked = $input.prop('checked');
+
+        $input.replaceWith('<label id="' + id + '" class="control-checkbox f5-control-checkbox ' + class_name + '">' +
+            '<div class="control-checkbox__body">' +
+            '<input type="checkbox" name="' + name + '" value="' + value + '" ' + (checked ? 'checked' : '') + '>' +
+            '<span class="control-checkbox__helper"></span>' +
+            '</div>' +
+            '</label>');
+    };
+
+    F5notifier.prototype.addslashes = function (text, quotes = ['"', "'"]) {
+        if (typeof quotes == 'string') {
+            quotes = [quotes];
+        }
+        $.each(quotes, function (i, quot) {
+            var reg = new RegExp(quot, 'g');
+            text = text.replace(reg, "\\" + quot);
+        });
+        return text;
+    };
+
+    F5notifier.prototype.escapeTitle = function (text) {
+        return text.replace(/"/g, '&quot;');
+    };
+
+    F5notifier.prototype.escapeHtml = function (unsafe) {
+        return unsafe
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    };
+
+    F5notifier.prototype.modal = function (arg) {
+        var $Modal,
+            arg = arg || {},
+            load_cheker_id = 'f5_modal_load_cheker_' + (arg.id || 'f5_' + Date.now()),
+            param = {
+                id: arg.id || 'f5',
+                classname: arg.classname || '',
+                width: arg.width || 500,
+                minheight: arg.minheight || false,
+                header: arg.header || '',
+                html: (arg.html || '') + '<div id="' + load_cheker_id + '"></div>',
+                noclose: arg.noclose || false,
+                close_confirm: arg.close_confirm || false,
+                close_confirm_text: arg.close_confirm_text || Lang('close.confirm'),
+                callback: arg.callback || false,
+                hide: arg.hide || false,
+                destroy: arg.destroy || false
+            };
+        require(['lib/components/base/modal'], function (Modal) {
+            new Modal({
+                custom_id: param.id,
+                class_name: 'f5_notifier_modal ' + param.classname,
+                close_confirm: param.close_confirm,
+                disable_overlay_click: true,
+                init: function (modal_window) {
+                    $Modal = modal_window.parents('.f5_notifier_modal');
+                    $Modal.find('.modal-overlay__spinner').replaceWith(`
+						<div class="f5-modal-loader f5-notifier-modal-loader">
+							<div class="f5-modal-loader-spinner f5-notifier-modal-loader-spinner">
+								<div class="bubble-1"></div>
+								<div class="bubble-2"></div>
+							 </div>
+						</div>`
+                    );
+                    modal_window.attr({ id: 'modal_' + param.id }).css('width', param.width + 'px').html(param.html).trigger('modal:centrify');
+
+                    if (arg.hide) {
+                        modal_window.css('display', 'none');
+                    }
+                    if (param.minheight) {
+                        modal_window.css('min-height', param.minheight + 'px');
+                    }
+                    if (!param.noclose) {
+                        modal_window.append('<span id="modal_closer_' + param.id + '" class="modal-body__close"><span class="icon icon-modal-close"></span></span>');
+                    }
+                    if (param.header) {
+                        modal_window.prepend('<div class="f5-modal-header">' + param.header + '</div>');
+                    }
+                    $this._modals[param.id] = this;
+                    $this.modals[param.id] = modal_window;
+                    setTimeout(function (modal_window, arg) {
+                        $this.modals[param.id].trigger('modal:centrify');
+                        if (arg.hide) {
+                            modal_window.css('display', 'none');
+                        }
+                    }, 100, modal_window, arg);
+                },
+                destroy: function () {
+                    if (param.destroy) {
+                        if (typeof param.destroy == 'object') {
+                            return param.destroy.object[param.destroy.method](this);
+                        }
+                        return param.destroy(this);
+                    }
+                    return !this.close_confirm ? true : true;
+                }
+            });
+            var modal_rendered = setInterval(function () {
+                if ($('#' + load_cheker_id).get(0)) {
+                    clearInterval(modal_rendered);
+                    $('#' + load_cheker_id).remove();
+                    if (!arg.hide) {
+                        $Modal.find('.f5-modal-loader').hide();
+                    }
+                    if (param.callback) {
+                        if (typeof param.callback == 'object') {
+                            return param.callback.object[param.callback.method]($this.modals[param.id], $this._modals[param.id]);
+                        }
+                        return param.callback($this.modals[param.id], $this._modals[param.id]);
+                    }
+                }
+            }, 101);
+        });
+    };
+
+    F5notifier.prototype.declension = function (num, expressions) {
+        let result,
+            count = num % 100;
+        if (count >= 5 && count <= 20) {
+            result = expressions[2];
+        } else {
+            count = count % 10;
+            if (count == 1) {
+                result = expressions[0];
+            } else if (count >= 2 && count <= 4) {
+                result = expressions[1];
+            } else {
+                result = expressions[2];
+            }
+        }
+        return result;
+    };
+
+    F5notifier.prototype.getTpl = function (name = false) {
+        return name ? $this._tpls[name] : $this._tpls;
+    }
+
+    F5notifier.prototype.tpl = function (name, replace = {}, callback = false) {
+        if (typeof replace == 'function') {
+            callback = replace;
+            replace = {};
+        }
+        if ($this._tpls[name]) {
+            return $this.parseTpl($this._tpls[name], replace, callback);
+        }
+        this.requireTpl(name, function (tpls) {
+            return $this.parseTpl(tpls[name], replace, callback);
+        });
+    };
+
+    F5notifier.prototype.parseTpl = function (data, replace = {}, callback = false) {
+        replace['script_url'] = Widget.script_url;
+        let contents = data.replace(/{{([^}]+)}}/g, function (s, key) {
+            if ($this.key_exists(key, replace)) {
+                return '' + replace[key];
+            } else {
+                if (Lang(key) !== false) {
+                    return $this.parseTpl(Lang(key), replace);
+                }
+                return s;
+            }
+        });
+        if (!callback) {
+            return contents;
+        }
+        callback(contents);
+    }
+
+    F5notifier.prototype.tplModal = function (tpl_name, modal_opts) {
+        let replace = modal_opts.replace || {};
+        modal_opts.id = tpl_name.replace(/\./g, '_');
+        this.tpl(tpl_name, replace, function (data) {
+            modal_opts.html = data;
+            $this.modal(modal_opts);
+        })
+    };
+
+    F5notifier.prototype.requireTpl = function (names = [], callback) {
+        if (typeof names == 'string') {
+            names = [names];
+        }
+        $.each(names, function (i, name) {
+            if (!$this._tpls[name]) {
+                $.get(Widget.script_url + '/tpl/' + name.replace(/\./g, '/') + '.html')
+                    .done(function (data) {
+                        $this._tpls[name] = data;
+                    });
+            }
+        })
+        this.onFunctionTrue(function () {
+            let tpls = $this.getTpl(),
+                exists_all = $this.key_exists(names, tpls);
+            if (exists_all) {
+                callback(tpls);
+            }
+            return exists_all;
+        }, function () {
+        });
+    };
+
+    F5notifier.prototype.onElementReady = function (selector, callback, arg, delay, id) {
+        var $this = this,
+            callback = callback || false,
+            arg = arg || false,
+            delay = parseInt(delay) || 100,
+            id = id || selector + '_' + Date.now();
+
+        if ($this._checkElems[id]) {
+            clearInterval($this._checkElems[id]);
+        }
+        $this._checkElems[id] = setInterval(function (selector, id, callback, arg) {
+            if ($(selector).length > 0) {
+                clearInterval($this._checkElems[id]);
+                $this._checkElems[id] = false;
+                if (callback) {
+                    if (typeof callback == 'object') {
+                        return callback.object[callback.method](arg || $(selector));
+                    }
+                    return callback(arg || $(selector));
+                }
+            }
+        }, delay, selector, id, callback, arg);
+        return $this._checkElems[id];
+    };
+
+    F5notifier.prototype.onFunctionTrue = function (f, callback, arg, delay) {
+        var $this = this,
+            callback = callback || function () {
+            },
+            arg = arg || false,
+            delay = parseInt(delay) || 100,
+            _checkVar;
+        if (f()) {
+            if (typeof callback == 'object') {
+                return callback.object[callback.method](arg);
+            }
+            return callback(arg);
+        }
+        _checkVar = setInterval(function (funct, arg) {
+            if (funct()) {
+                clearInterval(_checkVar);
+                if (typeof callback == 'object') {
+                    return callback.object[callback.method](arg);
+                }
+                return callback(arg);
+            }
+        }, delay, f, arg);
+        return _checkVar;
+    };
+
+    F5notifier.prototype.currentTime = function () {
+        return Date.now() / 1000 | 0;
+    };
+
+    F5notifier.prototype.successModal = function (msg = 'Готово!') {
+        this.modal({
+            width: 550,
+            noclose: true,
+            html: '<div class="modal-body__inner modal-body__inner-success js-modal-success"><div class="modal-body__inner__success"><span class="icon icon-inline icon-modal-success"></span></div><p class="modal-body__innner__message-success">' + msg + '</p></div>',
+            callback: function ($Body, Modal) {
+                setTimeout(function (Modal) {
+                    Modal.destroy();
+                }, 1000, Modal);
+            }
+        });
+    };
+
+
+    F5notifier.prototype.sendLeadNote = function (text_messages, lead_id) {
+        const data = [{
+            created_by: $this.user.id,
+            note_type: 'service_message',
+            params: { text: text_messages, service: Lang('widget.name') }
+        }];
+        return new Promise((resolve) => {
+            $.ajax({
+                method: 'POST',
+                url: `/api/v4/leads/${lead_id}/notes`,
+                dataType: 'json',
+                data: JSON.stringify(data)
+            })
+                .done((loaded_users) => {
+                    resolve(loaded_users);
+                });
+        });
+
+    };
+
+    F5notifier.prototype.keepOf = function (opts = {}, callback, failback) {
+        var callback = callback || function () {
+        },
+            failback = failback || function () {
+            };
+        let options = this.merge({
+            keep_text: Lang('keep.text'),
+            submit_text: Lang('btn.continue')
+        }, opts);
+        let modal_params = {
+            width: 550,
+            html: '<form class="modal-body_inner-keep-form"><p class="modal-body_innner_message-keep">' + options.keep_text + '</p><div class="modal-body_innner_answer-keep"><input type="text" class="answer-keep-value" required><button type="submit" class="button-input answer-keep-submit"><span class="button-input-inner"><span class="button-input-inner__text">' + options.submit_text + '</span></span></button></div></form>',
+            callback: function ($Body, Modal) {
+                Modal.options.destroy = function (test) {
+                    failback();
+                    return true;
+                };
+                $Body.find('.modal-body_inner-keep-form').submit(function () {
+                    let result = callback({
+                        value: $('.answer-keep-value').val()
+                    });
+                    if (result) {
+                        Modal.options.destroy = function () {
+                        };
+                        Modal.destroy();
+                    }
+                    return false;
+                });
+                $Body.find('.answer-keep-value').focus();
+            }
+        };
+        return this.modal(modal_params);
+    };
+
+    F5notifier.prototype.confirm = function (opts = {}, callback, failback) {
+        var callback = callback || function () {
+        },
+            failback = failback || function () {
+            };
+        let options = this.merge({
+            confirm_header: Lang('confirm.header'),
+            confirm_text: '',
+            submit_text: Lang('btn.confirm'),
+            leave_text: Lang('btn.leave')
+        }, opts);
+        let modal_params = {
+            width: 550,
+            html: '<form class="modal-body_inner-confirm-form"><h2 class="modal-body_innner_header-confirm">' + options.confirm_header + '</h2><div class="modal-body_innner-confirm">' + options.confirm_text + '</div><div class="modal-body_actions-confirm"><button type="submit" class="button-input button-input_blue answer-confirm-submit"><span class="button-input-inner"><span class="button-input-inner__text">' + options.submit_text + '</span></span></button><button type="button" class="button-input button-notifier-cancel notifier-confirm-leave"><span>' + options.leave_text + '</span></button></div></form>',
+            callback: function ($Body, Modal) {
+                Modal.options.destroy = function (test) {
+                    failback();
+                    return true;
+                };
+                $Body.find('.modal-body_inner-confirm-form').submit(function () {
+                    callback();
+                    Modal.options.destroy = function () {
+                    };
+                    Modal.destroy();
+                    return false;
+                });
+                $Body.find('.button-notifier-cancel').on('click', function () {
+                    Modal.destroy();
+                });
+            }
+        };
+        return this.modal(modal_params);
+    };
+
+    F5notifier.prototype.notify = function (header, message, wait_time) {
+        var h = header || 'Виджет',
+            m = message || '',
+            t = wait_time || 6000,
+            id = 'sp_info_msg_' + Date.now();
+
+        $('#popups_inbox .popup-inbox').append('<div id="' + id + '" class="notification__item notification-bot"><div class="notification-chat__non-select"><img class="notification-bot__avatar" src="/frontend/images/interface/inbox/mesage_bot_avatar.png"></div><div class="notification-bot__container_text"><div class="notification-bot__info_message"><h2 class="notification-bot__title">' + h + '</h2></div><p class="notification-bot__text__message is-truncated" style="word-wrap: break-word;">' + m + '</p></div></div>');
+
+        $('#popups_inbox').css('z-index', 9001);
+        setTimeout(function () {
+            $('#popups_inbox').css('z-index', 101);
+        }, t);
+
+        setTimeout(function (id) {
+            $('#' + id).fadeOut(100).remove();
+        }, t, id);
+    };
+
+    F5notifier.prototype.error = function (header, message, wait_time) {
+        var h = header || 'Виджет',
+            m = message || '',
+            t = wait_time || 6000,
+            id = 'sp_info_msg_' + Date.now();
+
+        $('#popups_inbox .popup-inbox').append('<div id="' + id + '" class="notification__item notification-bot"><div class="notification-chat__non-select"><img class="notification-bot__avatar" src="/frontend/images/interface/inbox/error_mesage_bot_avatar.png"></div><div class="notification-bot__container_text"><div class="notification-bot__info_message"><h2 class="notification-bot__title">' + h + '</h2></div><p class="notification-bot__text__message is-truncated" style="word-wrap: break-word;">' + m + '</p></div></div>');
+
+        $('#popups_inbox').css('z-index', 9001);
+        setTimeout(function () {
+            $('#popups_inbox').css('z-index', 101);
+        }, t);
+
+        setTimeout(function (id) {
+            $('#' + id).fadeOut(100).remove();
+        }, t, id);
+    };
+
+    F5notifier.prototype.getSalesbots = function (callback) {
+        if (this._sales_bots) {
+            return callback(this._sales_bots);
+        }
+        require([Widget.script_url + '/support/Collection.js'], function (Collection) {
+            $this.rest('GET', '/api/v1/salesbot/')
+                .done(function (data) {
+                    $this._sales_bots = new Collection(data._embedded.items);
+                    callback($this._sales_bots);
+                });
+        });
+    };
+
+    F5notifier.prototype.requireAccountCurrent = function (callback) {
+        if ($this._account_current) {
+            return callback($this._account_current);
+        }
+        require([Widget.script_url + '/model/AccountCurrent.js', Widget.script_url + '/support/Collection.js'], function (AccountCurrent, Collection) {
+            $this.rest('GET', '/api/v2/account?with=pipelines,custom_fields,note_types,task_types')
+                .done(function (data) {
+                    $this._account_current = new AccountCurrent(data, Widget, $this, Lang, Collection);
+                    callback($this._account_current);
+                });
+        });
+    };
+
+    F5notifier.prototype.getCatalogElements = async (catalog_id, element_id, data = {}) => {
+        if (!catalog_id || !element_id || _(element_id).isEmpty() || _(catalog_id).isEmpty()) return;
+        if (!_(element_id).isArray()) element_id = [element_id];
+        data.filter = { id: element_id };
+        let response = '';
+        try {
+            response = await $this.ajax('GET', `/api/v4/catalogs/${catalog_id}/elements`, data);
+        } catch (error) {
+            return response;
+        }
+
+        return response;
+    };
+
+    F5notifier.prototype.rest = function (method, url, data) {
+        return $.ajax({
+            type: method,
+            url: url,
+            data: { 'request': data },
+            dataType: 'json'
+        });
+    };
+
+    F5notifier.prototype.ajax = (method, url, data = {}) => {
+        return $.ajax({
+            type: method,
+            url: url,
+            data,
+        });
+    };
+
+    F5notifier.prototype.form = function ($form) {
+        let k = {}, c = $form.serializeArray();
+        jQuery.each(c, function () {
+            void 0 !== k[this.name] ? (k[this.name].push || (k[this.name] = [k[this.name]]),
+                k[this.name].push(this.value || '')) : k[this.name] = this.value || ''
+        });
+        return k
+    };
+
+    F5notifier.prototype.json_encode = function (a) {
+        return JSON.stringify(a).replace(/&/g, '%26');
+    };
+
+    F5notifier.prototype.setCookie = function (name, value, options) {
+        options = options || {};
+        options.domain = options['domain'] || window.location.host;
+        options.path = options['path'] || '/';
+        var expires = options.expires;
+        if (typeof expires == 'number' && expires) {
+            var d = new Date();
+            d.setTime(d.getTime() + expires * 60 * 60 * 1000);
+            expires = options.expires = d;
+        }
+        if (expires && expires.toUTCString) {
+            options.expires = expires.toUTCString();
+        }
+        value = encodeURIComponent(value);
+        var updatedCookie = name + "=" + value;
+        for (var propName in options) {
+            updatedCookie += "; " + propName;
+            var propValue = options[propName];
+            if (propValue !== true) {
+                updatedCookie += "=" + propValue;
+            }
+        }
+        document.cookie = updatedCookie;
+        return this.getCookie(name);
+    };
+
+    F5notifier.prototype.getCookie = function (name) {
+        var nameEQ = name + '=',
+            ca = document.cookie.split(';');
+        for (var i = 0; i < ca.length; i++) {
+            var c = ca[i];
+            while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+            if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+        }
+        return null;
+    };
+
+    F5notifier.prototype.removeCookie = function (name) {
+        return this.setCookie(name, '', { expires: -1 });
+    };
+
+    F5notifier.prototype.htmlSO = function (obj, v) {
+        var elems = obj || {},
+            values = [],
+            v = v || false;
+        $.each(elems, function (key, val) {
+            let d = [],
+                cls = '',
+                style = '';
+            if (typeof val == 'undefined') {
+                return true;
+            }
+            if (typeof (val) == 'object') {
+                if (val.id) {
+                    key = val.id;
+                }
+                if (val.data && typeof (val.data) == 'object') {
+                    $.each(val.data, function (dk, dv) {
+                        d.push('data-' + dk + '="' + dv + '"');
+                    });
+                }
+                if (val.classes) {
+                    cls = val.classes;
+                }
+                if (val.style) {
+                    style = val.style;
+                }
+                if (val.title) {
+                    val = val.title;
+                } else if (val.name) {
+                    val = val.name;
+                }
+            }
+            let selected = '';
+            if (v) {
+                if (typeof v == 'object') {
+                    let isset = false;
+                    $.each(v, function (i, val) {
+                        if (key == val) {
+                            isset = true;
+                        }
+                    });
+                    if (isset) {
+                        selected = ' selected';
+                    }
+                } else if (key == v) {
+                    selected = ' selected';
+                }
+            }
+            if (val.type && val.type == 'group' && val.label) {
+                values.push('<optgroup label="' + val.label + '">');
+            } else {
+                values.push('<option value="' + key + '" class="' + cls + '" style="' + style + '"' + selected + ' ' + d.join(' ') + '>' + val + '</option>');
+            }
+        })
+        return values.join("\n");
+    };
+
+    F5notifier.prototype.pageReload = function (callback) {
+        var callback = callback || false,
+            model = this.currentModel();
+        if (model) {
+            this.currentModel().changed = {};
+        }
+        this.currentCard().changes.has_changes = false;
+        setTimeout(function (callback) {
+            APP.router.navigate(location.pathname + '?r=' + Date.now(), {
+                trigger: true,
+                replace: true
+            });
+            if (callback) {
+                if (typeof callback == 'object') {
+                    return callback.object[callback.method]();
+                }
+                return callback();
+            }
+        }, 300, callback);
+    };
+
+    F5notifier.prototype.accountUrl = function () {
+        return 'https://' + this.getSystem().domain;
+    }
+
+    F5notifier.prototype.currentCard = function () {
+        return APP.data.current_card;
+    };
+
+    F5notifier.prototype.currentModel = function () {
+        return APP.data.current_card.model;
+    };
+
+    F5notifier.prototype.currentEntityCode = function () {
+        let codes = {
+            lcard: 'lead',
+            ccard: 'contact',
+            comcard: 'company'
+        };
+        return codes[this.getArea()] || null;
+    };
+
+    F5notifier.prototype.ObjectToArray = function (o) {
+        var arr = [];
+        for (var key in o) {
+            arr.push(o[key]);
+        }
+        return arr;
+    };
+
+    F5notifier.prototype.ObjectSort = function (o) {
+        return Object.keys(o).sort().reduce((r, k) => (r[k] = o[k], r), {});
+    };
+
+    F5notifier.prototype.key_exists = function (key, obj) {
+        if (typeof key == 'object') {
+            let in_obj = true;
+            $.each(key, function (i, k) {
+                if (!$this.key_exists(k, obj)) {
+                    in_obj = false;
+                }
+            });
+            return in_obj;
+        }
+        return obj[key] !== undefined;
+    };
+
+    F5notifier.prototype.in_array = function (val, arr) {
+        if (typeof val == 'object' && val) {
+            let in_arr = true;
+            $.each(val, function (i, item) {
+                if (!$this.in_array(item, arr)) {
+                    in_arr = false;
+                }
+            });
+            return in_arr;
+        }
+        return arr.indexOf(val) > -1;
+    };
+
+    F5notifier.prototype.merge = function () {
+        let merged = {};
+        $.each(arguments, function (i, arg) {
+            $.each(arg, function (key, val) {
+                merged[key] = val;
+            });
+        });
+        return merged;
+    };
+
+    F5notifier.prototype.number_format = function (number, decimals, dec_point, thousands_sep) {
+        number = number * 1;
+        var str = number.toFixed(decimals ? decimals : 0).toString().split('.');
+        var parts = [];
+        for (var i = str[0].length; i > 0; i -= 3) {
+            parts.unshift(str[0].substring(Math.max(0, i - 3), i));
+        }
+        str[0] = parts.join(thousands_sep ? thousands_sep : ',');
+        return str.join(dec_point ? dec_point : '.');
+    };
+
+    F5notifier.prototype.fileSizeFormat = function (sizeInBytes) {
+        let i = -1,
+            byteUnits = [' KB', ' MB', ' GB'];
+        do {
+            sizeInBytes = sizeInBytes / 1024;
+            i++;
+        } while (sizeInBytes > 1024);
+
+        return Math.max(sizeInBytes, 0.1).toFixed(1) + byteUnits[i];
+    };
+
+    F5notifier.prototype.copyToClipboard = function (contents) {
+        let $temp = $('<div>');
+        $('body').append($temp);
+        $temp.attr('contenteditable', true)
+            .html(contents).select()
+            .on('focus', function () {
+                document.execCommand('selectAll', false, null)
+            })
+            .focus();
+        document.execCommand('copy');
+        $temp.remove();
+    };
+
+    F5notifier.prototype.inputFilter = function ($inputs, callback) {
+        ["input", "keydown", "keyup", "mousedown", "mouseup", "select", "contextmenu", "drop"].forEach(function (event) {
+            $inputs.each(function () {
+                this.addEventListener(event, function () {
+                    if (callback(this.value)) {
+                        this.oldValue = this.value;
+                        this.oldSelectionStart = this.selectionStart;
+                        this.oldSelectionEnd = this.selectionEnd;
+                    } else if (this.hasOwnProperty("oldValue")) {
+                        this.value = this.oldValue;
+                        this.setSelectionRange(this.oldSelectionStart, this.oldSelectionEnd);
+                    }
+                });
+            });
+        });
+    };
+
+    F5notifier.prototype.getAccount = function () {
+        return APP.constant('account');
+    };
+
+    F5notifier.prototype.getSystem = function () {
+        return APP.widgets.system;
+    };
+
+    F5notifier.prototype.getManagers = function (id = null) {
+        let managers = APP.constant('managers');
+
+        if (!id) {
+            return managers;
+        }
+        return managers[id] || null;
+    };
+
+    F5notifier.prototype.getUser = function () {
+        return APP.constant('user');
+    };
+
+    F5notifier.prototype.getUserRights = function () {
+        return APP.constant('user_rights');
+    };
+
+    F5notifier.prototype.genStr = function (length = 5) {
+        let possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz',
+            arr = [];
+        for (let i = 0; i < length; i++) {
+            arr.push(
+                possible.charAt(Math.floor(Math.random() * possible.length))
+            );
+        }
+        return arr.join('');
+    };
+
+    F5notifier.prototype.inArea = function (vals) {
+        return this.in_array(this.getArea(), vals);
+    };
+
+    F5notifier.prototype.hasArea = function (val) {
+        return this.getArea() === val;
+    };
+
+    F5notifier.prototype.getArea = function () {
+        var area = this.getSystem().area || false;
+        if (!area || area == 'outer_space') {
+            if (location.href.indexOf(this.system.domain + '/leads/add') > 0) {
+                area = 'addlcard';
+            }
+            if (location.href.indexOf(this.system.domain + '/leads/pipeline') > 0) {
+                area = 'pipeline';
+            }
+            if (location.href.indexOf(this.system.domain + '/leads/list') > 0) {
+                area = 'llist';
+            }
+            if (location.href.indexOf(this.system.domain + '/leads/detail') > 0) {
+                area = 'lcard';
+            }
+            if (location.href.indexOf(this.system.domain + '/leads/list/unsorted') > 0) {
+                area = 'unsorted_list';
+            }
+            if (location.href.indexOf(this.system.domain + '/todo/list') > 0) {
+                area = 'tlist';
+            }
+            if (location.href.indexOf(this.system.domain + '/todo/line') > 0) {
+                area = 'todoline';
+            }
+            if (location.href.indexOf(this.system.domain + '/todo/calendar') > 0) {
+                area = 'calendar';
+            }
+            if (location.href.indexOf(this.system.domain + '/stats/') > 0) {
+                area = 'analityc';
+                if (location.href.indexOf(this.system.domain + '/stats/goals') > 0) {
+                    area = 'analitycgoals';
+                }
+                if (location.href.indexOf(this.system.domain + '/stats/calls') > 0) {
+                    area = 'analityccalls';
+                }
+                if (location.href.indexOf(this.system.domain + '/stats/by_activities') > 0) {
+                    area = 'analitycactivities';
+                }
+                if (location.href.indexOf(this.system.domain + '/stats/consolidated') > 0) {
+                    area = 'analitycconsolidated';
+                }
+            }
+            if (location.href.indexOf(this.system.domain + '/events/list') > 0) {
+                area = 'analitycevents';
+            }
+            if (location.href.indexOf(this.system.domain + '/mail/') > 0) {
+                area = 'mail';
+                if (location.href.indexOf(this.system.domain + '/mail/inbox') > 0) {
+                    area = 'mailinbox';
+                }
+                if (location.href.indexOf(this.system.domain + '/mail/sent') > 0) {
+                    area = 'mailsent';
+                }
+                if (location.href.indexOf(this.system.domain + '/mail/thread') > 0) {
+                    area = 'mailthread';
+                }
+                if (location.href.indexOf(this.system.domain + '/mail/sent') > 0) {
+                    area = 'maildeleted';
+                }
+            }
+            if (location.href.indexOf(this.system.domain + '/settings/') > 0) {
+                area = 'settings';
+                if (location.href.indexOf(this.system.domain + '/settings/profile') > 0) {
+                    area = 'profile';
+                }
+                if (location.href.indexOf(this.system.domain + '/settings/pay') > 0) {
+                    area = 'settings_pay';
+                }
+            }
+        } else {
+            if (area == 'clist' && location.href.indexOf(this.system.domain + '/contacts/list') > 0) {
+                area = 'clistall';
+                if (location.href.indexOf(this.system.domain + '/contacts/list/contacts') > 0) {
+                    area = 'clist';
+                }
+                if (location.href.indexOf(this.system.domain + '/contacts/list/companies') > 0) {
+                    area = 'comlist';
+                }
+            }
+            if (area == 'lcard' && location.href.indexOf(this.system.domain + '/leads/add') > 0) {
+                area = 'addlcard';
+            }
+            if (area == 'ccard' && location.href.indexOf(this.system.domain + '/contacts/add') > 0) {
+                area = 'addccard';
+            }
+            if (area == 'comcard' && location.href.indexOf(this.system.domain + '/companies/add') > 0) {
+                area = 'addcomcard';
+            }
+            if (area == 'digital_pipeline' && location.href.indexOf(this.system.domain + '/settings/pipeline/leads') > 0) {
+                area = 'leads_dp_settings';
+            }
+        }
+        return this.area = area;
+    };
+
+    F5notifier.prototype.md5 = function (d) {
+        d = d.toString();
+
+        function M(d) {
+            for (var _, m = "0123456789ABCDEF", f = "", r = 0; r < d.length; r++) _ = d.charCodeAt(r), f += m.charAt(_ >>> 4 & 15) + m.charAt(15 & _);
+            return f
+        };
+
+        function X(d) {
+            for (var _ = Array(d.length >> 2), m = 0; m < _.length; m++) _[m] = 0;
+            for (m = 0; m < 8 * d.length; m += 8) _[m >> 5] |= (255 & d.charCodeAt(m / 8)) << m % 32;
+            return _
+        };
+
+        function V(d) {
+            for (var _ = "", m = 0; m < 32 * d.length; m += 8) _ += String.fromCharCode(d[m >> 5] >>> m % 32 & 255);
+            return _
+        };
+
+        function Y(d, _) {
+            d[_ >> 5] |= 128 << _ % 32, d[14 + (_ + 64 >>> 9 << 4)] = _;
+            for (var m = 1732584193, f = -271733879, r = -1732584194, i = 271733878, n = 0; n < d.length; n += 16) {
+                var h = m, t = f, g = r, e = i;
+                f = md5_ii(f = md5_ii(f = md5_ii(f = md5_ii(f = md5_hh(f = md5_hh(f = md5_hh(f = md5_hh(f = md5_gg(f = md5_gg(f = md5_gg(f = md5_gg(f = md5_ff(f = md5_ff(f = md5_ff(f = md5_ff(f, r = md5_ff(r, i = md5_ff(i, m = md5_ff(m, f, r, i, d[n + 0], 7, -680876936), f, r, d[n + 1], 12, -389564586), m, f, d[n + 2], 17, 606105819), i, m, d[n + 3], 22, -1044525330), r = md5_ff(r, i = md5_ff(i, m = md5_ff(m, f, r, i, d[n + 4], 7, -176418897), f, r, d[n + 5], 12, 1200080426), m, f, d[n + 6], 17, -1473231341), i, m, d[n + 7], 22, -45705983), r = md5_ff(r, i = md5_ff(i, m = md5_ff(m, f, r, i, d[n + 8], 7, 1770035416), f, r, d[n + 9], 12, -1958414417), m, f, d[n + 10], 17, -42063), i, m, d[n + 11], 22, -1990404162), r = md5_ff(r, i = md5_ff(i, m = md5_ff(m, f, r, i, d[n + 12], 7, 1804603682), f, r, d[n + 13], 12, -40341101), m, f, d[n + 14], 17, -1502002290), i, m, d[n + 15], 22, 1236535329), r = md5_gg(r, i = md5_gg(i, m = md5_gg(m, f, r, i, d[n + 1], 5, -165796510), f, r, d[n + 6], 9, -1069501632), m, f, d[n + 11], 14, 643717713), i, m, d[n + 0], 20, -373897302), r = md5_gg(r, i = md5_gg(i, m = md5_gg(m, f, r, i, d[n + 5], 5, -701558691), f, r, d[n + 10], 9, 38016083), m, f, d[n + 15], 14, -660478335), i, m, d[n + 4], 20, -405537848), r = md5_gg(r, i = md5_gg(i, m = md5_gg(m, f, r, i, d[n + 9], 5, 568446438), f, r, d[n + 14], 9, -1019803690), m, f, d[n + 3], 14, -187363961), i, m, d[n + 8], 20, 1163531501), r = md5_gg(r, i = md5_gg(i, m = md5_gg(m, f, r, i, d[n + 13], 5, -1444681467), f, r, d[n + 2], 9, -51403784), m, f, d[n + 7], 14, 1735328473), i, m, d[n + 12], 20, -1926607734), r = md5_hh(r, i = md5_hh(i, m = md5_hh(m, f, r, i, d[n + 5], 4, -378558), f, r, d[n + 8], 11, -2022574463), m, f, d[n + 11], 16, 1839030562), i, m, d[n + 14], 23, -35309556), r = md5_hh(r, i = md5_hh(i, m = md5_hh(m, f, r, i, d[n + 1], 4, -1530992060), f, r, d[n + 4], 11, 1272893353), m, f, d[n + 7], 16, -155497632), i, m, d[n + 10], 23, -1094730640), r = md5_hh(r, i = md5_hh(i, m = md5_hh(m, f, r, i, d[n + 13], 4, 681279174), f, r, d[n + 0], 11, -358537222), m, f, d[n + 3], 16, -722521979), i, m, d[n + 6], 23, 76029189), r = md5_hh(r, i = md5_hh(i, m = md5_hh(m, f, r, i, d[n + 9], 4, -640364487), f, r, d[n + 12], 11, -421815835), m, f, d[n + 15], 16, 530742520), i, m, d[n + 2], 23, -995338651), r = md5_ii(r, i = md5_ii(i, m = md5_ii(m, f, r, i, d[n + 0], 6, -198630844), f, r, d[n + 7], 10, 1126891415), m, f, d[n + 14], 15, -1416354905), i, m, d[n + 5], 21, -57434055), r = md5_ii(r, i = md5_ii(i, m = md5_ii(m, f, r, i, d[n + 12], 6, 1700485571), f, r, d[n + 3], 10, -1894986606), m, f, d[n + 10], 15, -1051523), i, m, d[n + 1], 21, -2054922799), r = md5_ii(r, i = md5_ii(i, m = md5_ii(m, f, r, i, d[n + 8], 6, 1873313359), f, r, d[n + 15], 10, -30611744), m, f, d[n + 6], 15, -1560198380), i, m, d[n + 13], 21, 1309151649), r = md5_ii(r, i = md5_ii(i, m = md5_ii(m, f, r, i, d[n + 4], 6, -145523070), f, r, d[n + 11], 10, -1120210379), m, f, d[n + 2], 15, 718787259), i, m, d[n + 9], 21, -343485551), m = safe_add(m, h), f = safe_add(f, t), r = safe_add(r, g), i = safe_add(i, e)
+            }
+            return Array(m, f, r, i)
+        };
+
+        function md5_cmn(d, _, m, f, r, i) {
+            return safe_add(bit_rol(safe_add(safe_add(_, d), safe_add(f, i)), r), m)
+        };
+
+        function md5_ff(d, _, m, f, r, i, n) {
+            return md5_cmn(_ & m | ~_ & f, d, _, r, i, n)
+        };
+
+        function md5_gg(d, _, m, f, r, i, n) {
+            return md5_cmn(_ & f | m & ~f, d, _, r, i, n)
+        };
+
+        function md5_hh(d, _, m, f, r, i, n) {
+            return md5_cmn(_ ^ m ^ f, d, _, r, i, n)
+        };
+
+        function md5_ii(d, _, m, f, r, i, n) {
+            return md5_cmn(m ^ (_ | ~f), d, _, r, i, n)
+        };
+
+        function safe_add(d, _) {
+            var m = (65535 & d) + (65535 & _);
+            return (d >> 16) + (_ >> 16) + (m >> 16) << 16 | 65535 & m
+        };
+
+        function bit_rol(d, _) {
+            return d << _ | d >>> 32 - _
+        };
+        return M(V(Y(X(d), 8 * d.length))).toLowerCase();
+    };
+
+    F5notifier.prototype.getTypeByEntity = function (entity_name) {
+        let element_types = {
+            contact: 1,
+            contacts: 1,
+            lead: 2,
+            leads: 2,
+            company: 3,
+            companies: 3,
+            customer: 12,
+            customers: 12
+        };
+        return element_types[entity_name];
+    }
+
+    F5notifier.prototype.getEntityByType = function (type) {
+        let element_types = { 1: 'contacts', 2: 'leads', 3: 'companies', 12: 'customers' };
+        return element_types[parseInt(type)];
+    }
+
+    F5notifier.prototype.getTemplate = (template, params, callback) => {
+        params = (typeof params == 'object') ? params : {};
+        template = template || '';
+
+        return Widget.render({
+            href: template + '.twig',
+            href: `/templates/${template}.twig`,
+            base_path: Widget.script_url,
+            v: Widget.version,
+            load: callback,
+        },
+            params,
+        )
+    }
+
+    F5notifier.prototype.getTemplateHelpers = function () {
+        return {
+            'account': $this.account,
+            'tpl_format': $this.tpl_format,
+            'translate': $this.translate,
+            'pluralize': $this.pluralize,
+            '_': _,
+            'moment': moment,
+            'get_twig': $this.getTwig,
+            'include_tmpl': $this.includeTmpl,
+            'i18n': $this.i18n,
+            'currency_symbol': APP.system.locale.currency_symbol,
+        }
+    }
+
+    F5notifier.prototype.includeTmpl = function (name, params) {
+        return Widget.render({ ref: '/tmpl/' + name + $this.tpl_format }, params);
+    }
+
+    F5notifier.prototype.renderTemplate = (template, params = {}) => {
+        let key_tpl = template.replace('/', '_');
+        params = Object.assign(params, $this.getTemplateHelpers());
+        return new Promise(function (resolve, reject) {
+            try {
+                if (_tpls[key_tpl] === undefined) {
+                    $this.getTemplate(template, {}, function (tpl) {
+                        _tpls[key_tpl] = tpl
+                        resolve(tpl.render(params));
+                    })
+                } else {
+                    resolve(_tpls[key_tpl].render(params))
+                }
+            } catch (e) {
+                reject(e)
+            }
+        })
+    }
+
+    F5notifier.prototype.getTwig = (template, params = {}) => {
+        return Twig({ ref: `/tmpl/${template}${$this.tpl_format}` }).render(params);
+    }
+
+    F5notifier.prototype.hasBrowserNotifications = function () {
+        if (!('serviceWorker' in navigator)) {
+            return false;
+        }
+        if (!('PushManager' in window)) {
+            return false;
+        }
+        return true;
+    };
+
+    F5notifier.prototype.requestBrowserNotificationPermission = function () {
+        return new Promise(function (resolve, reject) {
+            const permissionResult = Notification.requestPermission(function (result) {
+                resolve(result);
+            });
+            if (permissionResult) {
+                permissionResult.then(resolve, reject);
+            }
+        })
+            .then(function (permissionResult) {
+                if (permissionResult !== 'granted') {
+                    return false;
+                }
+                return true;
+            });
+    };
+
+    F5notifier.prototype.pluralize = function (num, text_forms) {
+        text_forms = typeof text_forms == 'string' ? text_forms.split(",") : text_forms;
+        let n = Math.abs(num) % 100;
+        var n1 = n % 10;
+        if (n > 10 && n < 20) {
+            return num + " " + text_forms[2];
+        }
+        if (n1 > 1 && n1 < 5) {
+            return num + " " + text_forms[1];
+        }
+        if (n1 == 1) {
+            return num + " " + text_forms[0];
+        }
+        return num + " " + text_forms[2];
+    }
+
+    F5notifier.prototype.translate = function (key, replace = {}) {
+        let text = Lang(key);
+        if (text !== false) {
+            text = text.replace(/{{([^}]+)}}/g, function (s, key) {
+                if (replace.hasOwnProperty(key)) {
+                    return '' + replace[key];
+                } else {
+                    if (Lang(key) !== false) {
+                        return $this.translate(Lang(key), replace);
+                    }
+                    return s;
+                }
+            });
+        }
+        return text;
+    }
+
+    F5notifier.prototype.bbcodeParse = function (text) {
+        text = text.replace(/^(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|]$)/igm, '<a href="$1" target="_blank">$1</a>');
+
+        let codes = {
+            '\\[br\\]': '<br>',
+
+            '\\[b\\](.+?)\\[/b\\]': '<b>$1</b>',
+            '\\[i\\](.+?)\\[/i\\]': '<i>$1</i>',
+            '\\[u\\](.+?)\\[/u\\]': '<u>$1</u>',
+            '\\[s\\](.+?)\\[/s\\]': '<s>$1</s>',
+            '\\[sup\\](.+?)\\[/sup\\]': '<sup>$1</sup>',
+            '\\[sub\\](.+?)\\[/sub\\]': '<sub>$1</sub>',
+
+            '\\[h1\\](.+?)\\[/h1\\]': '<h1>$1</h1>',
+            '\\[h2\\](.+?)\\[/h2\\]': '<h2>$1</h2>',
+            '\\[h3\\](.+?)\\[/h3\\]': '<h3>$1</h3>',
+            '\\[h4\\](.+?)\\[/h4\\]': '<h4>$1</h4>',
+            '\\[h5\\](.+?)\\[/h5\\]': '<h5>$1</h5>',
+            '\\[h6\\](.+?)\\[/h6\\]': '<h6>$1</h6>',
+
+            '\\[p\\](.+?)\\[/p\\]': '<p>$1</p>',
+
+            '\\[color=(.+?)\\](.+?)\\[/color\\]': '<span style="color:$1">$2</span>',
+            '\\[bg=(.+?)\\](.+?)\\[/bg\\]': '<span style="background-color:$1">$2</span>',
+            '\\[size=([0-9]+)\\](.+?)\\[/size\\]': '<span style="font-size:$1px">$2</span>',
+            '\\[float=(.+?)\\](.+?)\\[/float\\]': '<span style="float:$1">$2</span>',
+
+            '\\[youtube=(.+?)\\]': '<iframe width="100%" src="$1"></iframe>',
+            '\\[youtube\\](.+?)\\[/youtube\\]': '<iframe width="100%" src="$1"></iframe>',
+            '\\[audio=(.+?)\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[audio\\](.+?)\\[/audio\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[file=(.+?\\.jpg)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file\\](.+?\\.jpg)\\[/file\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file=(.+?\\.png)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file\\](.+?\\.png)\\[/file\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file=(.+?\\.jpeg)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file\\](.+?\\.jpeg)\\[/file\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file=(.+?\\.mp4)\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+            '\\[file\\](.+?\\.mp4)\\[/file\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+            '\\[file=(.+?\\.gif)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[file\\](.+?\\.gif)\\[/file\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[video=(.+?\\.mp4)\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+            '\\[video\\](.+?\\.mp4)\\[/video\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+            '\\[file=(.+?\\.ogg)\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[file\\](.+?\\.ogg)\\[/file\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[file=(.+?\\.oga)\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[file\\](.+?\\.oga)\\[/file\\]': '<audio width="100%" style="width: 100%;" controls=""><source src="$1"></audio>',
+            '\\[file=(.+?)\\]': '<a href="$1" target="_blank">$1</a>',
+            '\\[file\\](.+?)\\[/file\\]': '<a href="$1" target="_blank">$1</a>',
+            '\\[video=(.+?)\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+            '\\[video\\](.+?)\\[/video\\]': '<video controls autoplay src="$1" style="width: 100%;"></video>',
+
+            '\\[img=(.+?)[×|x|X|х|Х|\\*](.+?)\\](.+?)\\[/img\\]': '<a href="$3" class="feed-note__media-preview" style="background-image: url($3);width:$1px;height:$2px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img\\swidth=(.+?)\\sheight=(.+?)\\](.+?)\\[/img\\]': '<a href="$3" class="feed-note__media-preview" style="background-image: url($3);width:$1px;height:$2px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img\\sheight=(.+?)\\swidth=(.+?)\\]': '<a href="$3" class="feed-note__media-preview" style="background-image: url($3);width:$2px;height:$1px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img\\swidth=(.+?)\\](.+?)\\[/img\\]': '<a href="$2" class="feed-note__media-preview" style="background-image: url($2);width:$1px;"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img\\sheight=(.+?)\\](.+?)\\[/img\\]': '<a href="$2" class="feed-note__media-preview" style="background-image: url($2);height:$1px;"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img=(.+?)\\swidth=(.+?)\\sheight=(.+?)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);width:$2px;height:$3px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img=(.+?)\\sheight=(.+?)\\swidth=(.+?)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);height:$2px;width:$3px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img=(.+?)\\swidth=(.+?)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);width:$2px;"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img=(.+?)\\sheight=(.+?)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);height:$2px"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img\\](.+?)\\[/img\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+            '\\[img=(.+?)\\]': '<a href="$1" class="feed-note__media-preview" style="background-image: url($1);"><button class="feed-note__media-preview_download-button js-new-window">Скачать</button></a>',
+
+            '\\[email\\](.+?)\\[/email\\]': '<a href="mailto:$1">$1</a>',
+            '\\[email=(.+?)\\](.+?)\\[/email\\]': '<a href="mailto:$1">$2</a>',
+
+            '\\[url\\](.+?)\\[/url\\]': '<a href="$1">$1</a>',
+            '\\[url=(.+?)\\starget=(.+?)\\](.+?)\\[/url\\]': '<a href="$1" target="$2">$3</a>',
+            '\\[url=(.+?)\\](.+?)\\[/url\\]': '<a href="$1">$2</a>',
+
+            '\\[a=(.+?)\\](.+?)\\[/a\\]': '<a href="$1" name="$1">$2</a>',
+
+            '\\[list\\](.+?)\\[/list\\]': '<ul>$1</ul>',
+            '\\[ul\\](.+?)\\[/ul\\]': '<ul>$1</ul>',
+            '\\[ol\\](.+?)\\[/ol\\]': '<ol>$1</ol>',
+            '\\[\\*\\](.+?)\\[/\\*\\]': '<li>$1</li>'
+        };
+        codes = Object.keys(codes).map(function (regex) {
+            const replacement = codes[regex];
+            return {
+                regexp: new RegExp(regex, 'igm'),
+                replacement: replacement
+            };
+        });
+
+        text = text.replace(/\&quot;|\&\#039;/gi, '');
+        return codes.reduce((text, code) => text.replace(code.regexp, code.replacement), text);
+    };
+
+    F5notifier.prototype.jsonDecode = function (json, def = null) {
+        try {
+            return JSON.parse(json);
+        } catch (err) {
+            return def;
+        }
+    }
+
+    F5notifier.prototype.i18n = function (text) {
+        return Fn.i18n(text);
+    }
+
+    F5notifier.prototype.numeralWord = function (count, s, prepend) {
+        return Fn.numeralWord(count, s, prepend);
+    }
+
+    F5notifier.prototype.loadManagersWithGroup = function () {
+        return new Promise((resolve) => {
+            if (APP.constant("loaded_users")) {
+                resolve();
+            } else {
+                $.ajax({
+                    url: "/ajax/get_managers_with_group/",
+                    type: "POST",
+                    data: {},
+                    dataType: "json"
+                }).done((loaded_users) => {
+                    resolve(loaded_users);
+                });
+            }
+        })
+    }
+
+    F5notifier.prototype.renderUsersSelect = function ($el, params = {}, on_render_suggest) {
+        $this.user_select = new UsersSelect(_.extend({
+            el: $el,
+            id: $el.attr('id'),
+            input_name: $el.data('name') || 'filter[user][]',
+            class_name: this.w_class_name + '-users-select-wrapper',
+            load_data: false,
+            onRenderSuggest: on_render_suggest || function () {
+            }
+        }, params));
+
+        return $this.user_select;
+    }
+
+    F5notifier.prototype.tryParse = function (raw) {
+        try {
+            return JSON.parse(raw);
+        } catch (err) {
+            return false;
+        }
+    };
+
+    F5notifier.prototype.magnificPopupPromise = function () {
+        return new Promise((resolve, reject) => {
+            if (typeof $.magnificPopup === 'undefined') {
+                require([Widget.script_url + '/lib/jquery.magnific-popup.js'], function (magnificPopup) {
+                    resolve(true);
+                });
+            }
+            else {
+                resolve(true);
+            }
+        });
+    }
+
+    return F5notifier;
+});
+
+$.fn.removeClassMatch = function (mask) {
+    return this.removeClass(function (index, cls) {
+        var re = mask.replace(/\*/g, '\\S+');
+        return (cls.match(new RegExp('\\b' + re + '', 'g')) || []).join(' ');
+    });
+};

@@ -1,0 +1,70 @@
+define([], function () {
+  "use strict";
+
+  let $this, App, Widget, Library, Lang, Subwidgets;
+
+  function Everywhere(AppObj) {
+    $this = this;
+
+    App = AppObj;
+  }
+
+  Everywhere.prototype.render = function () {
+    $this
+      .load()
+      .then(() => {})
+      .catch((reason) => {
+        console.trace("Subwidgets reason", reason);
+        App.Notify.error(reason);
+      });
+  };
+
+  Everywhere.prototype.load = function () {
+    return new Promise((resolve, reject) => {
+      if (Subwidgets) {
+        Subwidgets.each(function (Subwidget) {
+          try {
+            Subwidget.init();
+          } catch (error) {
+            console.trace("app init subwidgets catch", error);
+            App.Notify.error(error);
+          }
+        });
+        resolve();
+        return true;
+      }
+      App.Api.get("/load")
+        .done((data) => {
+          if (data.status !== true || !data.response) {
+            return reject(App.getErrorMessage(data));
+          }
+          Subwidgets = new App.Classes["Collection"]();
+
+          App.subwidgets_status = Object.values(data.response.subwidgets).reduce(
+            (status, subwidget) => {
+              status[subwidget.code] = Boolean(subwidget.active);
+              return status;
+            },
+            {}
+          );
+
+          $.each(data.response.subwidgets, function (index, subwidget) {
+            require([
+              App.Widget.script_url + `/models/Subwidget/${subwidget.model}.js`,
+            ], function (SubwidgetModel) {
+              let Subwidget = new SubwidgetModel(subwidget, App);
+
+              Subwidgets.push(Subwidget);
+              Subwidget.init();
+            });
+          });
+          resolve();
+        })
+        .fail(() => {
+          reject(App.Lang("errors.response.error"));
+        });
+    });
+  };
+
+  return Everywhere;
+});

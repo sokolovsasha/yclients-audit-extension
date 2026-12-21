@@ -1,0 +1,12 @@
+.f5_platform-custom_logo-wrapper{
+    margin-top: 29px;
+    width: 100%;
+}
+
+.f5_platform-custom_logo-img{
+    height: 100px;
+    width: 100%;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center center;
+}

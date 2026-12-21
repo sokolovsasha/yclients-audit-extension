@@ -1,0 +1,51 @@
+define(["underscore", "./../utils/container.js", "./../views/everywhere/filter.js"], function (_, Container, WidgetFilterSaveView) {
+  /**
+   * @function FactoryForFilter
+   * @param {WidgetModel} widget
+   * @param {String} area
+   * @return {ViewComponent}
+   */
+  return function (widget, area) {
+    if (!Container.get("model_config").get("active")) return null;
+    if (Container.get("model_config").get("status_expired")) {
+      return false;
+    }
+
+    var entity = null;
+
+    switch (area) {
+      case "leads-pipeline":
+      case "leads":
+        entity = "lead";
+        break;
+      case "customers-pipeline":
+      case "customers":
+        entity = "customer";
+        break;
+      case "todo":
+      case "todo-calendar":
+        entity = "task";
+        break;
+      case "contacts":
+        entity = APP.getV3WidgetsArea() == "companies.list" ? "company" : "contact";
+        if ( entity == 'contact' && _.has( APP.data, 'element_type' ) && APP.data.element_type.length == 0 )
+        {
+          return true;
+        }
+        break;
+      case "catalogs":
+        entity = "catalog";
+        break;
+      case "statsCalls":
+        entity = "call";
+        break;
+      case "events":
+        entity = "event";
+        break;
+      default:
+        return null;
+    }
+
+    return new WidgetFilterSaveView({ entity: entity });
+  };
+});

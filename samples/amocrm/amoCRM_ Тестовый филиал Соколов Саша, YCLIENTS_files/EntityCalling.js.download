@@ -1,0 +1,70 @@
+define([
+  '../../assets/icons.js'
+], function(icons) {
+  const template = `
+    <el-row class="calling__total">
+      <el-col>
+        {{ total }} {{ totalText }}
+      </el-col>
+      <el-col>
+      </el-col>
+    </el-row>
+    <el-row class="calling__content">
+      <el-col class="calling__overflow tlph-scrollbar">
+        <el-row
+          v-for="e in entities"
+          :key="e.id"
+          class="calling__item"
+          @mouseenter="e => e.target.classList.add('calling__item--hovered')"
+          @mouseleave="e => e.target.classList.remove('calling__item--hovered')"
+        >
+          <el-col style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="calling__item-name" @click="handleClick(e)">
+              <template v-if="e.completed">
+                ${icons.check_mark}
+              </template>
+              {{ e.name }}
+            </span>
+            <span v-if="!e.completed" class="calling__item-delete" @click.capture.prevent.stop="handleDelete(e)">
+              ${icons.basket}
+            </span>
+          </el-col>
+        </el-row>
+      </el-col>
+    </el-row>
+  `;
+
+  return {
+    name: 'EntityCalling',
+    props: {
+      entities: {
+        type: Array,
+        required: true
+      }
+    },
+    emits: ['onDelete'],
+    setup(props, context) {
+      const { tm } = window.TlpVueI18n.useI18n();
+      const entities = window.TlpVue.computed(() => props.entities);
+      const total = window.TlpVue.computed(() => entities.value.length);
+      const numWord = window.TlpVue.inject('numWord');
+      const totalText = window.TlpVue.computed(() => numWord(total.value, tm('declination.number')));
+
+      const handleClick = (e) => {
+        const uri = e.url + '?tab_id=default';
+        AMOCRM.router.navigate(e.url, { replace: false, trigger: true });
+        AMOCRM.router.navigate(url, { replace: false, trigger: true });
+      };
+      const handleDelete = (e) => context.emit('onDelete', e);
+
+      return {
+        entities,
+        total,
+        totalText,
+        handleClick,
+        handleDelete
+      };
+    },
+    template: template
+  };
+});

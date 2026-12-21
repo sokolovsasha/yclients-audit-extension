@@ -1,0 +1,670 @@
+define([
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+  "./../../plugins/tippy.js",
+
+  "./../../plugins/popper.js",
+], function (Subwidget, Modal, tippy) {
+  "use strict";
+
+  let App;
+  let $Body;
+
+  function ColoredLists(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+    App.Library.linkCSS("subwidgets/colored_lists");
+
+    let self = this;
+
+    this.areas = {
+      "leads.card": "Card.js",
+      "contacts.card": "Card.js",
+      "companies.card": "Card.js",
+      "leads.list": "List.js",
+      "companies.list": "List.js",
+      "contacts.list": "List.js",
+    };
+
+    this.area = APP.getV3WidgetsArea() || APP.getWidgetsArea;
+
+    this.account = APP.constant("account");
+
+    this.customFields = {
+      leads: {},
+      contacts: {},
+      companies: {},
+    };
+
+    this.newCustomFields = {
+      leads: [],
+      contacts: [],
+      companies: [],
+    };
+
+    this.indexedCustomFields = {};
+
+    this.observers = {};
+
+    $.each(data, function (key, val) {
+      self[key] = val;
+    });
+  }
+
+  ColoredLists.prototype = Object.create(Subwidget.prototype);
+  ColoredLists.prototype.constructor = ColoredLists;
+
+  ColoredLists.prototype.setup = function () {
+    let self = this;
+    let groups = processManagers(
+      self.settings.params?.groups || [],
+      self.settings.params?.managers || []
+    );
+
+    const customFields = self.getCf();
+    Promise.all([
+      self.processCustomFields(customFields.leads, "leads"),
+      self.processCustomFields(customFields.contacts, "contacts"),
+      self.processCustomFields(customFields.companies, "companies"),
+    ]).then(([leadsResult, contactsResult, companiesResult]) => {
+      self.customFields.leads = leadsResult;
+      self.customFields.contacts = contactsResult;
+      self.customFields.companies = companiesResult;
+
+      Subwidget.prototype
+        .setup("advanced_settings/subwidgets/colored_lists/setup", {
+          subwidget: self,
+          params: self.settings.params,
+          groups: groups,
+          cfs: self.customFields,
+        })
+        .then(() => {
+          $Body = Subwidget.prototype._ModalBody;
+        })
+        .then(() => {
+          self.bind_actions();
+        })
+        .catch((error) => {
+          console.trace("Colored lists model setup", error);
+        });
+    });
+  };
+
+  ColoredLists.prototype.bind_actions = function (options) {
+    let self = this;
+    App.Library.preloadTemplate("subwidgets/colored_lists/color_picker");
+
+    // Свернуть/Развернуть группу
+    $(".f5_platform_colored_lists-select-group-cell-toggle-btn")
+      .off("click")
+      .on("click", function () {
+        $(this).toggleClass("collapsed");
+        const groupElement = this.closest(
+          ".f5_platform_colored_lists-select-group"
+        );
+        const groupId = groupElement.getAttribute("data-group-id");
+        $(
+          `.f5_platform_colored_lists-group-rows[data-group-id=${groupId}]`
+        ).toggleClass("collapsed");
+      });
+
+    $("body")
+      .off("click", ".f5_platform_colored_lists-group-row-color")
+      .on("click", ".f5_platform_colored_lists-group-row-color", function (e) {
+        const target = e.currentTarget;
+        if (
+          !$(target).hasClass(
+            "f5_platform_colored_lists-group-row-color-disabled"
+          )
+        ) {
+          self.renderColorPicker(target);
+        }
+      });
+
+    // Чекбокс у enum`а кастомного поля
+    $(".js-f5_platform_colored_lists-select-group-checkbox")
+      .off("change")
+      .on("change", function () {
+        const isChecked = +$(this).find("input").is(":checked");
+        const enumId = +this.closest(
+          ".f5_platform_colored_lists-group-row"
+        ).getAttribute("data-enum-id");
+        const cfId = +this.closest(
+          ".f5_platform_colored_lists-group-rows"
+        ).getAttribute("data-group-id");
+        const entityType = $(
+          `.f5_platform_colored_lists-select-group[data-group-id=${cfId}]`
+        ).attr("data-entity-type");
+        const cfData = self.customFields[entityType].find(
+          (obj) => obj.id === cfId
+        );
+        const enumData = cfData.enums.find((obj) => obj.id === enumId);
+        enumData.disabled = +!isChecked;
+
+        const $color = $(
+          this.closest(".f5_platform_colored_lists-group-row")
+        ).find(".f5_platform_colored_lists-group-row-color");
+        if (enumData.disabled) {
+          if (!$color.hasClass("f5_platform_colored_lists-circle-no-color")) {
+            $color.addClass(
+              "f5_platform_colored_lists-group-row-color-overlay"
+            );
+          }
+          $color.addClass("f5_platform_colored_lists-group-row-color-disabled");
+        } else {
+          if (!$color.hasClass("f5_platform_colored_lists-circle-no-color")) {
+            $color.removeClass(
+              "f5_platform_colored_lists-group-row-color-overlay"
+            );
+          }
+          $color.removeClass(
+            "f5_platform_colored_lists-group-row-color-disabled"
+          );
+        }
+        self.isCheckedGroup(cfId);
+      });
+
+    // Чекбокс у кастомного поля
+    $(".js-f5_platform_colored_lists-select-group-checkbox-all")
+      .off("change")
+      .on("change", function () {
+        const isChecked = +$(this).find("input").is(":checked");
+        const groupRow = this.closest(
+          ".f5_platform_colored_lists-select-group"
+        );
+        const cfId = +groupRow.getAttribute("data-group-id");
+        const entityType = groupRow.getAttribute("data-entity-type");
+        const groupData = self.customFields[entityType].find(
+          (obj) => obj.id === +cfId
+        );
+        groupData.disabled = +!isChecked;
+
+        $(`.f5_platform_colored_lists-group-rows[data-group-id=${cfId}]`)
+          .children()
+          .each(function () {
+            const $rowInput = $(this).find("input");
+            $rowInput.prop("checked", isChecked).trigger("change");
+          });
+      });
+
+    // Чекбокс "выбрать все"
+    $(".js-f5_platform_colored_lists-table-header-checkbox-all")
+      .off("change")
+      .on("change", function () {
+        const isChecked = $(this).find("input").is(":checked");
+        const groups = [
+          ...self.customFields.leads,
+          ...self.customFields.contacts,
+          ...self.customFields.companies,
+        ];
+
+        groups.forEach((group) => {
+          const $group = $(
+            `.f5_platform_colored_lists-select-group[data-group-id=${group.id}]`
+          );
+          const $check = $group.find("input");
+          $check.prop("checked", isChecked).trigger("change");
+        });
+      });
+
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        self.save(self.parseParams());
+      }
+    );
+  };
+
+  ColoredLists.prototype.parseParams = function () {
+    let self = this;
+    let groups = [];
+    let managers = [];
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    let clearCustomFields = {
+      leads: [],
+      contacts: [],
+      companies: [],
+    };
+
+    const filterCustomFields = (customFieldsArray, targetArray) => {
+      customFieldsArray.forEach((cf) => {
+        const filteredEnums = cf.enums
+          .filter((cfEnum) => cfEnum.color !== null || cfEnum.disabled === 0)
+          .map(({ color, disabled, id }) => ({ color, disabled, id }));
+        if (filteredEnums.length > 0 || cf.disabled === 0) {
+          targetArray.push({
+            id: cf.id,
+            disabled: cf.disabled,
+            enums: filteredEnums,
+          });
+        }
+      });
+    };
+
+    [
+      ["leads", clearCustomFields.leads],
+      ["contacts", clearCustomFields.contacts],
+      ["companies", clearCustomFields.companies],
+    ].forEach(([key, target]) =>
+      filterCustomFields(self.customFields[key], target)
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+      custom_fields: clearCustomFields,
+    };
+  };
+
+  ColoredLists.prototype.init = function () {
+    let self = this;
+    if (!self.isActive()) {
+      return false;
+    }
+    if (!self.isUserActive()) {
+      return false;
+    }
+    const area = APP.getV3WidgetsArea() || APP.getWidgetsArea;
+    for (const observersKey in self.observers) {
+      if (self.observers.hasOwnProperty(observersKey)) {
+        self.observers[observersKey].disconnect();
+        delete self.observers[observersKey];
+      }
+    }
+
+    if (self.areas.hasOwnProperty(area)) {
+      const customFields = self.getCf();
+      Promise.all([
+        self.processCustomFields(customFields.leads, "leads"),
+        self.processCustomFields(customFields.contacts, "contacts"),
+        self.processCustomFields(customFields.companies, "companies"),
+      ]).then(([leadsResult, contactsResult, companiesResult]) => {
+        self.customFields.leads = leadsResult;
+        self.customFields.contacts = contactsResult;
+        self.customFields.companies = companiesResult;
+
+        // Выполнение require после обновления customFields
+        require([
+          App.Widget.script_url +
+            "/models/Subwidget/ColoredLists/" +
+            self.areas[area],
+        ], function (Model) {
+          self.model = new Model(self, App);
+          self.model.init();
+        });
+      });
+    }
+  };
+
+  ColoredLists.prototype.renderColorPicker = function (target) {
+    let self = this;
+    this.tippyInstance = tippy(target, {
+      content: "",
+      interactive: true,
+      maxWidth: "none",
+      placement: "top",
+
+      allowHTML: true,
+      flipOnUpdate: true, // Обновления позиционирования tippy при прокрутке страницы
+      appendTo: "parent",
+      hideOnClick: true, // Скрытие tippy при щелчке вне его тела
+      trigger: "click",
+      theme: "f5_platform_colored_lists",
+      showOnCreate: true,
+      onCreate(instance) {
+        instance._isFetching = false;
+        instance._src = null;
+        instance._error = null;
+        instance._content = null;
+      },
+      onShow(instance) {
+        if (instance._isFetching || instance._src || instance._error) {
+          return;
+        }
+        instance._isFetching = true;
+        instance.is_visible = true;
+
+        App.Library.renderTemplate(`subwidgets/colored_lists/color_picker`, {})
+          .then(function (output) {
+            instance.setContent(output);
+            self.renderedColorPicker(target, instance);
+          })
+          .catch(function (error) {
+            App.Library.showErrorModal(error);
+          });
+      },
+      onHidden(instance) {
+        instance.destroy();
+        instance._src = null;
+        instance._error = null;
+      },
+    });
+  };
+
+  ColoredLists.prototype.renderedColorPicker = function (target, instance) {
+    let self = this;
+    const $target = $(target);
+    const isCfTarget = $target
+      .parent()
+      .hasClass("f5_platform_colored_lists-select-group-cell");
+    if (isCfTarget) {
+      const cfId = +target
+        .closest(".f5_platform_colored_lists-select-group")
+        .getAttribute("data-group-id");
+      const entityType = target
+        .closest(".f5_platform_colored_lists-select-group")
+        .getAttribute("data-entity-type");
+      $(".f5_platform_colored_lists-color-picker-item")
+        .off("click")
+        .on("click", function () {
+          const color =
+            this.getAttribute("data-color") === "-1"
+              ? null
+              : this.getAttribute("data-color");
+          const groupData = self.customFields[entityType].find(
+            (obj) => obj.id === cfId
+          );
+          const $enumRows = $(
+            `.f5_platform_colored_lists-group-rows[data-group-id=${cfId}]`
+          ).children();
+
+          groupData.color = color;
+          let templateName = "subwidgets/colored_lists/circle_color";
+          if (!color) {
+            templateName = "subwidgets/colored_lists/circle_no_color";
+          }
+          App.Library.renderTemplate(templateName, {
+            class_name: "f5_platform",
+            color: color,
+          }).then(function (output) {
+            $target.replaceWith(output);
+            instance.destroy();
+          });
+
+          for (const groupEnum of groupData.enums) {
+            groupEnum.color = color;
+          }
+          $enumRows.each(function () {
+            const $row = $(this);
+            const $colorElement = $row.find(
+              ".f5_platform_colored_lists-group-row-color"
+            );
+            App.Library.renderTemplate(templateName, {
+              class_name: "f5_platform",
+              color: color,
+            }).then(function (output) {
+              $colorElement.replaceWith(output);
+              instance.destroy();
+            });
+          });
+        });
+    } else {
+      const enumId = +target
+        .closest(".f5_platform_colored_lists-group-row")
+        .getAttribute("data-enum-id");
+      const cfId = +target
+        .closest(".f5_platform_colored_lists-group-rows")
+        .getAttribute("data-group-id");
+      const entityType = $(
+        `.f5_platform_colored_lists-select-group[data-group-id=${cfId}]`
+      ).attr("data-entity-type");
+      $(".f5_platform_colored_lists-color-picker-item")
+        .off("click")
+        .on("click", function () {
+          const color =
+            this.getAttribute("data-color") === "-1"
+              ? null
+              : this.getAttribute("data-color");
+          const groupData = self.customFields[entityType].find(
+            (obj) => obj.id === cfId
+          );
+          const enumData = groupData.enums.find((obj) => obj.id === enumId);
+          enumData.color = color;
+
+          let templateName = "subwidgets/colored_lists/circle_color";
+          if (!color) {
+            templateName = "subwidgets/colored_lists/circle_no_color";
+          }
+          App.Library.renderTemplate(templateName, {
+            class_name: "f5_platform",
+            color: color,
+          })
+            .then(function (output) {
+              $target.replaceWith(output);
+              instance.destroy();
+            })
+            .catch(function (error) {
+              App.Library.showErrorModal(error);
+            });
+
+          const colorMap = groupData.enums.map((groupEnum) => groupEnum.color);
+
+          const mainRowColor = determineColor(colorMap);
+          const $mainRow = $(
+            `.f5_platform_colored_lists-select-group[data-group-id=${cfId}]`
+          );
+          const $colorCircle = $mainRow.find(
+            ".f5_platform_colored_lists-group-row-color"
+          );
+
+          const templateMap = {
+            no_color: "subwidgets/colored_lists/circle_no_color",
+            multicolor: "subwidgets/colored_lists/circle_multicolor",
+            default: "subwidgets/colored_lists/circle_color",
+          };
+
+          templateName = templateMap[mainRowColor] || templateMap.default;
+
+          App.Library.renderTemplate(templateName, {
+            class_name: "f5_platform",
+            color: color,
+          }).then(function (output) {
+            $colorCircle.replaceWith(output);
+            instance.destroy();
+          });
+          groupData.color_type = mainRowColor;
+        });
+    }
+  };
+
+  ColoredLists.prototype.getCf = function () {
+    const customFields = {
+      leads: [],
+      contacts: [],
+      companies: [],
+    };
+
+    const cf = APP.constant("account").cf;
+
+    Object.values(cf)
+      .filter((cfInfo) => ["SELECT", "MULTISELECT"].includes(cfInfo.TYPE_CODE))
+      .forEach((cfInfo) => {
+        const formattedInfo = {
+          id: cfInfo.ID,
+          name: cfInfo.NAME,
+          type: cfInfo.TYPE_CODE.toLowerCase(),
+          enums: Object.values(cfInfo.ENUMS).map((enumItem) => ({
+            id: enumItem.ID,
+            value: enumItem.VALUE,
+          })),
+        };
+
+        if (+cfInfo.ENTREE_DEALS === 1) customFields.leads.push(formattedInfo);
+        else if (+cfInfo.ENTREE_CONTACTS === 1)
+          customFields.contacts.push(formattedInfo);
+        else if (+cfInfo.ENTREE_COMPANY === 1)
+          customFields.companies.push(formattedInfo);
+      });
+
+    return customFields;
+  };
+
+  ColoredLists.prototype.processCustomFields = function (cfArray, entityType) {
+    const { settings } = this;
+    const params = settings.params.custom_fields || {};
+    const currentArrayOfObjects = params[entityType] || [];
+    return cfArray.map((cfArrayElement) => {
+      const cfObj = currentArrayOfObjects.find(
+        (obj) => +obj.id === +cfArrayElement.id
+      );
+      const foundCf = cfObj || null;
+      const foundCfEnums = foundCf ? foundCf.enums : null;
+      let colorMap = [];
+      const currentCfEnums = cfArrayElement.enums.map((enumElement) => {
+        const foundEnum = foundCfEnums
+          ? foundCfEnums.find((obj) => +obj.id === +enumElement.id)
+          : null;
+        const color =
+          foundEnum && foundEnum.color !== null && foundEnum.color.trim() !== ""
+            ? foundEnum.color
+            : null;
+        colorMap.push(color);
+        const disabled = +(foundEnum ? foundEnum.disabled : 1);
+        return {
+          id: +enumElement.id,
+          name: `${enumElement.value}`,
+          color,
+          disabled,
+        };
+      });
+
+      const disabled = +(foundCf ? foundCf.disabled : 1);
+      return {
+        id: +cfArrayElement.id,
+        name: `${cfArrayElement.name}`,
+        type: `${cfArrayElement.type}`,
+        disabled: disabled,
+        enums: currentCfEnums,
+        color_type: determineColor(colorMap),
+      };
+    });
+  };
+
+  ColoredLists.prototype.isCheckedGroup = function (groupId) {
+    const $group = $(
+      `.f5_platform_colored_lists-select-group[data-group-id=${groupId}]`
+    );
+    const $rowsInput = $(
+      `.f5_platform_colored_lists-group-rows[data-group-id=${groupId}] input`
+    );
+
+    const entityType = $group.attr("data-entity-type");
+    const groupData = this.customFields[entityType].find(
+      (obj) => obj.id === +groupId
+    );
+    let totalChecked = 0;
+
+    $rowsInput.each(function () {
+      totalChecked += +$(this).is(":checked");
+    });
+
+    const isChecked = totalChecked > 0 ? 1 : 0;
+    $group.find("input").prop("checked", isChecked);
+    groupData.disabled = isChecked ? 0 : 1;
+  };
+
+  ColoredLists.prototype.getEntityName = function (entityType) {
+    const entities = {
+      1: "contacts",
+      2: "leads",
+      3: "companies",
+    };
+    return entities[+entityType] || null;
+  };
+
+  function determineColor(array) {
+    // Проверка, являются ли все элементы массива значением null
+    let noColor = array.every((item) => item === null);
+
+    // Поиск первого ненулевого значения в массиве
+    let firstColor = array.find((item) => item !== null);
+
+    // Проверка, что все элементы массива либо равны firstColor, либо равны null
+    let sameColor = array.every((item) => item === firstColor || item === null);
+
+    // Если все элементы массива равны null, возвращаем "no_color"
+    if (noColor) {
+      return "no_color";
+    }
+    // Если все элементы либо равны firstColor, либо равны null, возвращаем firstColor
+    else if (sameColor) {
+      return firstColor;
+    }
+    // Если в массиве есть разные ненулевые значения, возвращаем "multicolor"
+    else {
+      return "multicolor";
+    }
+  }
+
+  function isEmptyObject(obj) {
+    return Object.keys(obj).length === 0 && obj.constructor === Object;
+  }
+
+  // Аналогична базовой функции, но с фиксом типов
+  function processManagers(checkedGroups, checkedManagers) {
+    // Преобразуем checkedManagers и checkedGroups в Set для быстрого поиска
+    const checkedManagersSet = new Set(checkedManagers.map(Number));
+    const checkedGroupsSet = new Set(checkedGroups);
+
+    const managersConstant = APP.constant("managers");
+    const groupsConstant = APP.constant("groups");
+
+    // Преобразуем объект менеджеров в массив и производим нужные операции
+    const managers = Object.values(managersConstant).map((manager) => {
+      const id = Number(manager.id);
+      const active = Boolean(+App.active_users[id]);
+
+      return {
+        ...manager,
+        id: id,
+        option: `${manager.option} (${manager.login})`,
+        active: active ? "Y" : "N",
+        is_checked:
+          checkedGroupsSet.has(manager.group) || checkedManagersSet.has(id),
+      };
+    });
+
+    // Группировка и сортировка по группам
+    return _.chain(managers)
+      .filter((manager) => manager.active === "Y")
+      .sortBy((manager) => manager.option)
+      .groupBy((manager) => manager.group)
+      .map((group, index) => ({
+        id: index,
+        option: groupsConstant[index],
+        bg_color: "var(--palette-background-default,#f5f5f5)",
+        managers: group,
+        is_checked: checkedGroupsSet.has(index),
+      }))
+      .sortBy((group) => group.option)
+      .value();
+  }
+
+  return ColoredLists;
+});

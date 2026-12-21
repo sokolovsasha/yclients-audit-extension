@@ -1,0 +1,76 @@
+.turn_field_title {
+  position: relative;
+  width: 100%;
+  left: -10px;
+  margin: 0 0 2px 0;
+  border-radius: 2px;
+  z-index: 9;
+  cursor: pointer;
+  font-family: "PT Sans";
+  font-size: 14px;
+  line-height: 30px;
+  color: var(--palette-text-secondary-light, #92989B);
+  padding-left: 11px;
+  border-radius: 3px;
+  box-shadow: 1px 1px 1px var(--palette-border-default, #D8D8D8);
+  background: var(--palette-background-default, #F5F5F5);
+}
+
+.turn_sub_field_title {
+  height: 14px;
+  padding: 8px 0 0 0px;
+  cursor: pointer;
+}
+
+.turn_sub_field_title>div {
+  height: 1px;
+  width: 400px;
+  float: left;
+  background: var(--palette-scrollbar-track-background, #D5D8DB);
+  padding: 0 0 0 20px;
+}
+
+.turn_sub_field_title>div>span {
+  font-weight: 700;
+  color: var(--palette-text-secondary-light, #92989B);
+  position: relative;
+  top: -10px;
+  background: var(--palette-background-primary, #FFFFFF);
+  display: inline-block;
+  padding: 0 5px;
+  font-size: 13px;
+}
+
+.turn_sub_field_title:hover>div {
+  background: var(--palette-scrollbar-thumb-background, #CDCDCD);
+}
+
+.turn_field_title:hover {
+  background: var(--palette-scrollbar-thumb-background, #CDCDCD);
+}
+
+.turn_field_sub_a,
+.turn_field_sub_b,
+.turn_field_sub_a_shown,
+.turn_field_sub_b_shown {
+  position: relative;
+  top: 2px;
+}
+
+/* Скрываем поля
+ * Стандартное скрытие display: none не помогает, т.к. amo рендерит ширину на основе видимого контента
+ */
+.turn_hidden_field:not(.validation-not-valid):not(.linked-form__field-focused) {
+  height: 0;
+  overflow: hidden;
+}
+
+.turn_field_header_title {
+  font-family: PT Sans;
+  font-style: normal;
+  font-weight: bold;
+  font-size: 15px;
+  line-height: 130%;
+  color: #1054A9;
+  margin: 20px 0 0px 0px;
+}

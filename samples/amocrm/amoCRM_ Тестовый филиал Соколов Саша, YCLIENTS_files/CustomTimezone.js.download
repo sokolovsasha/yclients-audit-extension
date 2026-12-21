@@ -1,0 +1,170 @@
+define([
+  "moment",
+  "underscore",
+  "./../../lib/timezones.js",
+  "./../Subwidget.js",
+], function (moment, _, timezones, Subwidget) {
+  "use strict";
+
+  let App, $Body;
+
+  function CustomTimezone(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+
+    let $this = this;
+
+    App.Library.linkCSS("subwidgets/custom_timezone");
+
+    this.areas = ["contacts.card", "leads.card", "companies.card", "todo.list", "todo.calendar"];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  CustomTimezone.prototype = Object.create(Subwidget.prototype);
+  CustomTimezone.prototype.constructor = CustomTimezone;
+
+  CustomTimezone.prototype.setup = function () {
+    let $this = this;
+    let managers = APP.constant("managers");
+
+    let manager_zones = $this.settings.params.manager_zones;
+    if (manager_zones != undefined) {
+      if (manager_zones.length > 0) {
+        managers = _.chain(APP.constant("managers"))
+          .map(function (manager) {
+            let manager_zone = manager_zones.find(
+              (zone) =>
+                zone.manager_id === +manager.id ||
+                zone.manager_id === manager.id
+            );
+
+            manager.selected = "";
+            if (manager_zone) {
+              manager.selected = manager_zone.timezone;
+            }
+            return {
+              id: manager.id,
+              option: manager.option,
+              selected: manager.selected,
+            };
+          })
+          .value();
+      }
+    }
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/custom_timezone/setup", {
+        subwidget: $this,
+        timezones: timezones,
+        def_timezone: APP.constant("account").timezone,
+        managers: managers,
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("CustomTimezone model setup", error);
+      });
+  };
+
+  CustomTimezone.prototype.bind_actions = function () {
+    let $this = this;
+
+    const $searchInput = $(".user_select_search_input");
+
+    $searchInput.off("input").on("input", (e) => {
+      const searchTerm = $searchInput.val().trim().toLowerCase();
+
+      if (searchTerm.length < 2) {
+        $(".f5_platform-settings__item").show();
+        return;
+      }
+
+      const regex = new RegExp(searchTerm, "i");
+
+      const filteredManagerIds = _.filter(
+        APP.constant("managers"),
+        (manager) => {
+          const title = manager.title.toLowerCase();
+          const option = manager.option.toLowerCase();
+          return regex.test(option) || regex.test(title);
+        }
+      ).map((manager) => {
+        return +manager.id;
+      });
+
+      $(".f5_platform-settings__item").each(function () {
+        const managerId = $(this).data("manager-id");
+        filteredManagerIds.includes(managerId)
+          ? $(this).show()
+          : $(this).hide();
+      });
+    });
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  CustomTimezone.prototype.parseParams = function () {
+    let manager_zones = [];
+
+    $.each($(".f5_platform-settings__item"), function () {
+      manager_zones.push({
+        manager_id: $(this).attr("data-manager-id"),
+        timezone: $(this).find("input").val(),
+      });
+    });
+
+    return {
+      manager_zones: manager_zones,
+    };
+  };
+
+  CustomTimezone.prototype.init = function () {
+    let $this = this;
+
+    if (!$this.isActive()) {
+      return false;
+    }
+    if (!$this.inArea()) {
+      return false;
+    }
+
+    let manager_zones = $this.settings.params.manager_zones;
+    let manager_zone = _.findWhere(manager_zones, {
+      manager_id: +APP.constant("user").id,
+    });
+
+    if (!manager_zone) {
+      return false;
+    }
+    if (!manager_zone.timezone) {
+      return false;
+    }
+    if (APP.system.timezone == manager_zone.timezone) {
+      return true;
+    }
+
+    APP.system.timezone = manager_zone.timezone;
+    
+    APP.router.navigate(location.pathname + "?r=" + Date.now(), {
+      trigger: true,
+      replace: true,
+    });
+  };
+
+  return CustomTimezone;
+});

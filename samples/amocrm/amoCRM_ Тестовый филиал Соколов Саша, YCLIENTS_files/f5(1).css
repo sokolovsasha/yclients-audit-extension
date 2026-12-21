@@ -1,0 +1,133 @@
+.f5_notifier_modal{position: fixed!important;top: 0;left: 0;right: 0;bottom: 0;z-index: 1000;overflow: hidden;}
+.f5_notifier_modal .default-overlay{position: absolute;top: 0;left: 0;bottom: 0;right: 0;z-index: 1;}
+.f5_notifier_modal .f5-modal-header{padding:0 0 15px;font-size:18px;}
+.f5_notifier_modal .spinner-icon-abs-center {display: block!important;}
+
+#f5_notifier_modal_loader .f5_notifier_msg_wrap{position:absolute;top:50%;left:0;width:100%;text-align:center;margin:30px 0 0 1px;}
+#f5_notifier_modal_loader .spinner-icon{width:40px;height:40px;margin:-20px 0 0 -20px;}
+#f5_notifier_modal_loader .f5_notifier_percents{width:28px;height:20px;position:absolute;top:50%;left:50%;margin:-8px 0 0 -14px;padding-left:1px;font-size:14px;color:#29739c;text-align:center;}
+#f5_notifier_modal_loader .modal-overlay{background:rgba(255,255,255,.6);}
+
+.f5-notifier-settings-field-wrapper .widget_settings_block__input_field {display: block;}
+div.notifier-token-input-field .widget_settings_block__input_field {display: inline-block;}
+.notifier-token-input-field .widget_settings_block__input_field:before {
+	content: '';
+	position: absolute;
+	width: 278px;
+	height: 36px;
+}
+
+.notifier-f5-crm-select .f5-crm-select-search {
+	width: 100%;
+	border-bottom: 1px solid #ccc;
+	padding: 1px 10px 1px 1px;
+}
+.notifier-f5-crm-select .f5-crm-select-search-input {
+	display: block;
+	width: 100%;
+	text-indent: 15px;
+	line-height: 30px;
+	height: 30px;
+	box-shadow: inset 3px 3px 15px #f0f0f0;
+	padding: 0 9px 0 0;
+	font-size: 14px;
+}
+.notifier-f5-crm-select .f5-crm-select-button {
+	position: relative;
+}
+.notifier-f5-crm-select .f5-crm-select-button .control--select--button-inner {
+	position: absolute;
+	bottom: 6px;
+	left: 10px;
+}
+
+.f5-notifier-modal-loader {
+	position: relative;
+	top: 50%;
+	margin-top: -30px;
+}
+.f5-notifier-modal-loader-spinner {
+	position: relative;
+    width: 45px;
+    height: 45px;
+    margin: 0 auto;
+	animation: loadingI 2s linear infinite;
+}
+.f5-notifier-modal-loader .bubble-1, 
+.f5-notifier-modal-loader .bubble-2 {
+    position: absolute;
+    top: 0;
+    width: 25px;
+    height: 25px;
+    border-radius: 100%;
+    background-color: #4b9cdb;
+	animation: bounce 2s ease-in-out infinite;
+}
+.f5-notifier-modal-loader .bubble-2 {
+	top: auto;
+    bottom: 0;
+	animation-delay: -1.0s;
+}
+@keyframes loadingI {
+    100% {transform: rotate(360deg);}
+}
+@keyframes bounce  {
+  0%, 100% {transform: scale(0.0);}
+  50% {transform: scale(1.0);}
+}
+
+.control-checkbox-endis .control-checkbox__helper {
+	background: 0 0;
+	border: 0;
+	position: inherit;
+	width: 24px;
+	height: 32px;
+}
+.control-checkbox-endis input:checked~.control-checkbox__helper {
+	background: 0 0 !important;
+}
+.control-checkbox-endis .control-checkbox .control-checkbox__helper:before {
+	content: "";
+	position: absolute;
+	height: 1px;
+	width: 9px;
+	right: 0;
+	left: auto;
+	top: 50%;
+	background: #516570;
+}
+.control-checkbox-endis .control-checkbox .control-checkbox__helper:after {
+	content: "";
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border: 1px solid #516570;
+	border-radius: 50%;
+	left: 0;
+	top: -webkit-calc(50% - 8px);
+	top: calc(50% - 8px);
+}
+.control-checkbox-endis input:checked~.control-checkbox__helper:after {
+	right: 0;
+	left: inherit;
+	background: #4c8bf7;
+	border-color: transparent;
+}
+.control-checkbox-endis input:focus~.control-checkbox__helper:after {
+	border-color: #4c8bf7;
+}
+.control-checkbox-endis .control-checkbox:not(.checkboxes_dropdown__label) input:checked~.control-checkbox__helper:before {
+	left: 0;
+	right: auto;
+}
+.work-area .area-inactive-user {
+	width: 100%;
+	background: #fbfbfb;
+	text-align: center;
+	padding: 20% 0;
+	font-size: 17px;
+	color: #888;
+}
+.tips-item[data-id="amo_notifier"]{
+	display: none;
+}

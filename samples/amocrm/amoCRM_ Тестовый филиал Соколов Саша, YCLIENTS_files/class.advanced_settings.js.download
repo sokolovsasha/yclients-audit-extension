@@ -1,0 +1,93 @@
+define([], function () {
+
+    var AdvancedSettingsClass = function (parent) {
+
+        let self = this;
+
+        this.parent = parent;
+        this.$work_area = null;
+        this.send_sync_request_last_time = 0;
+
+        this.render = function () {
+
+            self.$work_area = $('#work-area-' + self.parent.get_settings().widget_code);
+
+            if (self.$work_area.hasClass(`${self.parent.widget_code}__widget_initialized`))
+                return;
+
+            // Send sync request to get account data
+            self.sendSyncRequest();
+            self.parent.sync_settings_interval = setInterval(self.sendSyncRequest, 5 * 1000);
+
+            self.$work_area.addClass(`${self.parent.widget_code}__widget_initialized`);
+            self.$work_area.closest('.work-area').addClass(`${self.parent.widget_code}__work_area`);
+
+            self.getSettingsIframe();
+        };
+
+        this.sendSyncRequest = function () {
+
+            // if tab is not active - do not send request
+            if (self.parent.tab_is_active == false)
+                return;
+
+            // send not more than once in 60 seconds (setInterval is not enough because tab can be inactive)
+            if (Date.now() - self.send_sync_request_last_time < 60 * 1000)
+                return;
+
+            self.parent.AccountSettings.sendSyncRequest(['account', 'users', 'salesbots']);
+
+            self.send_sync_request_last_time = Date.now();
+        }
+
+        this.getSettingsIframe = function () {
+
+            return self.parent.$authorizedAjax({
+                url: self.parent.server_app_base_url + '/api/widget_token',
+                data: {},
+                type: 'POST',
+                success: function (response) {
+                    let widget_token = response.widget_token;
+
+                    // If user created during request - reload page
+                    if(response.user_created && response.user_created == true) {
+                        location.reload();
+                    }
+
+                    if (widget_token) {
+                        self.renderIframe(widget_token);
+                    } else {
+                        self.parent.fireModal(self.i18n('txt.activate_error'), '');
+                    }
+                },
+                error: function (jqXHR, error, errorThrown) {
+                    console.debug(jqXHR, error, errorThrown);
+                },
+                dataType: 'json'
+            });
+        }
+
+        this.renderIframe = function (widget_token) {
+
+            self.parent.TrackEvents.add('render_iframe');
+
+            let $wrapper = self.$work_area;
+            let account_id = APP.constant('account').id;
+
+            let $iframe = $('<iframe>', {
+                src: `${self.parent.server_app_base_url}/iframe/${account_id}/${widget_token}`,
+                class: `${self.parent.widget_code}__iframe`,
+                width: '100%',
+                height: '100vh',
+                frameborder: 0,
+            });
+
+            $wrapper.html($iframe);
+
+        }
+
+        return this;
+    };
+
+    return AdvancedSettingsClass;
+});

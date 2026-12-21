@@ -1,0 +1,81 @@
+define(
+    [
+        'jquery', 'underscore',
+    ],
+    function ($, _) {
+        return function (widget) {
+            const self = this;
+
+            this.id         = widget.core.id('choose_contact_modal');
+            this.contacts   = null;
+            this.templateId = null;
+
+            let modalWindow = null;
+
+            /**
+             * Открытие модального окна выбора контакта, чьи данные будут подставлены в шаблон письма
+             *
+             * @param contacts
+             * @param templateId
+             *
+             * @returns {Promise<void>}
+             */
+            this.open = async function (contacts, templateId) {
+                self.contacts   = contacts;
+                self.templateId = templateId;
+
+                await self.render();
+            };
+
+            /**
+             * Рендер модального окна для добавления авто отправки писем
+             */
+            this.render = async function () {
+                let template = await widget.core.getTemplatePromise('widget/choose_contact-modal');
+
+                modalWindow = widget.core.modalWithConfirm('chooseContactModal', {
+                    init    : function ($modal_body) {
+                        $modal_body
+                            .trigger('modal:loaded')
+                            .html(template.render({
+                                self       : widget,
+                                contacts   : self.contacts,
+                                templateId : self.templateId,
+                            }))
+                            .trigger('modal:centrify')
+                            .append('<span class="modal-body__close">'
+                                + '    <span class="icon icon-modal-close"></span>'
+                                + '</span>')
+                            .attr('id', widget.core.id('choose_contact_modal', false));
+
+                        self.bindEvents();
+                    },
+                    destroy : function () {
+                        modalWindow = null;
+                        widget.core.loader(false);
+                    },
+                });
+
+            };
+
+            this.bindEvents = function () {
+                $(self.id + ' .contact-choose-button-sp')
+                    .off(widget.ns)
+                    .on(APP.click_event + widget.ns, function (e) {
+                            e.stopPropagation();
+                            e.preventDefault();
+
+                            if (modalWindow) {
+                                modalWindow.destroy();
+                            }
+
+                            widget.email_modal.changePlaceholders(
+                                $(this).data('template_id'),
+                                $(this).data('contact_id'),
+                            );
+                        },
+                    );
+            };
+        };
+    },
+);

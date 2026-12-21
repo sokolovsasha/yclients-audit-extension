@@ -1,0 +1,38 @@
+define(['./request.js'], function (Request) {
+  return class Http {
+    constructor (widget, cache = null) {
+      this.widget = widget || {}
+      this.cache = cache
+      this.authorized = new Request(this.widget)
+      let crm = Object.create(this.widget)
+      crm.$authorizedAjax = options => $.ajax(options)
+      this.crm = new Request(crm)
+    }
+
+    request (path, payload, method = 'get', options = {}) {
+      if (this.authorized.scope.destroyed) return Promise.reject(this.authorized.cancelled())
+      let cacheKey = (options.cache || {}).key
+      if (cacheKey && (this.widget.config || {}).code === 'leads_assign_global' && this.widget.getScopedLocalStorageKey) {
+        cacheKey = this.widget.getScopedLocalStorageKey(cacheKey)
+      }
+      let cached = null
+      if (cacheKey && this.cache && !options.cache.flush) cached = this.cache.getItem(cacheKey)
+      let hit = cached !== null && cached !== undefined && cached !== false
+      let client = options.authorized ? this.authorized : this.crm
+      let request = hit ? Promise.resolve(cached) : client.send({
+        url: (options.baseURL || '') + path, data: payload, method,
+        timeout: Number(options.timeout) > 0 ? Number(options.timeout) : 30000,
+        headers: options.authorized ? (this.widget.requestHeaders || { 'Content-Type': 'application/json' }) : (options.headers || {}),
+        xhrFields: { withCredentials: true, ...(options.xhrFields || {}) },
+        ...(options.authorized ? { dataType: 'json', contentType: 'application/json' } : {}),
+      })
+      return request.then(data => {
+        if (client.scope.destroyed) throw client.cancelled()
+        if (options.embedded && (data || {})._embedded) data = data._embedded[options.embedded] || []
+        if (!hit && cacheKey && this.cache && data) this.cache.setItem(cacheKey, data, options.cache.expires, options.cache.local || false)
+        if (options.rk) data = (data || {})[options.rk] || null
+        return data
+      })
+    }
+  }
+})

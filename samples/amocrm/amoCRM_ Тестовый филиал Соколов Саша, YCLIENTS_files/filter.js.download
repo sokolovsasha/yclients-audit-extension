@@ -1,0 +1,193 @@
+define(["backbone", "underscore", "./../base_view.js", './filter_modal.js', 'lib/common/urlparams'],
+/**
+ * @param {Backbone} Backbone
+ * @param {UnderscoreStatic} _
+ * @param {WidgetBaseView} BaseView
+ * @param {FilterModalView} FilterModal
+ * @param {UrlParams} UrlParams
+ * @return {WidgetFilterSaveView}
+ */ function (Backbone, _, BaseView, FilterModal, UrlParams) {
+    return BaseView.extend(
+      /**
+       * @class WidgetFilterSaveView
+       * @extends WidgetBaseView
+       * @this WidgetFilterSaveView
+       */
+      {
+        items: null,
+
+        _event_bus: null,
+
+        _classes: function () {
+          return {
+            'filter:save': 'js-googlesheets-filter-save',
+          };
+        },
+
+        events: function () {
+          var events = {};
+
+          return events;
+        },
+
+        initialize: function (params) {
+          BaseView.prototype.initialize.apply(this, arguments);
+          this._event_bus = _.extend({}, Backbone.Events);
+          this.appendStyles("everywhere", true);
+          this.setElement($('body'));
+          this._ns += "filter";
+          this.filter = null;
+          this.entity = params.entity;
+
+          this.filter_view = null;
+          const current_view = APP.data.current_view;
+          if (_.has(current_view, 'search') && _.has(current_view.search, 'filter') && _.has(current_view.search.filter, 'form')) {
+            this.filter_view = current_view.search.filter;
+          } else if (_.has(current_view, 'filter') && _.has(current_view.filter, 'form')) {
+            this.filter_view = current_view.filter;
+          } else if (this.entity == 'catalog' && _.has(APP.data.current_view, "catalog") && _.has(APP.data.current_view, "catalogs")) {
+            let catalog_entities = { "invoices": "invoice", "suppliers": "supplier", "products": "product", "regular": "catalog" };
+            if (_.has(APP.data.current_view.catalogs, APP.data.current_view.catalog.id)) {
+              var catalog = APP.data.current_view.catalogs[APP.data.current_view.catalog.id];
+              if (catalog != undefined && catalog_entities[catalog.type] != undefined && catalog_entities[catalog.type] != 'regular') {
+                this.entity = catalog_entities[catalog.type];
+              } else {
+                return;
+              }
+            }
+          }
+
+          if (this.filter_view == null && APP.data.current_entity != 'catalogs') return;
+
+          if (this.filter_view != null) {
+            this.filter_view.form.model.on('change', _.bind(this.filterChanged, this));
+            this.filter_values = this.filter_view.filter_values;
+          } else {
+            this.filter_values = UrlParams.QStoJSON(UrlParams.getQueryString());
+          }
+
+          this._event_bus.on('filter:create', _.bind(this.saveFilter, this));
+
+          this.boot();
+        },
+
+        boot: function () {
+          Promise.all([
+            this._render.renderPromise('everywhere/dropdown_item')
+          ]).then(_.bind(this.load, this),);
+        },
+
+        load: function (data) {
+          this._data = _.object(['tmpl'], data);
+          this.render();
+        },
+
+        render: function () {
+          if (this._findElem('filter:save').length !== 0) return 0;
+          if ($('.list__top__actions .button-input-more, .list__top__actions .button-input-more-newbie').length > 0) {
+            this.renderDropdownItem(false);
+          } else if (this.entity == 'event' || this.entity == 'call') {
+            this.renderDropdownItem(true);
+          }
+
+          $(this._selector('filter:save')).off('click').on('click', _.bind(this.renderFilterSaveModal, this));
+        },
+
+        renderDropdownItem: function (wrapper = false) {
+          var template = this._data.tmpl.template.render(_.extend(this._data.tmpl.params, {
+            button: wrapper,
+            entity: this.entity,
+          }));
+
+          if (wrapper && $('.list__body-right__top').length) 
+          {
+            $('.list__body-right__top').addClass("f5-googlesheet-actions");
+            $('.list__body-right__top').append(template);
+          } 
+          else if (wrapper && $('.lt-analytics__top').length) 
+          {
+            $('.lt-analytics__top').addClass("f5-googlesheet-actions");
+            $('.lt-analytics__top').append(template);
+          } 
+          else if ($('.list__top__actions .button-input-more').length > 0) 
+          {
+            $('.list__top__actions .button-input-more ul').append(template);
+          }
+          else if ($('.list__top__actions .button-input-more-newbie').length > 0) 
+          {
+            $('.list__top__actions .button-input-more-newbie ul').append(template);
+          }
+        },
+
+        parseComment: function () {
+          let string_comment = '';
+          if ($('.search-options .list-top-search__options-showed').hasClass('is-preset')) {
+            var comment = this._i18n.get('filter.preset') + ": " + $('.search-options .list-top-search__preset#search_filter_preset.list-top-search__options-showed').html().trim();
+          } else {
+            let options = $('.search-options-wrapper').find('.list-top-search__options-showed .options-text');
+            options.each(function (el) {
+              if ($(this).find('span.name-options').length) {
+                var name_filter = $(this).find('span.name-options').text().trim();
+                var filter_params = $(this).find('span.name-options').parent().find('span').last().text().trim();
+              } else {
+                var name_filter = this.firstChild.nodeValue.trim();
+                var filter_params = $(this).find('span').last().text().trim();
+              }
+              let filter = '';
+              if (name_filter != filter_params) {
+                filter = name_filter + filter_params;
+              } else {
+                filter = name_filter;
+              }
+              string_comment += filter + ', ';
+            });
+            var comment = string_comment.substr(0, string_comment.length - 2);
+          }
+
+          if (comment == '') {
+            comment = $('#search_filter_preset').html();
+          }
+          return comment;
+        },
+
+        filterChanged: function () {
+          this.filter_values = this.filter_view.filter_values;
+        },
+
+        saveFilter: function (params) {
+          this._requester.requestPromise({ url: this._config.actionUrl('/filters/save'), method: 'POST', data: params }).then((data) => {
+            this._notify.showSuccessModal(this._i18n.get('success.saved'));
+            this._requester.clearCacheByKey('filters');
+          }).catch((error) => {
+            this._notify.showErrorModal(error);
+          });
+        },
+
+        renderFilterSaveModal: function () {
+          const self = this;
+          this._container.get('modal', {
+            id: 'filter-save',
+            disable_overlay_click: true,
+            init: function ($modal_body) {
+              self.filterModal = new FilterModal({ el: $modal_body, modal: this, event_bus: self._event_bus, entity: self.entity, comment: self.parseComment(), filter: self.filter_values });
+              self.filterModal.render();
+            },
+            destroy: function () {
+              if (self.filterModal instanceof FilterModal) {
+                self.filterModal.remove();
+              }
+            },
+          });
+        },
+
+        appendStyles: function (file, head) {
+          return BaseView.prototype.appendStyles.call(this, 'everywhere/' + file, head);
+        },
+
+        remove: function () {
+          this._findElem('filter:save').remove();
+          this._findElem('filter:save').off('click');
+        },
+      }
+    );
+  });

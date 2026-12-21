@@ -1,0 +1,36 @@
+define(['backbone', 'moment', 'underscore', './../utils/container.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {moment} moment
+     * @param {underscore} _
+     * @param {Container} Container
+     * @return {Field}
+     */
+    function (Backbone, moment, _, Container) {
+        return Backbone.Model.extend({
+            defaults: {
+                "id": null,
+                "uid": null,
+                "name": null,
+                "field_type": null,
+                "key": null,
+                "entity": null,
+                "is_multiple": false,
+                "is_system": true,
+                "is_editable": false,
+                "is_required": true,
+                "is_deletable": false,
+                "is_visible": true,
+                "params": {},
+                "enums": null,
+            },
+            initialize: function () {
+
+                if (this.get('key') == null) {
+                    this.set('key', $.isNumeric(this.get('uid')) ? this.get('entity') + '.' + this.get('uid') : this.get('entity') + '.' + this.get('uid'));
+                }
+            },
+
+        });
+    }
+)

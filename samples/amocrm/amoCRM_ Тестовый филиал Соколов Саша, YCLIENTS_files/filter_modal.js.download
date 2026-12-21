@@ -1,0 +1,96 @@
+define(['backbone', 'underscore', './../base_view.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {UnderscoreStatic} _
+     * @param {BaseView} BaseView
+     * @param {SheetModel} Sheet
+     * @return {FilterModal}
+     */
+    function (Backbone, _, BaseView, Sheet) {
+        return BaseView.extend(
+            /**
+             * @class FilterModal
+             * @extends BaseView
+             * @this FilterModal
+             */
+            {
+
+                _event_bus: null,
+
+
+                _classes: function () {
+                    return {
+                        'model:name': 'js-filter-name',
+                        'model:comment': 'js-filter-comment',
+                        'model:form': 'js-filter-save-form',
+                        'save': 'js-save',
+                        'close': 'js-close',
+                    }
+                },
+
+                events: function () {
+                    var events = {};
+                    events['click ' + this._selector('close')] = this.closeModal;
+                    events['click ' + this._selector('save')] = this.saveFilter;
+                    return events;
+                },
+
+                initialize: function (params) {
+                    BaseView.prototype.initialize.apply(this, arguments);
+                    this._ns += ':filter:add';
+                    this.entity = params.entity;
+                    this.filter = params.filter;
+                    this.comment = params.comment;
+                    this.modal = params.modal;
+                    this._event_bus = params.event_bus;
+                },
+
+                load: async function () {
+                    try {
+                        this._data = _.object(['tmpl'], await Promise.all([
+                            this._render.renderPromise('everywhere/filter_modal'),
+                        ]));
+                    } catch (error) {
+                        this._notify.showErrorModal(error);
+                    }
+                },
+
+                render: async function (refresh = false) {
+                    await this.load();
+                    if (!_.isUndefined(this._data.tmpl)) {
+                        const render = this._data.tmpl;
+                        this.$el.html(render.template.render(_.extend(render.params, {
+                            entity: this.entity,
+                            comment: this.comment,
+                        })));
+
+                        this.$el.trigger('modal:loaded').trigger("modal:centrify");
+                    }
+                },
+
+                saveFilter: function (event) {
+                    var formData = this._container.get('fn').form(this._elem('model:form'));
+                    if (formData['name'].trim().length == 0 || formData['comment'].trim().length == 0) {
+                        this._notify.error(this._i18n.get('errors.input.parametrs'));
+                        return;
+                    }
+                    $(event.currentTarget).trigger('button:load:start');
+                    this._event_bus.trigger('filter:create', { filter_entity: this.entity, ...this.filter, name: formData['name'], comment: formData['comment'], url: window.location.href.replace(window.location.origin, "") });
+                    this.closeModal();
+                },
+
+                closeModal: function () {
+                    this.modal?.destroy();
+                },
+
+                appendStyles: function (file, head) {
+                    return BaseView.prototype.appendStyles.call(this, file, head);
+                },
+
+                remove: function () {
+                    return BaseView.prototype.remove.apply(this, arguments);
+                }
+            }
+        );
+    }
+);
