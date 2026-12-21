@@ -41,9 +41,9 @@
     },
     {
       "matches": [
-        "https://yclients.com/*",
-        "https://yclients.ru/*",
-        "https://*.yclients.ru/*"
+        "https://yclients.com/dashboard/*",
+        "https://yclients.ru/dashboard/*",
+        "https://*.yclients.ru/dashboard/*"
       ],
       "js": [
         "content_manager.js"
