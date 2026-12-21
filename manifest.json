@@ -114,7 +114,8 @@
         "https://yclients.com/*",
         "https://*.yclients.com/*",
         "https://amocrm.ru/*",
-        "https://*.amocrm.ru/*"
+        "https://*.amocrm.ru/*",
+        "https://*.helpdeskeddy.com/*"
       ],
       "js": [
         "content_clck.js"
