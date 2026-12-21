@@ -432,7 +432,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
 
         const pageUrl = new URL(tab.url);
-        const allowedDomains = ['yclients.ru', 'yclients.com', 'amocrm.ru', 'helpdeskeddy.com'];
+        const allowedDomains = ['yclients.ru', 'yclients.com', 'amocrm.ru'];
         const allowed = allowedDomains.some(
           domain => pageUrl.hostname === domain || pageUrl.hostname.endsWith('.' + domain)
         );
