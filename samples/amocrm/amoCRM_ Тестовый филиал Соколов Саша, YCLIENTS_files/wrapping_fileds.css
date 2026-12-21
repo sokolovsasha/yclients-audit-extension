@@ -1,0 +1,16 @@
+.wrapping_fileds {
+    white-space: normal !important;
+    height: fit-content !important;
+    margin-top: 9px;
+    margin-bottom: auto;
+    overflow: hidden;
+}
+
+.wrapping_fileds_next_element_sibling {
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.wrapping_fileds::-webkit-scrollbar {
+    display: none;
+}

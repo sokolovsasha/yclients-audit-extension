@@ -1,0 +1,157 @@
+.feed-compose-panel{
+    padding: 10px 0;
+	position: absolute;
+    bottom: 170px;
+    left: calc(20px - 6px);
+    right: 21px;
+    background: #f5f5f5;
+}
+
+.feed-compose-panel input[type="radio"]{
+	margin: 5px;
+}
+
+#is_template,#is_intercom{
+    margin-left: 10px;
+}
+
+.feed-compose-panel{
+	display: none;
+}
+
+.feed-compose-panel label[for="is_template"]{
+	margin-right: 10px;
+}
+
+.select2-container{
+	width: 150px !important;
+}
+
+.text-select-container{
+	display: inline;
+	margin-left:10px;
+}
+
+.template-select-container{	
+	display: none; 
+	margin-left:10px;
+}
+
+.chat-panel{
+	bottom: 170px;
+    position: absolute;
+    height: 400px;
+    left: calc(20px - 6px);
+    display: none;
+    right: 21px;
+    background: #fff;
+}
+
+.left-col, .right-col{
+	float: left;
+	height: 100%;
+}
+.left-col, .right-col{
+	overflow-y: scroll;
+}
+
+
+
+.left-col{
+	width: 30%;		
+}
+
+.right-col{
+	width: 70%;
+}
+
+.left-col ul li{
+	margin: 5px;
+}
+
+.left-col ul li a{
+	display: block;
+    background: rgb(245 245 245);
+    padding: 5px;
+    color: #000;
+	font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.left-col ul li a.active{
+	background: #ccc;
+}
+
+.left-col ul li a:hover{
+	background: #ccc;
+}
+
+.message {
+	float: left;
+	width: 100%;   
+}
+
+.message .sender, .message .customer{
+	margin: 5px;
+	border: 1px solid #ccc;
+	padding: 5px;
+	border-radius: 5px;
+}
+
+.message .sender{
+	width: 50%;
+    float: right;
+}
+
+.message .customer{
+	width: 50%;
+	float: left;
+}
+
+.message_loader{
+	display: none;
+	text-align: center;
+    margin: 5px;
+}
+
+.message hr{
+	height: 1px;
+    background: #ccc;
+}
+.message .message_info{
+    text-align: right;
+    font-size: 12px;
+}
+
+.chat-loader{
+    position: absolute;
+    width: 100%;
+    height: 100%; 
+    opacity: 1;
+    text-align: center;
+    padding-top: 185px;
+    vertical-align: middle;
+    background: #fff;
+}
+
+.contacts-loader-container{
+	display: none;
+	text-align: center;
+    padding: 5px;
+}	
+
+.messages-loader{
+	display: none;
+	float: left;
+    width: 100%;
+    padding: 5px;
+    text-align: center;
+}
+
+.control-contenteditable__area{
+	height: 50px;
+}
+
+

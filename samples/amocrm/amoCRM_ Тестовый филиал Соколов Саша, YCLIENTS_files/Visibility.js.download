@@ -1,0 +1,65 @@
+define(function () {
+    "use strict";
+
+    let _hiddenKey = null
+    let _visibilityKey = null
+
+    if (typeof document.hidden !== 'undefined') {
+        _hiddenKey = 'hidden'
+        _visibilityKey = 'visibilitychange'
+    } else if (typeof document.msHidden !== 'undefined') {
+        _hiddenKey = 'msHidden'
+        _visibilityKey = 'msvisibilitychange'
+    } else if (typeof document.webkitHidden !== 'undefined') {
+        _hiddenKey = 'webkitHidden'
+        _visibilityKey = 'webkitvisibilitychange'
+    }
+
+    class Visibility {
+        constructor() {
+            this.active = true
+            this.state = 'visible'
+            this.hidden = false
+            this.focus = true
+
+            if (typeof Visibility.instance === 'object') {
+                return Visibility.instance
+            }
+            Visibility.instance = this
+            return Visibility.instance
+        }
+
+        initialize() {
+            if (typeof document.addEventListener === 'undefined' || !_hiddenKey) {
+                return false; // This browser is not supports the Page Visibility API
+            }
+            document.addEventListener(_visibilityKey, this.onisibilityChange.bind(this))
+            window.addEventListener('focus', this.onWindowFocus.bind(this))
+            window.addEventListener('blur', this.onWindowBlur.bind(this))
+            this.onisibilityChange()
+        }
+
+        onisibilityChange() {
+            this.hidden = document[_hiddenKey]
+            this.active = !this.hidden
+            this.state = document.visibilityState
+        }
+
+        onWindowFocus() {
+            this.focus = true
+        }
+
+        onWindowBlur() {
+            this.focus = false
+        }
+
+        isVisible() {
+            return this.active && this.state === 'visible'
+        }
+    }
+
+    const Obj = new Visibility()
+    Obj.initialize()
+
+    return Obj
+});

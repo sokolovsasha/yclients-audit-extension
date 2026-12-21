@@ -1,0 +1,52 @@
+define(['./scope.js'], function (Scope) {
+  return function loadTemplates (owner, text, requireTemplates, requestedArea) {
+    let widget = owner.widget
+    let scope = Scope.for(widget)
+    let area = requestedArea || ((APP.widgets || {}).system || {}).area || 'settings'
+    let registry = (owner.templates || {}).params || {}
+    if (!registry[area] && area === 'advanced-settings') area = 'advanced_settings'
+    if (!registry[area] && area === 'lcard-1') area = 'lcard'
+    let templates = (registry[area] || []).concat(area === 'everywhere' ? [] : (registry.everywhere || []))
+    templates = templates.filter((item, index) => templates.findIndex(other => other.id === item.id) === index)
+    if (!templates.length) return Promise.resolve()
+    return new Promise((resolve, reject) => {
+      let finished = false, release, timer
+      let textState = text.__roydisUiXhr
+      if (!textState) textState = text.__roydisUiXhr = { count: 0, original: text.useXhr }
+      textState.count++
+      text.useXhr = () => true
+      let finish = error => {
+        if (finished) return
+        finished = true
+        clearTimeout(timer)
+        if (release) release()
+        textState.count--
+        if (!textState.count) { text.useXhr = textState.original; delete text.__roydisUiXhr }
+        if (error) reject(error)
+        else resolve()
+      }
+      release = scope.own(() => finish(Object.assign(new Error('Widget closed'), { cancelled: true })))
+      if (finished) return
+      timer = setTimeout(() => finish(new Error('Widget templates timed out')), 30000)
+      try {
+        let ids = [], urls = []
+        templates.forEach(item => {
+          let id = item.id.startsWith(widget.config.code + '_') ? item.id : widget.config.code + '_' + item.id
+          if (owner.checkRegistry(id)) owner.templates.html[id] = owner.getFromRegistry(id)
+          else {
+            ids.push(id)
+            urls.push('text!' + (item.url || widget.params.path + '/assets/templates' + item.path + '.twig?v=' + widget.get_version()))
+          }
+        })
+        if (!urls.length) { finish(); return }
+        requireTemplates(urls, function () {
+          if (finished || scope.destroyed) return
+          try {
+            Array.from(arguments).forEach((data, index) => owner.addTemplate(ids[index], data))
+            finish()
+          } catch (error) { finish(error) }
+        }, () => finish(new Error('Widget template unavailable')))
+      } catch (error) { finish(error) }
+    })
+  }
+})

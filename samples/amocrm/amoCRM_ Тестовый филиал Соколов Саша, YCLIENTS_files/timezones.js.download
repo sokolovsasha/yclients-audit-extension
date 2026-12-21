@@ -1,0 +1,2151 @@
+define([], function () {
+  "use strict";
+
+  return [
+    {
+      id: "",
+      option: "...",
+      sort: " ",
+    },
+    {
+      id: "Africa/Abidjan",
+      option: "(GMT +00:00) Абиджан",
+      sort: "+00:00",
+    },
+    {
+      id: "Atlantic/Azores",
+      option: "(GMT +00:00) Азорские острова",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Monrovia",
+      option: "(GMT +00:00) Монровия",
+      sort: "+00:00",
+    },
+    {
+      id: "Atlantic/St_Helena",
+      option: "(GMT +00:00) Остров Святой Елены",
+      sort: "+00:00",
+    },
+    {
+      id: "Atlantic/Reykjavik",
+      option: "(GMT +00:00) Рейкьявик",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Freetown",
+      option: "(GMT +00:00) Фритаун",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Nouakchott",
+      option: "(GMT +00:00) Нуакшот",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Ouagadougou",
+      option: "(GMT +00:00) Уагадугу",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Dakar",
+      option: "(GMT +00:00) Дакар",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Lome",
+      option: "(GMT +00:00) Ломе",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Sao_Tome",
+      option: "(GMT +00:00) Сан-Томе и Принсипи",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Conakry",
+      option: "(GMT +00:00) Конакри",
+      sort: "+00:00",
+    },
+    {
+      id: "America/Scoresbysund",
+      option: "(GMT +00:00) Скорсби",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Banjul",
+      option: "(GMT +00:00) Банжул",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Accra",
+      option: "(GMT +00:00) Аккра",
+      sort: "+00:00",
+    },
+    {
+      id: "America/Danmarkshavn",
+      option: "(GMT +00:00) Данмарксхавн",
+      sort: "+00:00",
+    },
+    {
+      id: "UTC",
+      option: "(GMT +00:00) UTC",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Bamako",
+      option: "(GMT +00:00) Бамако",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Bissau",
+      option: "(GMT +00:00) Бисау",
+      sort: "+00:00",
+    },
+    {
+      id: "Africa/Porto-Novo",
+      option: "(GMT +01:00) Порто-Ново",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Niamey",
+      option: "(GMT +01:00) Ниамей",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Jersey",
+      option: "(GMT +01:00) Джерси",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/London",
+      option: "(GMT +01:00) Лондон",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Lisbon",
+      option: "(GMT +01:00) Лиссабон",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Ndjamena",
+      option: "(GMT +01:00) Нджамена",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Isle_of_Man",
+      option: "(GMT +01:00) Остров Мэн",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Tunis",
+      option: "(GMT +01:00) Тунис",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Guernsey",
+      option: "(GMT +01:00) Гернси",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Dublin",
+      option: "(GMT +01:00) Дублин",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Luanda",
+      option: "(GMT +01:00) Луанда",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Malabo",
+      option: "(GMT +01:00) Малабо",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Libreville",
+      option: "(GMT +01:00) Либревиль",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Douala",
+      option: "(GMT +01:00) Дуала",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Kinshasa",
+      option: "(GMT +01:00) Киншаса",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Bangui",
+      option: "(GMT +01:00) Банги",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Lagos",
+      option: "(GMT +01:00) Лагос",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Brazzaville",
+      option: "(GMT +01:00) Браззавиль",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Casablanca",
+      option: "(GMT +01:00) Касабланка",
+      sort: "+01:00",
+    },
+    {
+      id: "Atlantic/Canary",
+      option: "(GMT +01:00) Канарейка",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/Algiers",
+      option: "(GMT +01:00) Алта",
+      sort: "+01:00",
+    },
+    {
+      id: "Atlantic/Faroe",
+      option: "(GMT +01:00) Фарерские",
+      sort: "+01:00",
+    },
+    {
+      id: "Atlantic/Madeira",
+      option: "(GMT +01:00) Мадейра",
+      sort: "+01:00",
+    },
+    {
+      id: "Africa/El_Aaiun",
+      option: "(GMT +01:00) Ель Аюн",
+      sort: "+01:00",
+    },
+    {
+      id: "Europe/Oslo",
+      option: "(GMT +02:00) Осло",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Paris",
+      option: "(GMT +02:00) Париж",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Podgorica",
+      option: "(GMT +02:00) Подгорица",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Malta",
+      option: "(GMT +02:00) Мальта",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Prague",
+      option: "(GMT +02:00) Прага",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Rome",
+      option: "(GMT +02:00) Рим",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/San_Marino",
+      option: "(GMT +02:00) Сан-Марино",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Sarajevo",
+      option: "(GMT +02:00) Сараево",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Skopje",
+      option: "(GMT +02:00) Скопье",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Stockholm",
+      option: "(GMT +02:00) Стокгольм",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Tirane",
+      option: "(GMT +02:00) Тирана",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Vaduz",
+      option: "(GMT +02:00) Вадуц",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Monaco",
+      option: "(GMT +02:00) Монако",
+      sort: "+02:00",
+    },
+    {
+      id: "Antarctica/Troll",
+      option: "(GMT +02:00) Троль",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Madrid",
+      option: "(GMT +02:00) Мадрид",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Luxembourg",
+      option: "(GMT +02:00) Люксембург",
+      sort: "+02:00",
+    },
+    {
+      id: "Arctic/Longyearbyen",
+      option: "(GMT +02:00) Лонгйир",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Ljubljana",
+      option: "(GMT +02:00) Любляна",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Kaliningrad",
+      option: "(GMT +02:00) Калининград",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Amsterdam",
+      option: "(GMT +02:00) Амстердам",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Andorra",
+      option: "(GMT +02:00) Андорра",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Belgrade",
+      option: "(GMT +02:00) Белград",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Berlin",
+      option: "(GMT +02:00) Берлин",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Bratislava",
+      option: "(GMT +02:00) Братислава",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Copenhagen",
+      option: "(GMT +02:00) Копенгаген",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Busingen",
+      option: "(GMT +02:00) Бюзинген",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Vienna",
+      option: "(GMT +02:00) Вена",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Budapest",
+      option: "(GMT +02:00) Будапешт",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Brussels",
+      option: "(GMT +02:00) Брюссель",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Vatican",
+      option: "(GMT +02:00) Ватикан",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Gibraltar",
+      option: "(GMT +02:00) Гибралтар",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Lubumbashi",
+      option: "(GMT +02:00) Лубумбаши",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Cairo",
+      option: "(GMT +02:00) Каир",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Tripoli",
+      option: "(GMT +02:00) Триполи",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Windhoek",
+      option: "(GMT +02:00) Виндхук",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Maputo",
+      option: "(GMT +02:00) Мапуту",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Lusaka",
+      option: "(GMT +02:00) Лусака",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Kigali",
+      option: "(GMT +02:00) Кигали",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Khartoum",
+      option: "(GMT +02:00) Хартум",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Juba",
+      option: "(GMT +02:00) Джуба",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Johannesburg",
+      option: "(GMT +02:00) Йоханнесбург",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Blantyre",
+      option: "(GMT +02:00) Блантайр",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Mbabane",
+      option: "(GMT +02:00) Мбабане",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Gaborone",
+      option: "(GMT +02:00) Габороне",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Ceuta",
+      option: "(GMT +02:00) Сеута",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Harare",
+      option: "(GMT +02:00) Хараре",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Maseru",
+      option: "(GMT +02:00) Масеру",
+      sort: "+02:00",
+    },
+    {
+      id: "Africa/Bujumbura",
+      option: "(GMT +02:00) Бужумбура",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Warsaw",
+      option: "(GMT +02:00) Варшава",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Zagreb",
+      option: "(GMT +02:00) Загреб",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Zurich",
+      option: "(GMT +02:00) Цюрих",
+      sort: "+02:00",
+    },
+    {
+      id: "Europe/Chisinau",
+      option: "(GMT +03:00) Кишинев",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Qatar",
+      option: "(GMT +03:00) Катар",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Nicosia",
+      option: "(GMT +03:00) Никозия",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Bucharest",
+      option: "(GMT +03:00) Бухарест",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Riyadh",
+      option: "(GMT +03:00) Эр-Рияд",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Kampala",
+      option: "(GMT +03:00) Кампала",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Athens",
+      option: "(GMT +03:00) Афины",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Famagusta",
+      option: "(GMT +03:00) Asia/Famagusta",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Gaza",
+      option: "(GMT +03:00) Газа",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Addis_Ababa",
+      option: "(GMT +03:00) Аддис-Абеба",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Amman",
+      option: "(GMT +03:00) Амман",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Aden",
+      option: "(GMT +03:00) Аден",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Asmara",
+      option: "(GMT +03:00) Асмэре",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Jerusalem",
+      option: "(GMT +03:00) Иерусалим",
+      sort: "+03:00",
+    },
+    {
+      id: "Antarctica/Syowa",
+      option: "(GMT +03:00) Сева",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Hebron",
+      option: "(GMT +03:00) Хеврон",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Vilnius",
+      option: "(GMT +03:00) Вильнюс",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Djibouti",
+      option: "(GMT +03:00) Джибути",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Dar_es_Salaam",
+      option: "(GMT +03:00) Дар-эс-Салам",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Kuwait",
+      option: "(GMT +03:00) Кувейт",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Volgograd",
+      option: "(GMT +03:00) Волгоград",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Mogadishu",
+      option: "(GMT +03:00) Могадишо",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Mariehamn",
+      option: "(GMT +03:00) Мариехамн",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Zaporozhye",
+      option: "(GMT +03:00) Запорожье",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Uzhgorod",
+      option: "(GMT +03:00) Ужгород",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Tallinn",
+      option: "(GMT +03:00) Таллин",
+      sort: "+03:00",
+    },
+    {
+      id: "Indian/Antananarivo",
+      option: "(GMT +03:00) Антананариву",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Sofia",
+      option: "(GMT +03:00) София",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Damascus",
+      option: "(GMT +03:00) Дамаск",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Simferopol",
+      option: "(GMT +03:00) Симферополь",
+      sort: "+03:00",
+    },
+    {
+      id: "Indian/Comoro",
+      option: "(GMT +03:00) Коморо",
+      sort: "+03:00",
+    },
+    {
+      id: "Indian/Mayotte",
+      option: "(GMT +03:00) Майотта",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Moscow",
+      option: "(GMT +03:00) Москва",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Minsk",
+      option: "(GMT +03:00) Минск",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Riga",
+      option: "(GMT +03:00) Рига",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Beirut",
+      option: "(GMT +03:00) Бейрут",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Kiev",
+      option: "(GMT +03:00) Киев",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Helsinki",
+      option: "(GMT +03:00) Хельсинки",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Bahrain",
+      option: "(GMT +03:00) Бахрейн",
+      sort: "+03:00",
+    },
+    {
+      id: "Asia/Baghdad",
+      option: "(GMT +03:00) Багдад",
+      sort: "+03:00",
+    },
+    {
+      id: "Africa/Nairobi",
+      option: "(GMT +03:00) Найроби",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Kirov",
+      option: "(GMT +03:00) Europe/Kirov",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Istanbul",
+      option: "(GMT +03:00) Стамбул",
+      sort: "+03:00",
+    },
+    {
+      id: "Europe/Samara",
+      option: "(GMT +04:00) Самара",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Tbilisi",
+      option: "(GMT +04:00) Тбилиси",
+      sort: "+04:00",
+    },
+    {
+      id: "Europe/Ulyanovsk",
+      option: "(GMT +04:00) Europe/Ulyanovsk",
+      sort: "+04:00",
+    },
+    {
+      id: "Europe/Saratov",
+      option: "(GMT +04:00) Europe/Saratov",
+      sort: "+04:00",
+    },
+    {
+      id: "Europe/Astrakhan",
+      option: "(GMT +04:00) Europe/Astrakhan",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Yerevan",
+      option: "(GMT +04:00) Ереван",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Muscat",
+      option: "(GMT +04:00) Мускат",
+      sort: "+04:00",
+    },
+    {
+      id: "Indian/Mauritius",
+      option: "(GMT +04:00) Маврикий",
+      sort: "+04:00",
+    },
+    {
+      id: "Indian/Mahe",
+      option: "(GMT +04:00) Маэ",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Baku",
+      option: "(GMT +04:00) Баку",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Dubai",
+      option: "(GMT +04:00) Дубай",
+      sort: "+04:00",
+    },
+    {
+      id: "Indian/Reunion",
+      option: "(GMT +04:00) Реюньон",
+      sort: "+04:00",
+    },
+    {
+      id: "Asia/Tehran",
+      option: "(GMT +04:30) Тегеран",
+      sort: "+04:30",
+    },
+    {
+      id: "Asia/Kabul",
+      option: "(GMT +04:30) Кабул",
+      sort: "+04:30",
+    },
+    {
+      id: "Asia/Aqtau",
+      option: "(GMT +05:00) Актау",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Samarkand",
+      option: "(GMT +05:00) Самарканд",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Tashkent",
+      option: "(GMT +05:00) Ташкент",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Karachi",
+      option: "(GMT +05:00) Карачи",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Aqtobe",
+      option: "(GMT +05:00) Актобе",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Atyrau",
+      option: "(GMT +05:00) Asia/Atyrau",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Oral",
+      option: "(GMT +05:00) Оральный",
+      sort: "+05:00",
+    },
+    {
+      id: "Indian/Maldives",
+      option: "(GMT +05:00) Мальдивы",
+      sort: "+05:00",
+    },
+    {
+      id: "Antarctica/Mawson",
+      option: "(GMT +05:00) Моусон",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Dushanbe",
+      option: "(GMT +05:00) Душанбе",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Yekaterinburg",
+      option: "(GMT +05:00) Екатеринбург",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Qyzylorda",
+      option: "(GMT +05:00) Кызылорда",
+      sort: "+05:00",
+    },
+    {
+      id: "Indian/Kerguelen",
+      option: "(GMT +05:00) Кергелен",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Ashgabat",
+      option: "(GMT +05:00) Ашхабад",
+      sort: "+05:00",
+    },
+    {
+      id: "Asia/Colombo",
+      option: "(GMT +05:30) Коломбо",
+      sort: "+05:30",
+    },
+    {
+      id: "Asia/Kolkata",
+      option: "(GMT +05:30) Калькутта",
+      sort: "+05:30",
+    },
+    {
+      id: "Asia/Kathmandu",
+      option: "(GMT +05:45) Катманду",
+      sort: "+05:45",
+    },
+    {
+      id: "Asia/Bishkek",
+      option: "(GMT +06:00) Бишкек",
+      sort: "+06:00",
+    },
+    {
+      id: "Antarctica/Vostok",
+      option: "(GMT +06:00) Восток",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Almaty",
+      option: "(GMT +06:00) Алматы",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Omsk",
+      option: "(GMT +06:00) Омск",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Dhaka",
+      option: "(GMT +06:00) Дакка",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Thimphu",
+      option: "(GMT +06:00) Тхимпху",
+      sort: "+06:00",
+    },
+    {
+      id: "Indian/Chagos",
+      option: "(GMT +06:00) Чагос",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Qostanay",
+      option: "(GMT +06:00) Asia/Qostanay",
+      sort: "+06:00",
+    },
+    {
+      id: "Asia/Urumqi",
+      option: "(GMT +06:00) Урумчи",
+      sort: "+06:00",
+    },
+    {
+      id: "Indian/Cocos",
+      option: "(GMT +06:30) Кокосовые",
+      sort: "+06:30",
+    },
+    {
+      id: "Asia/Yangon",
+      option: "(GMT +06:30) Asia/Yangon",
+      sort: "+06:30",
+    },
+    {
+      id: "Asia/Phnom_Penh",
+      option: "(GMT +07:00) Пномпень",
+      sort: "+07:00",
+    },
+    {
+      id: "Indian/Christmas",
+      option: "(GMT +07:00) Остров Рождества",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Barnaul",
+      option: "(GMT +07:00) Asia/Barnaul",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Bangkok",
+      option: "(GMT +07:00) Бангкок",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Pontianak",
+      option: "(GMT +07:00) Понтианак",
+      sort: "+07:00",
+    },
+    {
+      id: "Antarctica/Davis",
+      option: "(GMT +07:00) Дэвис",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Ho_Chi_Minh",
+      option: "(GMT +07:00) Хошимин",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Hovd",
+      option: "(GMT +07:00) Ховд",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Jakarta",
+      option: "(GMT +07:00) Джакарта",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Tomsk",
+      option: "(GMT +07:00) Asia/Tomsk",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Vientiane",
+      option: "(GMT +07:00) Вьентьян",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Novosibirsk",
+      option: "(GMT +07:00) Новосибирск",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Krasnoyarsk",
+      option: "(GMT +07:00) Красноярск",
+      sort: "+07:00",
+    },
+    {
+      id: "Asia/Novokuznetsk",
+      option: "(GMT +07:00) Новокузнецк",
+      sort: "+07:00",
+    },
+    {
+      id: "Australia/Perth",
+      option: "(GMT +08:00) Перт",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Choibalsan",
+      option: "(GMT +08:00) Чойбалсан",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Brunei",
+      option: "(GMT +08:00) Бруней",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Shanghai",
+      option: "(GMT +08:00) Шанхай",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Manila",
+      option: "(GMT +08:00) Манила",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Chungking",
+      option: "(GMT +08:00) Чунцин",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Makassar",
+      option: "(GMT +08:00) Макассар",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Macau",
+      option: "(GMT +08:00) Макао",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Singapore",
+      option: "(GMT +08:00) Сингапур",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Kuching",
+      option: "(GMT +08:00) Кучинг",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Hong_Kong",
+      option: "(GMT +08:00) Гонконг",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Kuala_Lumpur",
+      option: "(GMT +08:00) Куала-Лумпур",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Irkutsk",
+      option: "(GMT +08:00) Иркутск",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Ulaanbaatar",
+      option: "(GMT +08:00) Улан-Батор",
+      sort: "+08:00",
+    },
+    {
+      id: "Asia/Taipei",
+      option: "(GMT +08:00) Тайбэй",
+      sort: "+08:00",
+    },
+    {
+      id: "Australia/Eucla",
+      option: "(GMT +08:45) Еукла",
+      sort: "+08:45",
+    },
+    {
+      id: "Pacific/Palau",
+      option: "(GMT +09:00) Палау",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Dili",
+      option: "(GMT +09:00) Дили",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Khandyga",
+      option: "(GMT +09:00) Хандыга",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Seoul",
+      option: "(GMT +09:00) Сеул",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Chita",
+      option: "(GMT +09:00) Чита",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Tokyo",
+      option: "(GMT +09:00) Токио",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Yakutsk",
+      option: "(GMT +09:00) Якутск",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Pyongyang",
+      option: "(GMT +09:00) Пхеньян",
+      sort: "+09:00",
+    },
+    {
+      id: "Asia/Jayapura",
+      option: "(GMT +09:00) Джаяпура",
+      sort: "+09:00",
+    },
+    {
+      id: "Australia/Darwin",
+      option: "(GMT +09:30) Дарвин",
+      sort: "+09:30",
+    },
+    {
+      id: "Australia/Broken_Hill",
+      option: "(GMT +09:30) Брокен-Хилл",
+      sort: "+09:30",
+    },
+    {
+      id: "Australia/Adelaide",
+      option: "(GMT +09:30) Аделаида",
+      sort: "+09:30",
+    },
+    {
+      id: "Pacific/Chuuk",
+      option: "(GMT +10:00) Чуук",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Hobart",
+      option: "(GMT +10:00) Хобарт",
+      sort: "+10:00",
+    },
+    {
+      id: "Pacific/Guam",
+      option: "(GMT +10:00) Гуам",
+      sort: "+10:00",
+    },
+    {
+      id: "Pacific/Port_Moresby",
+      option: "(GMT +10:00) Порт-Морсби",
+      sort: "+10:00",
+    },
+    {
+      id: "Pacific/Saipan",
+      option: "(GMT +10:00) Сайпан",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Sydney",
+      option: "(GMT +10:00) Сидней",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Melbourne",
+      option: "(GMT +10:00) Мельбурн",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Lindeman",
+      option: "(GMT +10:00) Линдеман",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Brisbane",
+      option: "(GMT +10:00) Брисбен",
+      sort: "+10:00",
+    },
+    {
+      id: "Asia/Vladivostok",
+      option: "(GMT +10:00) Владивосток",
+      sort: "+10:00",
+    },
+    {
+      id: "Asia/Ust-Nera",
+      option: "(GMT +10:00) Усть-Нера",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Canberra",
+      option: "(GMT +10:00) Канберра",
+      sort: "+10:00",
+    },
+    {
+      id: "Antarctica/Macquarie",
+      option: "(GMT +10:00) Маккуори",
+      sort: "+10:00",
+    },
+    {
+      id: "Antarctica/DumontDUrville",
+      option: "(GMT +10:00) Dumont-d'Urville",
+      sort: "+10:00",
+    },
+    {
+      id: "Australia/Lord_Howe",
+      option: "(GMT +10:30) Лорд-Хау",
+      sort: "+10:30",
+    },
+    {
+      id: "Pacific/Kosrae",
+      option: "(GMT +11:00) Косраэ",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Efate",
+      option: "(GMT +11:00) Эфате",
+      sort: "+11:00",
+    },
+    {
+      id: "Antarctica/Casey",
+      option: "(GMT +11:00) Кейси",
+      sort: "+11:00",
+    },
+    {
+      id: "Asia/Magadan",
+      option: "(GMT +11:00) Магадан",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Guadalcanal",
+      option: "(GMT +11:00) Гуадалканал",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Bougainville",
+      option: "(GMT +11:00) Бугенвиль",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Pohnpei",
+      option: "(GMT +11:00) Понпеи",
+      sort: "+11:00",
+    },
+    {
+      id: "Asia/Srednekolymsk",
+      option: "(GMT +11:00) Среднеколымск",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Noumea",
+      option: "(GMT +11:00) Нумеа",
+      sort: "+11:00",
+    },
+    {
+      id: "Pacific/Norfolk",
+      option: "(GMT +11:00) Норфолк",
+      sort: "+11:00",
+    },
+    {
+      id: "Asia/Sakhalin",
+      option: "(GMT +11:00) Сахалин",
+      sort: "+11:00",
+    },
+    {
+      id: "Asia/Anadyr",
+      option: "(GMT +12:00) Анадырь",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Auckland",
+      option: "(GMT +12:00) Окленд",
+      sort: "+12:00",
+    },
+    {
+      id: "Asia/Kamchatka",
+      option: "(GMT +12:00) Камчатский",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Kwajalein",
+      option: "(GMT +12:00) Кваджалейн",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Majuro",
+      option: "(GMT +12:00) Маджуро",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Nauru",
+      option: "(GMT +12:00) Науру",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Fiji",
+      option: "(GMT +12:00) Фиджи",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Tarawa",
+      option: "(GMT +12:00) Тарава",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Wake",
+      option: "(GMT +12:00) Вейк",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Wallis",
+      option: "(GMT +12:00) Уоллис",
+      sort: "+12:00",
+    },
+    {
+      id: "Antarctica/McMurdo",
+      option: "(GMT +12:00) Макмердо",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Funafuti",
+      option: "(GMT +12:00) Фунафути",
+      sort: "+12:00",
+    },
+    {
+      id: "Pacific/Chatham",
+      option: "(GMT +12:45) Чатем",
+      sort: "+12:45",
+    },
+    {
+      id: "Pacific/Fakaofo",
+      option: "(GMT +13:00) Факаофо",
+      sort: "+13:00",
+    },
+    {
+      id: "Pacific/Kanton",
+      option: "(GMT +13:00) Pacific/Kanton",
+      sort: "+13:00",
+    },
+    {
+      id: "Pacific/Tongatapu",
+      option: "(GMT +13:00) Тонгатапу",
+      sort: "+13:00",
+    },
+    {
+      id: "Pacific/Apia",
+      option: "(GMT +13:00) Апиа",
+      sort: "+13:00",
+    },
+    {
+      id: "Pacific/Kiritimati",
+      option: "(GMT +14:00) Карибати",
+      sort: "+14:00",
+    },
+    {
+      id: "Atlantic/Cape_Verde",
+      option: "(GMT -01:00) Кабо-Верде",
+      sort: "-01:00",
+    },
+    {
+      id: "America/Nuuk",
+      option: "(GMT -02:00) America/Nuuk",
+      sort: "-02:00",
+    },
+    {
+      id: "Atlantic/South_Georgia",
+      option: "(GMT -02:00) Южная Георгия и Южные Сандвичевы Острова",
+      sort: "-02:00",
+    },
+    {
+      id: "America/Miquelon",
+      option: "(GMT -02:00) Микелон",
+      sort: "-02:00",
+    },
+    {
+      id: "America/Noronha",
+      option: "(GMT -02:00) Норонья",
+      sort: "-02:00",
+    },
+    {
+      id: "America/St_Johns",
+      option: "(GMT -02:30) Сан-Джонс",
+      sort: "-02:30",
+    },
+    {
+      id: "America/Argentina/Buenos_Aires",
+      option: "(GMT -03:00) Буэнос-Айрес",
+      sort: "-03:00",
+    },
+    {
+      id: "Atlantic/Stanley",
+      option: "(GMT -03:00) Стэнли",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Maceio",
+      option: "(GMT -03:00) Масейо",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Catamarca",
+      option: "(GMT -03:00) Катамарка",
+      sort: "-03:00",
+    },
+    {
+      id: "Antarctica/Palmer",
+      option: "(GMT -03:00) Палмер",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Halifax",
+      option: "(GMT -03:00) Атлантическое время (Канада)",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Goose_Bay",
+      option: "(GMT -03:00) Гуз Бэй",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Glace_Bay",
+      option: "(GMT -03:00) Глас Бэй",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Fortaleza",
+      option: "(GMT -03:00) Форталеза",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Belem",
+      option: "(GMT -03:00) Белем",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Cayenne",
+      option: "(GMT -03:00) Кайен",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Cordoba",
+      option: "(GMT -03:00) Кордова",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Bahia",
+      option: "(GMT -03:00) Баия",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Ushuaia",
+      option: "(GMT -03:00) Ушуая",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Tucuman",
+      option: "(GMT -03:00) Тукуман",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/San_Luis",
+      option: "(GMT -03:00) Сан-Луис",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/San_Juan",
+      option: "(GMT -03:00) Сан-Хуан",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Salta",
+      option: "(GMT -03:00) Сальта",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Rio_Gallegos",
+      option: "(GMT -03:00) Рио-Гальегос",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Mendoza",
+      option: "(GMT -03:00) Мендоса",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/La_Rioja",
+      option: "(GMT -03:00) Риоха",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Argentina/Jujuy",
+      option: "(GMT -03:00) Жужуй",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Araguaina",
+      option: "(GMT -03:00) Арагуаина",
+      sort: "-03:00",
+    },
+    {
+      id: "Antarctica/Rothera",
+      option: "(GMT -03:00) Ротера",
+      sort: "-03:00",
+    },
+    {
+      id: "Atlantic/Bermuda",
+      option: "(GMT -03:00) Бермудские острова",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Sao_Paulo",
+      option: "(GMT -03:00) Сан-Паулу",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Punta_Arenas",
+      option: "(GMT -03:00) America/Punta_Arenas",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Recife",
+      option: "(GMT -03:00) Ресифи",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Santarem",
+      option: "(GMT -03:00) Сантарем",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Montevideo",
+      option: "(GMT -03:00) Монтевидео",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Thule",
+      option: "(GMT -03:00) Туле",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Moncton",
+      option: "(GMT -03:00) Монктон",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Paramaribo",
+      option: "(GMT -03:00) Парамарибо",
+      sort: "-03:00",
+    },
+    {
+      id: "America/Asuncion",
+      option: "(GMT -04:00) Асунсьон",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Pangnirtung",
+      option: "(GMT -04:00) Панглао",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Barbados",
+      option: "(GMT -04:00) Барбадос",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Campo_Grande",
+      option: "(GMT -04:00) Кампу-Гранди",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Blanc-Sablon",
+      option: "(GMT -04:00) Блан-Саблон",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Boa_Vista",
+      option: "(GMT -04:00) Боа-Виста",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Caracas",
+      option: "(GMT -04:00) Каракас",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Cuiaba",
+      option: "(GMT -04:00) Куяба",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Curacao",
+      option: "(GMT -04:00) Кюрасао",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Detroit",
+      option: "(GMT -04:00) Детройт",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Dominica",
+      option: "(GMT -04:00) Доминика",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Grand_Turk",
+      option: "(GMT -04:00) Гранд-Терк",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Aruba",
+      option: "(GMT -04:00) Аруба",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Puerto_Rico",
+      option: "(GMT -04:00) Пуэрто-Рико",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Port-au-Prince",
+      option: "(GMT -04:00) Порт-ау-Принс",
+      sort: "-04:00",
+    },
+    {
+      id: "America/St_Thomas",
+      option: "(GMT -04:00) Сан-Томас",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Anguilla",
+      option: "(GMT -04:00) Ангилья",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Antigua",
+      option: "(GMT -04:00) Антигуа",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Tortola",
+      option: "(GMT -04:00) Тортола",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Toronto",
+      option: "(GMT -04:00) Торонто",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Thunder_Bay",
+      option: "(GMT -04:00) Тандер-Бей",
+      sort: "-04:00",
+    },
+    {
+      id: "America/St_Vincent",
+      option: "(GMT -04:00) Сан-Винсент",
+      sort: "-04:00",
+    },
+    {
+      id: "America/St_Lucia",
+      option: "(GMT -04:00) Сан-Лучия",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Port_of_Spain",
+      option: "(GMT -04:00) Порт-оф-Спейн",
+      sort: "-04:00",
+    },
+    {
+      id: "America/St_Kitts",
+      option: "(GMT -04:00) Сан-Киттс",
+      sort: "-04:00",
+    },
+    {
+      id: "America/St_Barthelemy",
+      option: "(GMT -04:00) Сен-Бартелеми",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Santo_Domingo",
+      option: "(GMT -04:00) Санто-Доминго",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Santiago",
+      option: "(GMT -04:00) Сантьяго",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Guadeloupe",
+      option: "(GMT -04:00) Гваделупа",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Porto_Velho",
+      option: "(GMT -04:00) Порту-Велью",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Grenada",
+      option: "(GMT -04:00) Гренада",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Indianapolis",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Lower_Princes",
+      option: "(GMT -04:00) Лоуер Принсес",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Havana",
+      option: "(GMT -04:00) Гавана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Petersburg",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Kralendijk",
+      option: "(GMT -04:00) Кралендейк",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Winamac",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Nipigon",
+      option: "(GMT -04:00) Нипигон",
+      sort: "-04:00",
+    },
+    {
+      id: "America/New_York",
+      option: "(GMT -04:00) Восточное время (США & Канада)",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Nassau",
+      option: "(GMT -04:00) Нассау",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Manaus",
+      option: "(GMT -04:00) Манаус",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Marigot",
+      option: "(GMT -04:00) Мариго",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Martinique",
+      option: "(GMT -04:00) Мартиника",
+      sort: "-04:00",
+    },
+    {
+      id: "America/La_Paz",
+      option: "(GMT -04:00) Ла-Пас",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Kentucky/Monticello",
+      option: "(GMT -04:00) Кентукки",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Montserrat",
+      option: "(GMT -04:00) Монсеррат",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Kentucky/Louisville",
+      option: "(GMT -04:00) Кентукки",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Vevay",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Vincennes",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Iqaluit",
+      option: "(GMT -04:00) Икалуит",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Guyana",
+      option: "(GMT -04:00) Гайана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Indiana/Marengo",
+      option: "(GMT -04:00) Индиана",
+      sort: "-04:00",
+    },
+    {
+      id: "America/Jamaica",
+      option: "(GMT -05:00) Ямайка",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Cancun",
+      option: "(GMT -05:00) Канкун",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Guayaquil",
+      option: "(GMT -05:00) Гуаякиль",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Rainy_River",
+      option: "(GMT -05:00) Рейни Ривер",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Rankin_Inlet",
+      option: "(GMT -05:00) Ранкин-Инлет",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Resolute",
+      option: "(GMT -05:00) Резолюто",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Rio_Branco",
+      option: "(GMT -05:00) Риу-Бранку",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Matamoros",
+      option: "(GMT -05:00) Матаморос",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Menominee",
+      option: "(GMT -05:00) Меномини",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Merida",
+      option: "(GMT -05:00) Мерида",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Mexico_City",
+      option: "(GMT -05:00) Центральное время (США & Канада)",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Monterrey",
+      option: "(GMT -05:00) Монтеррей",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Winnipeg",
+      option: "(GMT -05:00) Виннипег",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Atikokan",
+      option: "(GMT -05:00) Атикокан",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Lima",
+      option: "(GMT -05:00) Лима",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Bahia_Banderas",
+      option: "(GMT -05:00) Мексиканское центральное время",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Eirunepe",
+      option: "(GMT -05:00) Еирунепе",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Panama",
+      option: "(GMT -05:00) Панама",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Indiana/Knox",
+      option: "(GMT -05:00) Индиана",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Bogota",
+      option: "(GMT -05:00) Богота",
+      sort: "-05:00",
+    },
+    {
+      id: "America/North_Dakota/Beulah",
+      option: "(GMT -05:00) Северная Дакота",
+      sort: "-05:00",
+    },
+    {
+      id: "America/North_Dakota/Center",
+      option: "(GMT -05:00) Северная Дакота",
+      sort: "-05:00",
+    },
+    {
+      id: "America/North_Dakota/New_Salem",
+      option: "(GMT -05:00) Северная Дакота",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Indiana/Tell_City",
+      option: "(GMT -05:00) Индиана",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Cayman",
+      option: "(GMT -05:00) Кайман",
+      sort: "-05:00",
+    },
+    {
+      id: "America/Chicago",
+      option: "(GMT -05:00) Чикаго",
+      sort: "-05:00",
+    },
+    {
+      id: "Pacific/Galapagos",
+      option: "(GMT -06:00) Галапагосы",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Inuvik",
+      option: "(GMT -06:00) Инувик",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Tegucigalpa",
+      option: "(GMT -06:00) Тегусигальпа",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Mazatlan",
+      option: "(GMT -06:00) Масатлан",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Swift_Current",
+      option: "(GMT -06:00) Свифт-Керрент",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Managua",
+      option: "(GMT -06:00) Манагуа",
+      sort: "-06:00",
+    },
+    {
+      id: "America/El_Salvador",
+      option: "(GMT -06:00) Сальвадор",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Yellowknife",
+      option: "(GMT -06:00) Йеллоунайф",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Denver",
+      option: "(GMT -06:00) Денвер",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Edmonton",
+      option: "(GMT -06:00) Эдмонтон",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Guatemala",
+      option: "(GMT -06:00) Гватемала",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Cambridge_Bay",
+      option: "(GMT -06:00) Кеймбридж-Бей",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Belize",
+      option: "(GMT -06:00) Белиз",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Boise",
+      option: "(GMT -06:00) Бойсе",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Costa_Rica",
+      option: "(GMT -06:00) Коста-Рика",
+      sort: "-06:00",
+    },
+    {
+      id: "Pacific/Easter",
+      option: "(GMT -06:00) Остров Пасхи",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Regina",
+      option: "(GMT -06:00) Реджина",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Chihuahua",
+      option: "(GMT -06:00) Чихуахуа",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Ojinaga",
+      option: "(GMT -06:00) Охинага",
+      sort: "-06:00",
+    },
+    {
+      id: "America/Whitehorse",
+      option: "(GMT -07:00) Уайтхорс",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Phoenix",
+      option: "(GMT -07:00) Феникс",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Vancouver",
+      option: "(GMT -07:00) Ванкувер",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Fort_Nelson",
+      option: "(GMT -07:00) America/Fort_Nelson",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Dawson_Creek",
+      option: "(GMT -07:00) Досон-Крик",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Tijuana",
+      option: "(GMT -07:00) Тихуана",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Dawson",
+      option: "(GMT -07:00) Доусон",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Los_Angeles",
+      option: "(GMT -07:00) Тихоокеанское время (США & Канада)",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Hermosillo",
+      option: "(GMT -07:00) Эрмосильо",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Creston",
+      option: "(GMT -07:00) Крестона",
+      sort: "-07:00",
+    },
+    {
+      id: "America/Anchorage",
+      option: "(GMT -08:00) Анкоридж",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Sitka",
+      option: "(GMT -08:00) Ситка",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Metlakatla",
+      option: "(GMT -08:00) Метлакатла",
+      sort: "-08:00",
+    },
+    {
+      id: "Pacific/Pitcairn",
+      option: "(GMT -08:00) Питкэрн",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Yakutat",
+      option: "(GMT -08:00) Якутат",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Juneau",
+      option: "(GMT -08:00) Джуно",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Nome",
+      option: "(GMT -08:00) Ноум",
+      sort: "-08:00",
+    },
+    {
+      id: "America/Adak",
+      option: "(GMT -09:00) Адак",
+      sort: "-09:00",
+    },
+    {
+      id: "Pacific/Gambier",
+      option: "(GMT -09:00) Гамбье",
+      sort: "-09:00",
+    },
+    {
+      id: "Pacific/Marquesas",
+      option: "(GMT -09:30) Маркизские",
+      sort: "-09:30",
+    },
+    {
+      id: "Pacific/Tahiti",
+      option: "(GMT -10:00) Таити",
+      sort: "-10:00",
+    },
+    {
+      id: "Pacific/Honolulu",
+      option: "(GMT -10:00) Гонолулу",
+      sort: "-10:00",
+    },
+    {
+      id: "Pacific/Rarotonga",
+      option: "(GMT -10:00) Раротонга",
+      sort: "-10:00",
+    },
+    {
+      id: "Pacific/Midway",
+      option: "(GMT -11:00) Международная западная линия времени",
+      sort: "-11:00",
+    },
+    {
+      id: "Pacific/Pago_Pago",
+      option: "(GMT -11:00) Паго-Паго",
+      sort: "-11:00",
+    },
+    {
+      id: "Pacific/Samoa",
+      option: "(GMT -11:00) Самоа",
+      sort: "-11:00",
+    },
+    {
+      id: "Pacific/Niue",
+      option: "(GMT -11:00) Ниуэ",
+      sort: "-11:00",
+    },
+  ];
+});

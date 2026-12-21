@@ -1,0 +1,550 @@
+define(['jquery', 'underscore', 'moment'], function ($, _, moment) {
+    return function (widget) {
+        const self = this;
+
+        this.id = widget.core.id();
+
+        let $sideWidget = null;
+
+        /**
+         *
+         */
+        this.run = function () {
+            widget.core.appendCss('dropdown.min');
+            widget.core.appendCss('transition');
+            widget.core.appendCss('auto-complete');
+            widget.core.appendCss('dropdown');
+            widget.core.appendCss('widget');
+            self.rightPanelRender();
+            self.bindEventsAmo();
+
+            if (CKEDITOR.instances.hasOwnProperty('editor1')) {
+                CKEDITOR.instances.editor1.destroy(false);
+            }
+        };
+
+        /**
+         * События в карточке сущности.
+         */
+        this.bindEventsAmo = function () {
+            /**
+             * Вешает обсёрвер при открытии письма.
+             */
+            $('a.js-note-mail-message').off(widget.ns).on(APP.click_event + widget.ns, function () {
+                self.noteObserve($(this));
+            });
+
+            /**
+             * Пересылка письма.
+             */
+            $(document).on(APP.click_event + widget.ns, '.mail_thread__forward_mail', function () {
+                self.forwardMail($(this));
+            });
+        };
+
+        /**
+         * Навешиваем события в элементах виджета.
+         */
+        this.bindEvents = function () {
+            $(self.id + ' .open-emails')
+                .off(widget.ns)
+                .on(APP.click_event + widget.ns, function () {
+                    $(self.id + ' .email-block').toggle();
+                });
+
+            $(self.id + ' .template')
+                .off(widget.ns)
+                .on(APP.click_event + widget.ns, async function () {
+                    await self.openTemplate($(this));
+                });
+
+            $('.group-wrapper__header')
+                .off(widget.ns)
+                .on(APP.click_event + widget.ns, function () {
+                    self.groupWrapperHandler($(this));
+                });
+
+            $(self.id + ' .remove_record')
+                .off(widget.ns)
+                .on(APP.click_event + widget.ns, function () {
+                    let recordId = $(this).closest('.row').data('record_id');
+
+                    if (!recordId) {
+                        return;
+                    }
+
+                    widget.core.loader(true);
+
+                    Promise.all([
+                       widget.core.post8('email_hosting', 'delete', {
+                           record_id  : recordId,
+                           manager_id : APP.constant('user').id,
+                       }),
+                       widget.core.getTemplatePromise('widget/emails')
+                    ]).then(([response, template]) => {
+                        $(self.id + ' .email-wrapper').html(
+                            template.render({
+                                smtp      : widget.settings_module.settings.smtp,
+                                show_smtp : true,
+                            }),
+                        );
+                    }).catch((error) => {
+                        let errorText = error.error === undefined ? widget.i18n('error.server_error') : error.error;
+                        widget.core.error(errorText, widget.i18n('error.general'));
+                    }).finally(() => {
+                        widget.core.loader(false);
+                    });
+                });
+
+            $(self.id + ' .button_plus,' + self.id + ' .edit_record')
+                .off(widget.ns)
+                .on(APP.click_event + widget.ns, function () {
+                    let recordId = $(this).closest('.row').data('record_id');
+                    let userId   = $(this).closest('.row').hasClass('is_general') ? 'general' : null;
+                    let data     = {
+                        user_name : APP.constant('user').name,
+                    };
+                    let smtp     = widget.settings_module.settings.smtp;
+
+                    widget.core.loader(true);
+
+                    if (recordId) {
+                        if (smtp.hasOwnProperty(recordId)) {
+                            data = {
+                                user_name         : smtp[recordId]['user_name'],
+                                record_id         : recordId,
+                                user_id           : userId,
+                                email             : smtp[recordId]['email'],
+                                host              : smtp[recordId]['host'],
+                                port              : smtp[recordId]['port'],
+                                imap_host         : smtp[recordId]['imap_host'],
+                                imap_port         : (isNaN(smtp[recordId]['imap_port'])
+                                    ? ''
+                                    : smtp[recordId]['imap_port']),
+                                sign              : smtp[recordId]['sign'],
+                                is_default        : smtp[recordId]['is_default'],
+                                add_to_send       : smtp[recordId]['add_to_send'],
+                                connection_method : smtp[recordId]['connection_method'],
+                                mailer_server     : smtp[recordId]['mailer_server'],
+                                oauth : smtp[recordId]['oauth'],
+                            };
+                        }
+                    }
+
+                    const templateGroups = $('.templates_list', self.id)
+                        .find('.group-wrapper')
+                        .toArray();
+
+                    data.templates_visibility = templateGroups.map(group => ({
+                        id         : group.dataset.groupName,
+                        option     : group.dataset.groupName,
+                        is_checked : userId && !!$(group)
+                            .find(`.js-item-checkbox[value="${userId}"]:checked`).length,
+                    }));
+
+                    Promise.all([
+                        widget.core.getPlaceholders(), widget.core.getPipelines(),
+                    ]).then(
+                        function () {
+                            widget.smtp_modal.open(data, 'user_smtp_modal');
+                        },
+                        function (error) {
+                            widget.core.loader(false);
+
+                            widget.core.error(error);
+                        },
+                    )}
+                );
+        };
+
+        /**
+         * Обработчик открытия шаблона
+         *
+         * @param $template
+         *
+         * @return {Promise<void>}
+         */
+        this.openTemplate = async function ($template) {
+            widget.core.loader(true);
+
+            let templateId = $template.data('template-id');
+            let contacts   = widget.core.getContacts();
+
+            if (APP.isCard() && contacts.length > 1) {
+                widget.choose_contact_modal.open(contacts, templateId);
+            } else {
+                widget.email_modal.changePlaceholders(templateId, widget.core.getContactId());
+            }
+        };
+
+        /**
+         * Навешивает обзервер для отслеживания события появления модалки переписки
+         */
+        this.noteObserve = function ($this) {
+            const threadId = $this.data('thread_id');
+
+            const isSent = !$this.parents('.feed-note-external').hasClass('feed-note-incoming');
+
+            const observer = new MutationObserver(function (mutations) {
+                mutations.map(mutation => {
+                    if ('addedNodes' in mutation && $(mutation.addedNodes).hasClass('mail_thread__wrapper')) {
+                        widget.core.getTemplatePromise('widget/email-button').then((emailButton) => {
+                            $('.mail_thread__action_reply')
+                                .before(emailButton.render({threadId}))
+                                .find('.mail_thread__write_mail')
+                                .off(widget.ns)
+                                .on(APP.click_event + widget.ns, function (e) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                })
+                                .one(APP.click_event + widget.ns, function () {
+                                    let checkedEmails = [];
+
+                                    $('.mail_thread__list .thread_checkbox.is-checked').each(function () {
+                                        checkedEmails.push($(this).find('input').attr('id').replace('mail_', ''));
+                                    });
+
+                                    self.noteObserverHandler(threadId, isSent, $(this), checkedEmails);
+                                });
+                        });
+
+                        /** Выбор писем для пересылки. */
+                        $('.mail_thread__list').on('change' + widget.ns, ' .control-checkbox__body input[type="checkbox"]', function () {
+                            self.checkboxHandler();
+                        })
+                    }
+
+                    if ($(mutation.target).hasClass('thread_letter__message')) {
+                        const $messageWrapper = $(mutation.target).parents('.thread_letter__holder');
+                        const messageId       = $messageWrapper.attr('id').split('_')[2];
+
+                        $messageWrapper
+                            .find('.thread_letter__actions')
+                            .append(widget.render(
+                                {ref : '/tmpl/controls/checkbox.twig'},
+                                {'id' : 'mail_' + messageId, 'class_name' : 'thread_checkbox'},
+                            ));
+                    }
+
+                    if ($(mutation.removedNodes).hasClass('modal-body')) {
+                        observer.disconnect();
+                    }
+                });
+            });
+            observer.observe(document.body, {childList : true, subtree : true});
+        };
+
+        /**
+         * Обработчик нажатия кнопки Ответить в письме
+         *
+         * @param threadId
+         * @param isSent
+         * @param $button
+         * @param checkedEmails
+         *
+         * @return {Promise<boolean>}
+         */
+        this.noteObserverHandler = async function (threadId, isSent, $button, checkedEmails) {
+            $button.trigger('button:load:start');
+
+            await self.initSettings();
+
+            if (widget.settings_module.settings.answer_with_getmail === false) {
+                $button.trigger('button:load:stop');
+                $button.off(widget.ns);
+                $button.trigger(APP.click_event);
+
+                return true;
+            }
+
+            let subject = 'Re: ' + $('#thread_name').text();
+
+            $button.parents('.modal-body')
+                .find('.modal-body__close')
+                .trigger(APP.click_event);
+
+            const ajaxUrl = 'https://amomail.amocrm.ru/api/v2/' + APP.constant('account').id + '/threads/' +
+                threadId + '/messages?page=1&limit=200';
+
+            $.ajax({
+                url         : ajaxUrl,
+                headers     : {
+                    'X-Auth-Token'     : APP.constant('amomail').auth_token,
+                    'X-Requested-With' : 'XMLHttpRequest',
+                },
+                type        : 'GET',
+                dataType    : 'json',
+                contentType : 'application/json; charset=UTF-8',
+            }).done(response => {
+                let html  = `--------  ${widget.i18n('templates.emailModal.startAnswerEmail')} -------- <br/><br/>`;
+                let files = [];
+                let contactId;
+
+                let contacts = widget.core.getLinkedEntitiesEmails().filter((contact) => {
+                    return !(contact.emails.length === 1 && contact.emails[0] === '');
+                });
+
+                const lastEmail = response.items[0];
+                const cc        = 'cc' in lastEmail ? _.pluck(lastEmail.cc, 'email') : [];
+                const bcc       = 'bcc' in lastEmail ? _.pluck(lastEmail.bcc, 'email',) : [];
+                const to        = lastEmail[isSent ? 'to' : 'from'];
+                const toEmail   = to[0].email;
+                const toName    = to[0].name;
+
+                $.each(response.items, (index, mail) => {
+                    if (checkedEmails.length > 0 && checkedEmails.includes(String(mail.id))
+                        || checkedEmails.length === 0) {
+                        const time        = moment.unix(mail.date).format('DD.MM.YYYY HH:MM');
+                        const contact     = mail.to[0].name;
+                        const email       = mail.to[0].email;
+                        const messageText = mail.content.indexOf('<div>') !== -1
+                            ? $(mail.content).find('div').html()
+                            : mail.content;
+
+                        contactId = contactId || ('url' in mail.to[0]
+                            ? mail.to[0].url.split('/')[3]
+                            : null);
+                        files     = files.concat(mail.attachments);
+
+                        html += `${widget.i18n('templates.emailModal.date')} ${time}<br/>
+                                                            ${widget.i18n('templates.emailModal.to')} ${contact
+                            ? contact + ' - ' : ''}${email} <br/>
+                                                            ${messageText ? messageText : ''}`;
+                        html += '<hr>';
+                    }
+                });
+
+                html += `-------- ${widget.i18n('templates.emailModal.endAnswerEmail')} --------`;
+
+                widget.email_modal.open({
+                    cc,
+                    bcc,
+                    to_email       : toEmail,
+                    to_name        : toName,
+                    html,
+                    subject,
+                    contacts,
+                    attached_files : files,
+                }).then(() => {
+                    if (toEmail) {
+                        $('#to_destination')
+                            .parent()
+                            .dropdown('set selected', [toEmail]);
+                    }
+                    if (toName) {
+                        $('#to_name').parent().dropdown('set selected', [toName]);
+                    }
+                    if (cc && cc.length > 0) {
+                        $('input[name="cc"]')
+                            .parent()
+                            .dropdown('set selected', [cc]);
+                    }
+                    if (bcc && bcc.length > 0) {
+                        $('input[name="bcc"]')
+                            .parent()
+                            .dropdown('set selected', [bcc]);
+                    }
+                });
+            });
+
+            return false;
+        };
+
+        /**
+         * Переслать письмо.
+         *
+         * @param $thread
+         */
+        this.forwardMail = function ($thread) {
+            let threadId = $thread.data('thread_id');
+
+            $.ajax({
+                url         : `https://amomail.amocrm.ru/api/v2/${APP.constant('account').id}/threads/${threadId}/messages?page=1&limit=200`,
+                headers     : {
+                    'X-Auth-Token'     : APP.constant('amomail').auth_token,
+                    'X-Requested-With' : 'XMLHttpRequest',
+                },
+                type        : 'GET',
+                dataType    : 'json',
+                contentType : 'application/json; charset=UTF-8',
+            }).done(response => {
+                let html    = `--------  ${widget.i18n('templates.emailModal.startForwardEmail')} -------- <br/><br/>`;
+                let files   = [];
+                let subject = $('#thread_name').text();
+
+                let contactId;
+                let checkedMails = Array.from($('.thread_letter__holder [type=checkbox]:checked')
+                    .map((index, checkbox) => parseInt($(checkbox).attr('id').split('_')[1])));
+
+                const lastEmail = response.items[0];
+                const cc        = 'cc' in lastEmail ? _.pluck(lastEmail.cc, 'email') : [];
+                const bcc       = 'bcc' in lastEmail ? _.pluck(lastEmail.bcc, 'email') : [];
+                const toEmail   = '';
+                const toName    = '';
+
+                $.each(response.items, (index, mail) => {
+                    if (!checkedMails.includes(mail.id)) {
+                        return;
+                    }
+
+                    const time        = moment.unix(mail.date).format('DD.MM.YYYY HH:MM');
+                    const contact     = mail.to[0].name;
+                    const email       = mail.to[0].email;
+                    const messageText = mail.content.indexOf('<div>') !== -1
+                        ? $(mail.content).find('div').html()
+                        : mail.content;
+
+                    contactId = contactId || ('url' in mail.to[0]
+                        ? mail.to[0].url.split('/')[3]
+                        : null);
+
+                    files = files.concat(mail.attachments);
+
+                    html += `${widget.i18n('templates.emailModal.date')} ${time}<br/>
+                        ${widget.i18n('templates.emailModal.to')} ${contact ? contact + ' - ' : ''}${email} <br/>
+                        ${messageText ? messageText : ''}`;
+
+                    if (checkedMails.length !== index + 1) {
+                        html += '<hr>';
+                    }
+                });
+
+                html += `-------- ${widget.i18n('templates.emailModal.endForwardEmail')} --------`;
+
+                widget.email_modal.open({
+                    cc,
+                    bcc,
+                    to_email       : toEmail,
+                    to_name        : toName,
+                    html,
+                    subject,
+                    attached_files : files,
+                });
+            });
+        };
+
+        /**
+         * Обработчик чекбоксов в переписках фида
+         */
+        this.checkboxHandler = function () {
+            if ($('.thread_checkbox input:checked').length) {
+                $('.mail_thread__forward_mail')
+                    .removeClass('button-input-disabled')
+                    .prop('disabled', false);
+            } else {
+                $('.mail_thread__forward_mail').addClass('button-input-disabled').prop('disabled', true);
+            }
+        };
+
+        /**
+         * Обработчик нажатия на заголовок группы шаблонов
+         *
+         * @param $header
+         */
+        this.groupWrapperHandler = function ($header) {
+            requestAnimationFrame(() => {
+                $header.next().toggle();
+
+                const $arrow = $header.find('.template-title-arrow');
+                if ($arrow.length) {
+                    $arrow
+                        .children('span')
+                        .toggleClass('icon-arrow-down')
+                        .toggleClass('icon-arrow-top');
+                }
+            });
+        };
+
+        /**
+         * Отрисовываем виджет справа
+         */
+        this.rightPanelRender = function () {
+            widget.render_template({
+                caption : {
+                    class_name : 'title-wrap',
+                    html       : '',
+                },
+                body    : '',
+                render  : '<div class="wrapper"><div class="widget-wrap"></div></div>',
+            });
+
+            $sideWidget = $('.card-widgets__widget[data-code="' + widget.params.widget_code + '"]')
+                .attr('id', widget.core.id('', false));
+
+            let $sideGroup = $('#get8SideGroup', '#nano-card-widgets');
+
+            if ($sideGroup.length) {
+                $sideGroup.append($sideWidget);
+            } else {
+                $sideWidget.wrap('<div id="get8SideGroup" ' +
+                    'style="background: linear-gradient(135.54deg, #138ff5 -15%, #d75298 50.01%, #ff0000 115%);">' +
+                    '</div>');
+            }
+
+            $sideWidget.find('.js-widget-caption-block').one(APP.click_event + widget.ns, function () {
+                self.rightPanelHandler();
+            });
+        };
+
+        /**
+         * Обработчик нажатия в правой панели
+         */
+        this.rightPanelHandler = function () {
+            widget.core.loader(true);
+
+            Promise.all([
+                widget.core.getTemplatePromise('widget/widget'),
+                self.initSettings(),
+            ]).then(([template]) => {
+                let groups = widget.settings_module.settings.templates;
+
+                if (groups.hasOwnProperty('revealed')) {
+                    groups.revealed = JSON.parse(groups.revealed);
+                }
+
+                $sideWidget.find('.widget-wrap').html(
+                    template.render({
+                        groups : widget.settings_module.settings.templates,
+                        smtp   : widget.settings_module.settings.smtp,
+                    }),
+                );
+            }).catch((error) => {
+                let errorText = error.error === undefined ? widget.i18n('error.server_error') : error.error;
+                widget.core.error(errorText, widget.i18n('error.general'));
+                $(self.id + ' .widget-wrap').html(errorText);
+            }).finally(() => {
+                self.bindEvents();
+                widget.core.loader(false);
+            });
+        };
+
+        /**
+         * Устанавливаем настройки.
+         *
+         * @return {Promise<any>}
+         */
+        this.initSettings = function () {
+            return new Promise(function (resolve, reject) {
+                if (!_.isEmpty(widget.settings_module.settings)) {
+                    resolve();
+                }
+
+                widget.core.get8('email_hosting', 'init').then((data) => {
+                    widget.settings_module.settings.templates           = data.templates === undefined
+                        ? {}
+                        : data.templates;
+                    widget.settings_module.settings.smtp                = data.smtp === undefined ? {} : data.smtp;
+                    widget.settings_module.settings.answer_with_getmail = data.answer_with_getmail === undefined
+                        ? false
+                        : data.answer_with_getmail;
+
+                    resolve();
+                }).catch((error) => {
+                    widget.settings_module.settings.answer_with_getmail = false;
+
+                    reject(error);
+                });
+            });
+        }
+    };
+});

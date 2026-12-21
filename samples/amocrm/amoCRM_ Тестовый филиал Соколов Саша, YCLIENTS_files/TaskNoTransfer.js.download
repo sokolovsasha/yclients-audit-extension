@@ -1,0 +1,1658 @@
+define([
+  "jquery",
+  "underscore",
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+], function ($, _, Subwidget, Modal) {
+  "use strict";
+
+  let App, $Body;
+
+  // Выбор даты, который не блокируется: блок быстрой постановки следующей задачи,
+  // его выпадающее окно даты (amoCRM рендерит его вне .card-task__clone, с абсолютным
+  // позиционированием) и форма создания новой задачи
+  const NEW_TASK_DATE_SELECTOR =
+    ".card-task__clone, .card-task__clone__dates__preset-datetime-wrapper, .feed-compose";
+
+  function TaskNoTransfer(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+
+    let $this = this;
+
+    this.areas = [
+      "contacts.card",
+      "leads.card",
+      "companies.card",
+      "todo.list",
+      "todo.calendar",
+      "todo-calendar",
+    ];
+
+    // Объект с областями работы виджета (на фронте "Выберите область работы")
+    this.workAreas = [
+      { id: 1, option: "Карточка сделки", amo_key: "leads.card" },
+      { id: 2, option: "Карточка контакта", amo_key: "contacts.card" },
+      { id: 3, option: "Карточка компании", amo_key: "companies.card" },
+      { id: 4, option: "To-do line", amo_key: "todo.list" },
+      { id: 5, option: "Список задач", amo_key: "todo.calendar" },
+      { id: 6, option: "Календарь задач", amo_key: "todo-calendar" },
+    ];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  TaskNoTransfer.prototype = Object.create(Subwidget.prototype);
+  TaskNoTransfer.prototype.constructor = TaskNoTransfer;
+
+  TaskNoTransfer.prototype.setup = function () {
+    let $this = this;
+    const allowWorkAreas = $this.workAreas;
+    let allowDateTransferTaskTypes = [];
+
+    /**
+     * Получаем системные типы задач
+     */
+    $.each(APP.todo_types, function (id, option) {
+      allowDateTransferTaskTypes.push({
+        id: Number(id),
+        option: option,
+        is_checked: false,
+      });
+    });
+
+    /**
+     * Получаем кастомные типы задач
+     */
+    $.each(APP.constant("task_types"), function (id, option) {
+      allowDateTransferTaskTypes.push({
+        id: Number(option.id),
+        option: option.option,
+        is_checked: false,
+      });
+    });
+
+    const savedParams = $this.settings.params;
+
+    // Получаем области работы виджета (см. allowAreasTypes)
+    if (savedParams.hasOwnProperty("allow_work_areas")) {
+      const savedWorkAreas = savedParams.allow_work_areas.map((str) =>
+        parseInt(str)
+      );
+      for (const allowWorkArea of allowWorkAreas) {
+        allowWorkArea.is_checked = savedWorkAreas.includes(+allowWorkArea.id);
+      }
+    }
+
+    // Получаем типы задач в которых можно переносить дату
+    if (savedParams.hasOwnProperty("allow_date_transfer_task_types")) {
+      const savedAllowDateTransferTaskTypes =
+        savedParams.allow_date_transfer_task_types.map((str) => parseInt(str));
+      for (const allowDateTransferTaskType of allowDateTransferTaskTypes) {
+        allowDateTransferTaskType.is_checked =
+          savedAllowDateTransferTaskTypes.includes(
+            +allowDateTransferTaskType.id
+          );
+      }
+    }
+
+    let LeadsAPI = require("lib/network/leads/api");
+    LeadsAPI.getPipelines().then(function (x) {
+      let pipelines = x.pipelines;
+      const pipelinesForbiddenTransfer = processParams(
+        savedParams,
+        "forbidden_transfer"
+      ); // Запретить переносить задачи в этапах
+
+      pipelines = _.values(pipelines);
+      const safePipelines = pipelines.map(pipeline => {
+        return {
+          ...pipeline,
+          label: _.escape(pipeline.label),
+          statuses: pipeline.statuses.map(status => ({
+            ...status,
+            name: _.escape(status.name)
+          }))
+        };
+      });
+
+      Subwidget.prototype
+        .setup("advanced_settings/subwidgets/task_no_transfer/setup", {
+          modal_tabs: $this.modal_tabs,
+          subwidget: $this,
+          groups: $this.getGroupsUsers(),
+          params: $this.settings.params,
+          pipelines: safePipelines,
+          pipelines_forbidden_transfer: pipelinesForbiddenTransfer,
+          tasks: allowDateTransferTaskTypes,
+          areas: allowWorkAreas,
+        })
+        .then(() => {
+          $Body = Subwidget.prototype._ModalBody;
+
+          $this.bind_actions();
+        })
+        .catch((error) => {
+          console.trace("TaskNoTransfer model setup", error);
+        });
+    });
+  };
+
+  TaskNoTransfer.prototype.bind_actions = function () {
+    let $this = this;
+
+    // Запретить переносить задачи в этапах (клик на воронку)
+    handlePipelineGroupClick(
+      ".f5_platform_pipeline-forbid-transfer-group_checkbox"
+    );
+
+    // Разрешить переносить дату (клик на воронку)
+    handlePipelineGroupClick(
+      ".f5_platform_pipeline-change-time-group_checkbox"
+    );
+
+    $(".f5_platform-status-checkbox")
+      .off("click")
+      .on("click", function (e) {
+        const target = $(e.currentTarget);
+        const pipelineBlock = target.parent().parent();
+        const checkboxStatuses = pipelineBlock.find("input").slice(1);
+        let checkedCounter = 0;
+        checkboxStatuses.each(function (index) {
+          if ($(this).prop("checked")) {
+            checkedCounter++;
+          }
+        });
+        pipelineBlock
+          .find("input")
+          .eq(0)
+          .prop("checked", checkedCounter > 0);
+      });
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  TaskNoTransfer.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+    let statusesForbiddenTransfer = []; // Массив со статусами где запрещено переносить задачи
+    let allowDateTransferTaskTypes = []; // Массив с типами задач для которых можно переносить дату
+    let allowWorkAreas = []; // Массив с id (см. allowAreasTypes) где должен работать виджет
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    // Запретить переносить задачи в этапах
+    statusesForbiddenTransfer = processPipelineCheckboxes(
+      ".f5_platform_pipeline-forbid-transfer-group_checkbox"
+    );
+    // Разрешить переносить дату и время для статусов
+    // Разрешить переносить дату для типов задач
+    allowDateTransferTaskTypes = processCheckedCheckboxes(
+      ".f5_platform-allow-date-transfer-types-select"
+    );
+    // Выберите область работы
+    allowWorkAreas = processCheckedCheckboxes(".f5_platform-work-areas-select");
+
+    return {
+      groups: groups,
+      managers: managers,
+      change_hour: $Body.find("input#change_hour").prop("checked"), // Разрешить изменение времени без изменения даты
+      allow_recreate: $Body.find("input#allow_recreate").prop("checked"), // Разрешить закрытие путем быстрой постановки следующей задачи
+      forbidden_transfer: statusesForbiddenTransfer, // Запретить переносить задачи в этапах
+      allow_date_transfer_task_types: allowDateTransferTaskTypes, // Разрешить переносить дату для типов задач
+      allow_work_areas: allowWorkAreas, // Области работы виджета (см. allowAreasTypes)
+    };
+  };
+
+  TaskNoTransfer.prototype.init = function () {
+    let $this = this;
+
+    if (!$this.isActive()) {
+      return false;
+    }
+    if (!$this.inArea()) {
+      return false;
+    }
+    if (!$this.userIsActive()) {
+      return false;
+    }
+
+    const params = $this.settings.params;
+    let allowWork = false;
+    const currentArea = $this.workAreas.find(
+      (obj) =>
+        obj.amo_key === APP.getV3WidgetsArea() ||
+        obj.amo_key === APP.getWidgetsArea()
+    );
+
+    if (params.allow_work_areas?.includes(currentArea?.id?.toString())) {
+      allowWork = true;
+    }
+
+    globalCleanup();
+
+    if (allowWork) {
+      return true;
+    }
+
+    switch (currentArea.amo_key) {
+      case "todo.list":
+        todoList($this);
+        break;
+      case "todo-calendar":
+        todoCalendarKanban($this);
+        break;
+      case "todo.calendar":
+        todoCalendar($this);
+        break;
+      case "leads.card":
+        card($this);
+        break;
+      case "contacts.card":
+        card($this);
+        break;
+      case "companies.card":
+        card($this);
+        break;
+    }
+  };
+
+  function globalCleanup() {
+
+    if (window._f5Intervals) {
+        window._f5Intervals.forEach(interval => clearInterval(interval));
+        window._f5Intervals = [];
+    }
+    
+    if (window._f5Observers) {
+        window._f5Observers.forEach(observer => {
+            if (observer && observer.disconnect) observer.disconnect();
+        });
+        window._f5Observers = [];
+    }
+
+    const styleIds = ['task-no-transfer-style-v2', 'cf5stoptransfertasks'];
+    styleIds.forEach(id => {
+      $(`#${id}`).remove();
+    });
+    
+    // только свои <style>: чужие стили с теми же селекторами (другие виджеты клиента) не трогаем
+    $('style.f5-task-no-transfer-style').remove();
+    
+    $('#cf5stoptransfertasks').remove();
+    
+    $('body').off('mousedown.f5TaskNoTransfer', '.tasks-date__caption');
+    $('body').off('mousedown.f5TaskNoTransfer', '.list-row__cell-edit-buttons');
+    $('body').off('mousedown.f5TaskNoTransfer', 'div[data-type=change_task_date]');
+    $('body').off('click', '.js-f5_platform-subwidget-setup-save');
+    
+    $('.todo-line__item').off('mousedown.f5TaskNoTransfer');
+    $('.todo-line__item').off('click');
+    $('.pipeline_items__list').off('sortstart');
+    
+    $('.fc-event-container').off('mousedown.f5TaskNoTransfer');
+    $('.list-row').off('click');
+    $('#list_all_checker').off('change');
+    $('.list-row').find('input').off('change');
+    
+    $('.f5_task_no_transfer').off('click');
+    $('.card-task').off('click');
+    
+    $('.tasks-date__wrapper-inner').css('display', '');
+    $('.tasks-date__controls').find('input').removeAttr('readonly');
+    $('.tasks-date__list.custom-scroll, .tasks-date__calendar.custom-scroll').css('display', '');
+    $('.tasks-date__datetime').css('padding-left', '');
+    
+    $('.f5_task_no_transfer, .f5_task_no_transfer_no_recreate').removeClass(
+      'f5_task_no_transfer f5_task_no_transfer_no_recreate f5-task-no-transfer-no-drag'
+    );
+  }
+
+
+  function card($this) {
+    const params = $this.settings.params;
+    const pipelinesForbiddenTransfer = processParams(
+      params,
+      "forbidden_transfer"
+    ); // Запретить переносить задачи в этапах
+    const taskTypesAllowDateTransfer = params.allow_date_transfer_task_types; // Разрешить переносить дату для типов задач
+
+    let tasksIds = [];
+    let entityIds = [];
+    let tasksData = [];
+    let leadsData = [];
+    process();
+    let observer = new MutationObserver((mutationRecords) => {
+      process();
+    });
+    if (!window._f5Observers) window._f5Observers = [];
+    window._f5Observers.push(observer);
+    async function process() {
+      let missingTasksIds = [];
+      let missingTasksData = [];
+      let missingLeadsIds = [];
+      let missingLeadsData = [];
+
+      APP.data.current_card.notes.notes.models.forEach(function (item, i, arr) {
+        if (item.get("object_type").id === 4) {
+          if (!tasksIds.includes(item.id + "")) {
+            missingTasksIds = addItemToArray(missingTasksIds, item.id + "");
+            tasksIds = addItemToArray(tasksIds, item.id + "");
+          }
+        }
+      });
+      if (missingTasksIds.length) {
+        missingTasksData = await fetchTasksData(missingTasksIds);
+        tasksData = tasksData.concat(missingTasksData);
+      }
+      for (const taskData of tasksData) {
+        if (taskData.entity_type === "leads") {
+          const entityId = taskData.entity_id;
+          if (!leadsData.find((obj) => +obj.id === +entityId)) {
+            missingLeadsIds = addItemToArray(missingLeadsIds, entityId + "");
+            entityIds = addItemToArray(entityIds, entityId + "");
+          }
+        }
+      }
+      if (missingLeadsIds.length) {
+        missingLeadsData = await fetchLeadsData(missingLeadsIds);
+        leadsData = leadsData.concat(missingLeadsData);
+      }
+
+      $(".card-task").each(function () {
+        if (!$(this).hasClass("f5_task_no_transfer")) {
+          $(this).addClass("f5_task_no_transfer");
+        }
+      });
+
+      $(".f5_task_no_transfer")
+        .off("click")
+        .on("click", function () {
+          const wrapperBlock = $(this.closest(".feed-note-wrapper-task"));
+          const taskId = wrapperBlock.attr("data-id");
+          const taskData = tasksData.find((obj) => obj.id === +taskId);
+          if (taskData) {
+            let leadData = leadsData.find(
+              (obj) => +obj.id === +taskData.entity_id
+            );
+
+            cardResetBlock();
+
+            const allowDateTransfer = checkAllowDateTransfer(
+              taskData,
+              taskTypesAllowDateTransfer
+            );
+            let forbiddenTransfer = checkForbiddenTransfer(
+              taskData,
+              leadData,
+              pipelinesForbiddenTransfer
+            );
+
+            const currentLead = getCurrentCardLead();
+            if (currentLead) {
+              if (
+                taskData.entity_type === "leads" &&
+                +taskData.entity_id === currentLead.id
+              ) {
+                leadData = currentLead;
+                forbiddenTransfer = checkForbiddenTransfer(
+                  taskData,
+                  leadData,
+                  pipelinesForbiddenTransfer
+                );
+              } else if (
+                taskData.entity_type === "contacts" ||
+                taskData.entity_type === "companies"
+              ) {
+                forbiddenTransfer = checkForbiddenTransfer(
+                  null,
+                  currentLead,
+                  pipelinesForbiddenTransfer
+                );
+              }
+            }
+
+            if (forbiddenTransfer === true) {
+              if ($this.settings.params.change_hour === true) {
+                $this.startEnableHours_v1();
+              }
+
+              if ($this.settings.params.allow_recreate === false) {
+                $this.startFull_v1();
+              }
+
+            }
+
+            if (
+              (allowDateTransfer === true || forbiddenTransfer === true) &&
+              $this.settings.params.change_hour === false
+            ) {
+              blockTaskDateControls($this.settings.params.allow_recreate !== false);
+              const observer = new MutationObserver(() => {
+                blockTaskDateControls($this.settings.params.allow_recreate !== false);
+              });
+
+              observer.observe(wrapperBlock[0], {
+                childList: true,
+                subtree: true,
+              });
+
+              const disconnectInterval = setInterval(() => {
+                if ($(".f5_task_no_transfer.expanded").length === 0) {
+                  observer.disconnect();
+                  clearInterval(disconnectInterval);
+                }
+              }, 500);
+
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(disconnectInterval);
+
+              if (!window._f5Observers) window._f5Observers = [];
+              window._f5Observers.push(observer);
+            }
+          }
+        });
+    }
+    observer.observe(
+      document.getElementsByClassName("notes-wrapper__scroller-inner")[0],
+      {
+        childList: true,
+        subtree: true,
+      }
+    );
+  }
+
+  // +
+  async function todoCalendar($this) {
+    const params = $this.settings.params;
+    const pipelinesForbiddenTransfer = processParams(
+      params,
+      "forbidden_transfer"
+    ); // Запретить переносить задачи в этапах
+    const taskTypesAllowDateTransfer = params.allow_date_transfer_task_types; // Разрешить переносить дату для типов задач
+
+    let taskIds = [];
+    let leadIds = [];
+    let tasksData = [];
+    let leadsData = [];
+
+    $(".list-row")
+      .slice(1)
+      .each(function () {
+        taskIds.push(this.getAttribute("data-id"));
+        const hrefBlock = $(this).find(".js-navigate-link");
+        if (hrefBlock) {
+          const href = hrefBlock.attr("href");
+          if (href) {
+            if (href.includes("leads")) {
+              const leadId = href.replace(/\D/g, "");
+              if (!leadIds.includes(leadId.toString())) {
+                leadIds.push(leadId);
+              }
+            }
+          }
+        }
+      });
+
+    if (taskIds.length > 0) {
+      tasksData = await fetchTasksData(taskIds);
+    }
+    if (leadIds.length > 0) {
+      leadsData = await fetchLeadsData(leadIds);
+    }
+
+    let checkedRows = [];
+    $("#list_all_checker").on("change", async function (e) {
+      const currentInput = this;
+      const option = $(currentInput).prop("checked");
+      if (!option) {
+        checkedRows = [];
+      } else {
+        $(".list-row")
+          .slice(1)
+          .each(function () {
+            checkedRows = addItemToArray(
+              checkedRows,
+              this.getAttribute("data-id") + ""
+            );
+          });
+          let needBlock = false;
+          tasksData = await ensureTasksData(tasksData, checkedRows);
+          for (const checkedRow of checkedRows) {
+            const taskData = tasksData.find((obj) => +obj.id === +checkedRow);
+            let leadData = null;
+            if (taskData.entity_type === "leads" && leadsData) {
+              leadData = leadsData.find(
+                (obj) => +obj.id === +taskData.entity_id
+              );
+            }
+
+            const allowDateTransfer = checkAllowDateTransfer(
+              taskData,
+              taskTypesAllowDateTransfer
+            );
+            const forbiddenTransfer = checkForbiddenTransfer(
+              taskData,
+              leadData,
+              pipelinesForbiddenTransfer
+            );
+
+            if (forbiddenTransfer === true || allowDateTransfer === true) {
+              needBlock = true;
+              break;
+            }
+          }
+          if (needBlock) {
+            const actionChangeTime = setInterval(function () {
+              const element = $(
+                ".list-multiple-actions__item[data-type=change_task_date]"
+              );
+              if (element.length > 0) {
+                element.hide();
+                clearInterval(actionChangeTime);
+              }
+            }, 100);
+            if (!window._f5Intervals) window._f5Intervals = [];
+            window._f5Intervals.push(actionChangeTime);
+            $(
+              ".list-multiple-actions__item[data-type=change_task_date]"
+            ).hide();
+            const waitDateBlock = setInterval(function () {
+              const element = $(".tasks-date");
+              if (element.length > 0) {
+                clearInterval(waitDateBlock);
+                if ($this.settings.params.change_hour === false) {
+                  $(".tasks-date__wrapper-inner").css("display", "none");
+                  $(".tasks-date__controls")
+                    .find("input")
+                    .attr("readonly", "readonly");
+                }
+              }
+            }, 300);
+            if (!window._f5Intervals) window._f5Intervals = [];
+            window._f5Intervals.push(waitDateBlock);
+          }
+      }
+    });
+    $(".list-row")
+      .find("input")
+      .slice(1)
+      .on("change", async function (e) {
+        const currentInput = this;
+        const rowBlock = currentInput.closest(".list-row");
+        if ($(currentInput).prop("checked")) {
+          checkedRows = addItemToArray(
+            checkedRows,
+            rowBlock.getAttribute("data-id") + ""
+          );
+          if (checkedRows.length > 1) {
+            let needBlock = false;
+            for (const checkedRow of checkedRows) {
+              const taskData = tasksData.find((obj) => +obj.id === +checkedRow);
+              let leadData = null;
+              if (taskData.entity_type === "leads" && leadsData) {
+                leadData = leadsData.find(
+                  (obj) => +obj.id === +taskData.entity_id
+                );
+              }
+
+              const allowDateTransfer = checkAllowDateTransfer(
+                taskData,
+                taskTypesAllowDateTransfer
+              );
+              const forbiddenTransfer = checkForbiddenTransfer(
+                taskData,
+                leadData,
+                pipelinesForbiddenTransfer
+              );
+
+              if (forbiddenTransfer === true || allowDateTransfer === true) {
+                needBlock = true;
+                break;
+              }
+            }
+            if (needBlock) {
+              const actionChangeTime = setInterval(function () {
+                const element = $(
+                  ".list-multiple-actions__item[data-type=change_task_date]"
+                );
+                if (element.length > 0) {
+                  element.hide();
+                  clearInterval(actionChangeTime);
+                }
+              }, 100);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(actionChangeTime);
+              $(
+                ".list-multiple-actions__item[data-type=change_task_date]"
+              ).hide();
+              const waitDateBlock = setInterval(function () {
+                const element = $(".tasks-date");
+                if (element.length > 0) {
+                  clearInterval(waitDateBlock);
+                  if ($this.settings.params.change_hour === false) {
+                    $(".tasks-date__wrapper-inner").css("display", "none");
+                    $(".tasks-date__controls")
+                      .find("input")
+                      .attr("readonly", "readonly");
+                  }
+                }
+              }, 300);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(waitDateBlock);
+            }
+          }
+          if (checkedRows.length === 1) {
+            const taskData = tasksData.find(
+              (obj) => +obj.id === +rowBlock.getAttribute("data-id")
+            );
+            let leadData = null;
+            if (taskData.entity_type === "leads" && leadsData) {
+              leadData = leadsData.find(
+                (obj) => +obj.id === +taskData.entity_id
+              );
+            }
+            const allowDateTransfer = checkAllowDateTransfer(
+              taskData,
+              taskTypesAllowDateTransfer
+            );
+            const forbiddenTransfer = checkForbiddenTransfer(
+              taskData,
+              leadData,
+              pipelinesForbiddenTransfer
+            );
+            if (forbiddenTransfer === true || allowDateTransfer === true) {
+              const actionChangeTime = setInterval(function () {
+                const element = $(
+                  ".list-multiple-actions__item[data-type=change_task_date]"
+                );
+                if (element.length > 0) {
+                  element.hide();
+                  clearInterval(actionChangeTime);
+                }
+              }, 100);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(actionChangeTime);
+              const waitDateBlock = setInterval(function () {
+                const element = $(".tasks-date");
+                if (element.length > 0) {
+                  clearInterval(waitDateBlock);
+                  if ($this.settings.params.change_hour === false) {
+                    $(".tasks-date__wrapper-inner").css("display", "none");
+                    $(".tasks-date__controls")
+                      .find("input")
+                      .attr("readonly", "readonly");
+                  }
+                }
+              }, 300);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(waitDateBlock);
+            }
+          }
+        } else {
+          checkedRows = removeItemToArray(
+            checkedRows,
+            rowBlock.getAttribute("data-id") + ""
+          );
+          if (checkedRows.length === 1) {
+            const missingRow = $(`.list-row[data-id=${checkedRows[0]}]`);
+            missingRow.find("input").trigger("change");
+          }
+          // При снятии выделения amoCRM перерисовывает панель групповых действий,
+          // поэтому для оставшихся нескольких задач повторно скрываем кнопку изм. даты
+          if (checkedRows.length > 1) {
+            let needBlock = false;
+            for (const checkedRow of checkedRows) {
+              const taskData = tasksData.find((obj) => +obj.id === +checkedRow);
+              if (!taskData) {
+                continue;
+              }
+              let leadData = null;
+              if (taskData.entity_type === "leads" && leadsData) {
+                leadData = leadsData.find(
+                  (obj) => +obj.id === +taskData.entity_id
+                );
+              }
+
+              const allowDateTransfer = checkAllowDateTransfer(
+                taskData,
+                taskTypesAllowDateTransfer
+              );
+              const forbiddenTransfer = checkForbiddenTransfer(
+                taskData,
+                leadData,
+                pipelinesForbiddenTransfer
+              );
+
+              if (forbiddenTransfer === true || allowDateTransfer === true) {
+                needBlock = true;
+                break;
+              }
+            }
+            if (needBlock) {
+              const actionChangeTime = setInterval(function () {
+                const element = $(
+                  ".list-multiple-actions__item[data-type=change_task_date]"
+                );
+                if (element.length > 0) {
+                  element.hide();
+                  clearInterval(actionChangeTime);
+                }
+              }, 100);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(actionChangeTime);
+              $(
+                ".list-multiple-actions__item[data-type=change_task_date]"
+              ).hide();
+            }
+          }
+        }
+      });
+
+    $(".list-row").on("click", function () {
+      const rowBlock = this;
+      const taskData = tasksData.find(
+        (obj) => +obj.id === +rowBlock.getAttribute("data-id")
+      );
+      if (taskData) {
+        let leadData = null;
+        if (taskData.entity_type === "leads" && leadsData) {
+          leadData = leadsData.find((obj) => +obj.id === +taskData.entity_id);
+        }
+        const allowDateTransfer = checkAllowDateTransfer(
+          taskData,
+          taskTypesAllowDateTransfer
+        );
+        const forbiddenTransfer = checkForbiddenTransfer(
+          taskData,
+          leadData,
+          pipelinesForbiddenTransfer
+        );
+
+        if (allowDateTransfer === true || forbiddenTransfer === true) {
+          const interval = setInterval(function () {
+            const element = $(`.todo-form[data-id=${taskData.id}]`);
+            if (element.length) {
+              handle();
+              let observer = new MutationObserver((mutationRecords) => {
+                handle();
+              });
+              observer.observe(element[0], {
+                childList: true,
+                subtree: true,
+              });
+
+              if (!window._f5Observers) window._f5Observers = [];
+              window._f5Observers.push(observer);
+
+              function handle() {
+                if (forbiddenTransfer === true) {
+
+                  if ($this.settings.params.change_hour === true) {
+                    $this.startEnableHours_v2(element);
+                  } 
+                  if ($this.settings.params.allow_recreate === false) {
+                    $this.startFull_v2(element);
+                  }
+                }
+
+                if ((forbiddenTransfer === true || allowDateTransfer === true) && $this.settings.params.change_hour === false) {
+                  blockTaskDateControls($this.settings.params.allow_recreate !== false);
+                }
+              }
+
+              clearInterval(interval);
+              const checkElementExistenceInterval = setInterval(function () {
+                if (!$(`.todo-form[data-id=${taskData.id}]`).length) {
+                  observer.disconnect();
+                  clearInterval(checkElementExistenceInterval);
+                }
+              }, 100);
+              if (!window._f5Intervals) window._f5Intervals = [];
+              window._f5Intervals.push(checkElementExistenceInterval);
+            }
+          }, 100);
+          if (!window._f5Intervals) window._f5Intervals = [];
+          window._f5Intervals.push(interval);
+        }
+      }
+    });
+  }
+
+  // +
+  async function todoCalendarKanban($this) {
+    process();
+    let observer = new MutationObserver((mutationRecords) => {
+      process();
+    });
+
+    observer.observe(document.getElementById("todo-calendar"), {
+      childList: true,
+    });
+
+    if (!window._f5Observers) window._f5Observers = [];
+    window._f5Observers.push(observer);
+
+    async function process() {
+      const todoInterval = setInterval(async function () {
+        if ($("#todo-calendar").length !== 0) {
+          clearInterval(todoInterval);
+          try {
+            const calendar = $("#todo-calendar").fullCalendar("getCalendar");
+            const itemsInCalendar = calendar.getEventCache();
+
+            let leadIds = [];
+            let taskIds = [];
+
+            for (const itemInCalendar of itemsInCalendar) {
+              taskIds = addItemToArray(taskIds, itemInCalendar.id);
+              taskIds.push(itemInCalendar.id);
+              const leadId = getLeadIdFromUri(itemInCalendar.linked.uri);
+              if (leadId) {
+                leadIds = addItemToArray(leadIds, leadId);
+              }
+            }
+
+            if (taskIds.length === 0) {
+              return true;
+            }
+            const tasksData = await fetchTasksData(taskIds);
+
+            let leadsData = null;
+            if (leadIds.length > 0) {
+              leadsData = await fetchLeadsData(leadIds);
+            }
+
+            const params = $this.settings.params;
+            const pipelinesForbiddenTransfer = processParams(
+              params,
+              "forbidden_transfer"
+            ); // Запретить переносить задачи в этапах
+            const taskTypesAllowDateTransfer =
+              params.allow_date_transfer_task_types; // Разрешить переносить дату для типов задач
+
+            calendar.on("eventDragStart", function (info) {
+              const taskId = info.id;
+              const taskData = tasksData.find((obj) => +obj.id === +taskId);
+              const leadId = getLeadIdFromUri(info.linked.uri);
+              const leadData = leadsData.find((obj) => +obj.id === +leadId);
+              const allowDateTransfer = checkAllowDateTransfer(
+                taskData,
+                taskTypesAllowDateTransfer
+              );
+              const forbiddenTransfer = checkForbiddenTransfer(
+                taskData,
+                leadData,
+                pipelinesForbiddenTransfer
+              );
+
+              if (forbiddenTransfer === true || allowDateTransfer === true) {
+                $("body").trigger("page:reload");
+                App.Library.showErrorModal("Действие запрещено");
+              }
+            });
+
+            // Разрешить переносить дату и время для статусов (блок редактирования задачи)
+            for (const taskData of tasksData) {
+              let leadData = null;
+              if (taskData.entity_type === "leads" && leadsData) {
+                leadData = leadsData.find(
+                  (obj) => +obj.id === +taskData.entity_id
+                );
+              }
+
+              const allowDateTransfer = checkAllowDateTransfer(
+                taskData,
+                taskTypesAllowDateTransfer
+              );
+              const forbiddenTransfer = checkForbiddenTransfer(
+                taskData,
+                leadData,
+                pipelinesForbiddenTransfer
+              );
+
+              if (forbiddenTransfer === true || allowDateTransfer === true) {
+                const interval = setInterval(function () {
+                  const element = $(`.todo-form[data-id=${taskData.id}]`);
+                  if (element.length) {
+                    handle();
+                    let observer = new MutationObserver((mutationRecords) => {
+                      handle();
+                    });
+                    observer.observe(element[0], {
+                      childList: true,
+                      subtree: true,
+                    });
+
+                    if (!window._f5Observers) window._f5Observers = [];
+                    window._f5Observers.push(observer);
+
+                    function handle() {
+                      if (forbiddenTransfer === true) {
+
+                        if ($this.settings.params.change_hour === true) {
+                          $this.startEnableHours_v2(element);
+                        } 
+                        if ($this.settings.params.allow_recreate === false) {
+                          $this.startFull_v2(element);
+                        }
+                      }
+
+                      if ((forbiddenTransfer === true || allowDateTransfer === true) && $this.settings.params.change_hour === false) {
+                        blockTaskDateControls($this.settings.params.allow_recreate !== false);
+                      }
+                    }
+
+                    const checkElementExistenceInterval = setInterval(
+                      function () {
+                        if (!$(`.todo-form[data-id=${taskData.id}]`).length) {
+                          observer.disconnect();
+                          clearInterval(checkElementExistenceInterval);
+                        }
+                      },
+                      100
+                    );
+                    if (!window._f5Intervals) window._f5Intervals = [];
+                    window._f5Intervals.push(checkElementExistenceInterval);
+                  }
+                }, 300);
+                if (!window._f5Intervals) window._f5Intervals = [];
+                window._f5Intervals.push(interval);
+              }
+            }
+          } catch (e) {}
+        }
+      }, 100);
+      if (!window._f5Intervals) window._f5Intervals = [];
+      window._f5Intervals.push(todoInterval);
+    }
+  }
+
+  // +
+  async function todoList($this) {
+    const $leadWrappers = $(".todo-line__item").find(
+      ".todo-line__item-lead-wrapper"
+    );
+    let leadIds = [];
+    if ($leadWrappers.length > 0) {
+      $leadWrappers.each(function (i) {
+        const iterableBlock = $(this);
+        const leadBlock = iterableBlock.find("a");
+        const href = leadBlock.attr("href");
+        const leadId = getLeadIdFromUri(href);
+        if (leadId) {
+          leadIds = addItemToArray(leadIds, leadId);
+        }
+      });
+    }
+
+    let leadsData = null;
+    if (leadIds.length > 0) {
+      leadsData = await fetchLeadsData(leadIds);
+    }
+    const params = $this.settings.params;
+    const pipelinesForbiddenTransfer = processParams(
+      params,
+      "forbidden_transfer"
+    ); // Запретить переносить задачи в этапах
+    const taskTypesAllowDateTransfer = params.allow_date_transfer_task_types; // Разрешить переносить дату для типов задач
+    const pipelinesAllowChangeTimePipelines = processParams(
+      params,
+      "allow_change_time"
+    );
+    const tasksIds = [];
+    $(".todo-line__item").each(function (i) {
+      tasksIds.push($(this).attr("data-id"));
+    });
+
+    const tasksData = await fetchTasksData(tasksIds);
+
+    $(".todo-line__item").on("click", function (e) {
+      const taskData = tasksData.find(
+        (obj) => +obj.id === +$(this).attr("data-id")
+      );
+      let leadData = false;
+      if (taskData.entity_type === "leads") {
+        leadData = leadsData.find((obj) => obj.id === taskData.entity_id);
+      }
+      const allowDateTransfer = checkAllowDateTransfer(
+        taskData,
+        taskTypesAllowDateTransfer
+      );
+      const forbiddenTransfer = checkForbiddenTransfer(
+        taskData,
+        leadData,
+        pipelinesForbiddenTransfer
+      );
+      if (allowDateTransfer === true || forbiddenTransfer === true) {
+        const interval = setInterval(function () {
+          const todoFormElement = $(`.todo-form[data-id=${taskData.id}]`);
+          if (todoFormElement.length) {
+            handle();
+            let observer = new MutationObserver((mutationRecords) => {
+              handle();
+            });
+            observer.observe(todoFormElement[0], {
+              childList: true,
+              subtree: true,
+            });
+
+            if (!window._f5Observers) window._f5Observers = [];
+            window._f5Observers.push(observer);
+
+            function handle() {
+
+              if (forbiddenTransfer === true) {
+
+                if ($this.settings.params.change_hour === true) {
+                  $this.startEnableHours_v2(todoFormElement);
+                } 
+                if ($this.settings.params.allow_recreate === false) {
+                  $this.startFull_v2(todoFormElement);
+                }
+              }
+
+              if ((forbiddenTransfer === true || allowDateTransfer === true) && $this.settings.params.change_hour === false) {
+                blockTaskDateControls($this.settings.params.allow_recreate !== false);
+              }
+            }
+
+            clearInterval(interval);
+            const checkElementExistenceInterval = setInterval(function () {
+              if (!$(`.todo-form[data-id=${taskData.id}]`).length) {
+                observer.disconnect();
+                clearInterval(checkElementExistenceInterval);
+              }
+            }, 100);
+            if (!window._f5Intervals) window._f5Intervals = [];
+            window._f5Intervals.push(checkElementExistenceInterval);
+          }
+        }, 100);
+        if (!window._f5Intervals) window._f5Intervals = [];
+        window._f5Intervals.push(interval);
+      }
+    });
+
+    for (const taskData of tasksData) {
+      let leadData = false;
+      if (taskData.entity_type === "leads") {
+        leadData = leadsData.find((obj) => obj.id === taskData.entity_id);
+      }
+
+      const allowDateTransfer = checkAllowDateTransfer(
+        taskData,
+        taskTypesAllowDateTransfer
+      );
+      const forbiddenTransfer = checkForbiddenTransfer(
+        taskData,
+        leadData,
+        pipelinesForbiddenTransfer
+      );
+
+      // Запретить переносить задачи в этапах
+      if (forbiddenTransfer === true) {
+        $(`.todo-line__item[data-id="${taskData.id}"]`)
+          .addClass("f5-platform-task-no-transfer-no-drag");
+      }
+
+      // Разрешить переносить дату и время для статусов (нижний блок)
+      $(".pipeline_items__list").on("sortstart", function (event, ui) {
+        const block = ui.item;
+        const leadBlock = block.find(".todo-line__item-lead-wrapper").find("a");
+        if (leadBlock.length > 0) {
+          const href = leadBlock.attr("href");
+          if (href && href.includes("leads")) {
+            const leadId = href.replace(/\D/g, "");
+            const leadData = leadsData.find((obj) => +obj.id === +leadId);
+            if (leadData) {
+              const { id, pipeline_id, status_id } = leadData;
+              const taskInfo = tasksData.find(
+                (obj) => +obj.id === +block.attr("data-id")
+              );
+              if (
+                !pipelinesAllowChangeTimePipelines ||
+                !pipelinesAllowChangeTimePipelines[+pipeline_id]?.includes(
+                  +status_id
+                )
+              ) {
+                $("body").find(".pipeline_manage__item.next_month").show();
+                $("body").find(".pipeline_manage__item.after_tomorrow").show();
+              } else {
+                $("body").find(".pipeline_manage__item.next_month").hide();
+                $("body").find(".pipeline_manage__item.after_tomorrow").hide();
+              }
+              if (
+                taskTypesAllowDateTransfer &&
+                taskTypesAllowDateTransfer.includes(taskInfo.task_type_id + "")
+              ) {
+                $("body").find(".pipeline_manage__item.next_month").hide();
+                $("body").find(".pipeline_manage__item.after_tomorrow").hide();
+              }
+            }
+          }
+        }
+      });
+
+      $(".pipeline_items__list").sortable({
+        cancel: ".f5-platform-task-no-transfer-no-drag",
+      });
+    }
+  }
+
+  TaskNoTransfer.prototype.startEnableHours_v1 = async function () {
+    let $this = this;
+
+    if (!($("#cf5stoptransfertasks").attr("id") || false)) {
+      $("body").append(
+        '<style class="f5-task-no-transfer-style">' +
+          ".feed-note-wrapper_first-task .tasks-date__list.expanded .js-tasks-date-preset{display:block!important;}" +
+          ".feed-note-wrapper_first-task .tasks-date__list.expanded .task-date-field-wrapper{display:block!important;}" +
+          ".feed-compose__inner .tasks-date__list.expanded .js-tasks-date-preset{display:block!important;}" +
+          ".feed-compose__inner .tasks-date__list.expanded .task-date-field-wrapper{display:block!important;}" +
+          ".tasks-date__list.expanded:not(.js-is-new) .js-tasks-date-preset," +
+          ".tasks-date__list.expanded:not(.js-is-new) .task-date-field-wrapper{display:none!important;}" +
+          (!$this.settings.params.allow_recreate
+            ? ".card-task__clone{display:none!important;}"
+            : "") +
+          "</style>" +
+          '<div style="display:none;" id="cf5stoptransfertasks"></div>'
+      );
+    }
+
+    // To-do line (kanban)
+    if (APP.getV3WidgetsArea() == "todo.list") {
+      $(".todo-line__item").on("mousedown.f5TaskNoTransfer", function (e) {
+        return false;
+      });
+
+      var config = {
+        attributes: true,
+        childList: true,
+        characterData: true,
+      };
+
+      $(".pipeline_items__list").each(function () {
+        var target = this;
+        var observer = new MutationObserver(function (mutations) {
+          mutations.forEach(function (mutation) {
+            $(".todo-line__item").on("mousedown.f5TaskNoTransfer", function (e) {
+              return false;
+            });
+          });
+        });
+
+        observer.observe(target, config);
+      });
+    }
+
+    $("body").on("mousedown.f5TaskNoTransfer", ".tasks-date__caption", function () {
+      if ($(this).closest(NEW_TASK_DATE_SELECTOR).length) {
+        return;
+      }
+      if ($(".card-task__buttons").find("button").attr("id")) {
+        $(".tasks-date__wrapper-inner")
+          .find(".tasks-date__list.custom-scroll")
+          .css("display", "none");
+        $(".tasks-date__wrapper-inner")
+          .find(".tasks-date__calendar.custom-scroll")
+          .css("display", "none");
+        $(".tasks-date__wrapper-inner")
+          .find(".tasks-date__datetime")
+          .css("padding-left", "0px");
+        $(".tasks-date__controls")
+          .find("input[name='date']")
+          .attr("readonly", "readonly");
+      }
+    });
+    $("body").on("mousedown.f5TaskNoTransfer", ".list-row__cell-edit-buttons", function () {
+      if ($(this).parent().attr("data-field-code") == "creator") {
+        $(this).css("pointer-events", "none");
+      }
+    });
+    $("body").on("mousedown.f5TaskNoTransfer", "div[data-type=change_task_date]", function () {
+      $(this).css("pointer-events", "none");
+      $(this).css("display", "none");
+    });
+  };
+
+  TaskNoTransfer.prototype.startEnableHours_v2 = function ($taskForm) {
+    if (!$taskForm || !$taskForm.length) {
+      return;
+    }
+
+    $taskForm
+      .find(".tasks-date__list.custom-scroll")
+      .css("display", "none");
+
+    $taskForm
+      .find(".tasks-date__calendar.custom-scroll")
+      .css("display", "none");
+
+    $taskForm
+      .find(".tasks-date__datetime")
+      .css("padding-left", "0px");
+
+    $taskForm
+      .find(".tasks-date__controls")
+      .find("input[name='date']")
+      .attr("readonly", "readonly");
+  };
+
+  TaskNoTransfer.prototype.startFull_v2 = function ($taskForm) {
+    if (!$taskForm || !$taskForm.length) {
+      return;
+    }
+
+    if (!$("#task-no-transfer-style-v2").length) {
+      $("body").append(`
+        <style id="task-no-transfer-style-v2" class="f5-task-no-transfer-style">
+          .f5_task_no_transfer_no_recreate .card-task__clone {
+            display: none !important;
+          }
+        </style>
+      `);
+    }
+
+    if (this.settings.params.allow_recreate === false) {
+      const $taskCard = $taskForm.closest(".card-task");
+
+      ($taskCard.length ? $taskCard : $taskForm)
+        .addClass("f5_task_no_transfer_no_recreate");
+    }
+  };
+
+  TaskNoTransfer.prototype.startFull_v1 = function () {
+    let $this = this;
+
+    $("body").append(
+      '<style class="f5-task-no-transfer-style">.feed-note-wrapper_first-task .tasks-date__list.expanded{display:block!important;}' +
+        "body > .tasks-date__list.expanded:not(.js-is-new){display:none!important;}" +
+        ".tasks-date__list.expanded:not(.js-is-new){display:none!important;} " +
+        (!$this.settings.params.allow_recreate
+          ? ".card-task__clone{display:none!important;}"
+          : "") +
+        " </style>" +
+        '<div style="display:none;" id="cf5stoptransfertasks"></div>'
+    );
+
+    // To-do line
+    if (APP.getV3WidgetsArea() == "todo.list") {
+      $(".todo-line__item").on("mousedown.f5TaskNoTransfer", function (e) {
+        return false;
+      });
+
+      var config = {
+        attributes: true,
+        childList: true,
+        characterData: true,
+      };
+
+      $(".pipeline_items__list").each(function () {
+        var target = this;
+        var observer = new MutationObserver(function (mutations) {
+          mutations.forEach(function (mutation) {
+            $(".todo-line__item").on("mousedown.f5TaskNoTransfer", function (e) {
+              return false;
+            });
+          });
+        });
+
+        observer.observe(target, config);
+      });
+    }
+
+    // Calendar
+    if (
+      APP.getV3WidgetsArea() == "" &&
+      APP.getWidgetsArea() == "todo-calendar"
+    ) {
+      $(".fc-event-container").on("mousedown.f5TaskNoTransfer", function (e) {
+        return false;
+      });
+
+      let observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          $(".fc-event-container").on("mousedown.f5TaskNoTransfer", function (e) {
+            return false;
+          });
+        });
+      });
+
+      // передаём в качестве аргументов целевой элемент и его конфигурацию
+      observer.observe(document.getElementById("todo-calendar"), {
+        attributes: true,
+        childList: true,
+        characterData: true,
+      });
+    }
+
+    if (
+      APP.isCard() &&
+      ["contacts", "leads", "companies"].indexOf(APP.getBaseEntity()) > -1
+    ) {
+      $(".tasks-date__caption").on("click.f5TaskNoTransfer", function (e) {
+        if ($(this).closest(NEW_TASK_DATE_SELECTOR).length) {
+          return;
+        }
+        return false;
+      });
+    }
+
+    $("body").on("mousedown.f5TaskNoTransfer", ".list-row__cell-edit-buttons", function () {
+      if ($(this).parent().attr("data-field-code") == "creator") {
+        $(this).css("pointer-events", "none");
+      }
+    });
+
+    $("body").on("mousedown.f5TaskNoTransfer", "div[data-type=change_task_date]", function () {
+      $(this).css("pointer-events", "none");
+      $(this).css("display", "none");
+    });
+  };
+
+  function processParams(savedParams, prop) {
+    if (savedParams.hasOwnProperty(prop)) {
+      let propValue = savedParams[prop];
+      if (propValue instanceof Object) {
+        propValue = Object.keys(propValue).map((key) => propValue[key]);
+      }
+      if (Array.isArray(propValue)) {
+        return propValue.reduce((result, item) => {
+          const key = Object.keys(item)[0];
+          result[key] = item[key].map(Number);
+          return result;
+        }, {});
+      } else {
+        // Handle the case when propValue is not an array
+        // It could be an object, string, or any other data type
+        // You might want to return or handle it accordingly
+        return null; // Or some other appropriate value or behavior
+      }
+    }
+    return null;
+  }
+
+  function handlePipelineGroupClick(selector) {
+    $(selector)
+      .children(".f5_platform-pipeline-group-checkbox")
+      .off("click")
+      .on("click", function (e) {
+        const target = $(e.currentTarget);
+        const pipelineCheckbox = target.find("input");
+        const statusBlocks = target.parent().find("input").slice(1);
+        statusBlocks.prop("checked", pipelineCheckbox.prop("checked"));
+      });
+  }
+
+  function processPipelineCheckboxes(selector) {
+    const targetArray = [];
+    $(selector).each(function () {
+      const pipelineId = $(this).attr("data-group");
+      const statusesId = $(this)
+        .find("input:checked.js-f5_platform-status-checkbox")
+        .map(function () {
+          return +$(this).val();
+        })
+        .get();
+      targetArray.push({ [+pipelineId]: statusesId });
+    });
+
+    return targetArray;
+  }
+
+  function processCheckedCheckboxes(selector) {
+    const targetArray = [];
+    $(selector)
+      .find(".checkboxes_dropdown__list__wrapper__inner")
+      .find("input.js-item-checkbox:checked")
+      .each(function () {
+        targetArray.push(+$(this).val());
+      });
+    return targetArray;
+  }
+
+  async function processTasksAndLeads() {
+    let taskIds = [];
+    let leadIds = [];
+    const currentArea =
+      APP.getV3WidgetsArea() || obj.amo_key === APP.getWidgetsArea();
+    if (currentArea === "todo.list") {
+      const $leadWrappers = $(".todo-line__item").find(
+        ".todo-line__item-lead-wrapper"
+      );
+      let leadIds = [];
+      if ($leadWrappers.length > 0) {
+        $leadWrappers.each(function (i) {
+          const iterableBlock = $(this);
+          const leadBlock = iterableBlock.find("a");
+          const href = leadBlock.attr("href");
+          if (href && href.includes("leads")) {
+            const leadId = href.replace(/\D/g, "");
+            if (!leadIds.includes(leadId.toString())) {
+              leadIds.push(leadId);
+            }
+          }
+        });
+      }
+      $(".todo-line__item").each(function (i) {
+        tasksIds.push($(this).attr("data-id"));
+      });
+    } else if (currentArea === "todo.calendar") {
+      $(".list-row")
+        .slice(1)
+        .each(function () {
+          taskIds.push(this.getAttribute("data-id"));
+          const hrefBlock = $(this).find(".js-navigate-link");
+          if (hrefBlock) {
+            const href = hrefBlock.attr("href");
+            if (href.includes("leads")) {
+              const leadId = href.replace(/\D/g, "");
+              if (!leadIds.includes(leadId.toString())) {
+                leadIds.push(leadId);
+              }
+            }
+          }
+        });
+    } else if (currentArea === "todo.calendar") {
+      const calendar = $("#todo-calendar").fullCalendar("getCalendar");
+      const itemsInCalendar = calendar.getEventCache();
+      for (const itemInCalendar of itemsInCalendar) {
+        taskIds.push(itemInCalendar.id);
+        const uri = itemInCalendar.linked.uri;
+        if (uri && uri.includes("leads")) {
+          const leadId = uri.replace(/\D/g, "");
+          if (!leadIds.includes(leadId.toString())) {
+            leadIds.push(leadId);
+          }
+        }
+      }
+    }
+
+    return {
+      leads: await fetchLeadsData(leadIds),
+      tasks: await fetchTasksData(taskIds),
+    };
+  }
+
+  function generateApiString(idsArray, endPoint) {
+    if (!Array.isArray(idsArray) || idsArray.length === 0) {
+      return "";
+    }
+
+    const apiEndpoint = `/api/v4/${endPoint}`;
+    const filterParams = idsArray
+      .map((id, index) => `filter[id][${index}]=${id}`)
+      .join("&");
+
+    return `${apiEndpoint}?${filterParams}`;
+  }
+
+  async function fetchData(leadIds, type) {
+    try {
+      const request = await $.ajax({
+        type: "GET",
+        cache: true,
+        headers: {
+          "X-Requested-with": "XMLHttpRequest",
+        },
+        url: generateApiString(leadIds, type),
+        crossDomain: true,
+      });
+
+      return request._embedded[type];
+    } catch (error) {
+      console.trace("An error occurred");
+      return false;
+    }
+  }
+
+  async function fetchLeadsData(leadIds) {
+    return await fetchData(leadIds, "leads");
+  }
+
+  async function fetchTasksData(taskIds) {
+    return await fetchData(taskIds, "tasks");
+  }
+
+  function checkForbiddenTransfer(
+    taskData,
+    leadData,
+    pipelinesForbiddenTransfer
+  ) {
+    if (
+      taskData?.entity_type === "contacts" ||
+      taskData?.entity_type === "companies"
+    ) {
+      return true;
+    }
+
+    return leadData && pipelinesForbiddenTransfer
+      ? pipelinesForbiddenTransfer[leadData.pipeline_id]?.includes(
+          leadData.status_id
+        )
+      : false;
+  }
+
+  function checkAllowDateTransfer(taskData, taskTypesAllowDateTransfer) {
+    return Array.isArray(taskTypesAllowDateTransfer)
+      ? taskTypesAllowDateTransfer.includes(taskData.task_type_id + "")
+      : false;
+  }
+
+  // allowRecreate — разрешено закрытие быстрой постановкой следующей задачи: только тогда её дата
+  // остаётся свободной, иначе через неё можно обойти запрет переноса
+  function blockTaskDateControls(allowRecreate) {
+    const freeSelector = allowRecreate ? NEW_TASK_DATE_SELECTOR : ".feed-compose";
+    const isNewTaskControl = function () {
+      return $(this).closest(freeSelector).length === 0;
+    };
+    $(".tasks-date__wrapper-inner").filter(isNewTaskControl).css("display", "none");
+    $(".tasks-date__controls")
+      .filter(isNewTaskControl)
+      .find("input")
+      .attr("readonly", "readonly");
+  }
+
+  function cardResetBlock() {
+    $('style.f5-task-no-transfer-style').not('#task-no-transfer-style-v2').remove();
+    $('#cf5stoptransfertasks').remove();
+
+    $('body').off('mousedown.f5TaskNoTransfer', '.tasks-date__caption');
+    $('body').off('mousedown.f5TaskNoTransfer', '.list-row__cell-edit-buttons');
+    $('body').off('mousedown.f5TaskNoTransfer', 'div[data-type=change_task_date]');
+    $('.tasks-date__caption').off('click.f5TaskNoTransfer');
+
+    $('.tasks-date__wrapper-inner').css('display', '');
+    $('.tasks-date__controls').find('input').removeAttr('readonly');
+    $('.tasks-date__list.custom-scroll, .tasks-date__calendar.custom-scroll').css('display', '');
+    $('.tasks-date__datetime').css('padding-left', '');
+  }
+
+  function getCurrentCardLead() {
+    if (!APP.isCard() || APP.getBaseEntity() !== "leads") {
+      return null;
+    }
+    const card = APP.data.current_card;
+    const attributes = card?.model?.attributes || {};
+    const statusId = +attributes["lead[STATUS]"];
+    const pipelineId = +attributes["lead[PIPELINE_ID]"];
+    if (!+card?.id || !statusId || !pipelineId) {
+      return null;
+    }
+    return { id: +card.id, pipeline_id: pipelineId, status_id: statusId };
+  }
+
+  function addItemToArray(arr, element) {
+    if (element && !arr.includes(element)) {
+      arr.push(element);
+    }
+    return arr;
+  }
+
+  function removeItemToArray(arr, element) {
+    const index = arr.indexOf(element);
+    if (index !== -1) {
+      arr.splice(index, 1);
+    }
+    return arr;
+  }
+
+  function getLeadIdFromUri(uri) {
+    if (uri && uri.includes("leads")) {
+      return +uri.replace(/\D/g, "");
+    }
+    return null;
+  }
+
+  async function ensureTasksData(tasksData, taskIds) {
+    const loadedIds = new Set(tasksData.map(task => String(task.id)));
+
+    const missingIds = taskIds.filter(id => !loadedIds.has(String(id)));
+
+    if (!missingIds.length) {
+        return tasksData;
+    }
+
+    const newTasks = await fetchTasksData(missingIds);
+
+    if (!newTasks) {
+        return tasksData;
+    }
+
+    return [...tasksData, ...newTasks];
+}
+
+  return TaskNoTransfer;
+});

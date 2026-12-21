@@ -1,0 +1,518 @@
+define([
+    'jquery',
+    'moment',
+], function ($, moment) {
+    let Yclients = function (options) {
+        let self       = this;
+        let recordId   = null;
+        let recordData = {};
+        options = $.extend({
+            container  : null,
+            utils      : null,
+            amo_domain : null,
+            SELF       : null,
+        }, options);
+        this.init = function (leadId, loaderShow, data) {
+            loaderShow = typeof loaderShow !== 'undefined' ? loaderShow : false;
+            data       = typeof data !== 'undefined' ? data : {};
+            if (loaderShow) {
+                options.utils.loader(true);
+            }
+            $.get(options.utils.getUrl('lead', 'init'), {
+                'lead_id': leadId,
+            }).done(function (response) {
+                if (response.success) {
+                    recordData = response.data;
+                    if (response.data.type === 'entry') {
+                        let status = options.SELF.i18n('advanced.client_recorded');
+                        switch (response.data.data.attendance) {
+                            case 1:
+                                status = options.SELF.i18n('advanced.client_came');
+                                break;
+                            case -1:
+                                status = options.SELF.i18n('advanced.client_did_not_come');
+                                break;
+                            case 2:
+                                status = options.SELF.i18n('advanced.client_confirmed');
+                                break;
+                        }
+                        let names = '';
+                        if (response.data.data.services.length > 0) {
+                            for (let key in response.data.data.services) {
+                                names += response.data.data.services[key].title + '<br>';
+                            }
+                        }
+                        options.utils.getTemplatePromise('entry').then(template => {
+                            $(options.container).html(
+                                template.render({
+                                    record_id    : response.data.data.id,
+                                    staff_name   : response.data.data.staff.name,
+                                    service_name : names,
+                                    date         : response.data.data.date,
+                                    comment      : response.data.data.comment,
+                                    moment       : moment,
+                                    status       : status,
+                                    multi        : response.data.data.activity_id,
+                                }),
+                            );
+                        });
+                    } else if (response.data.type === 'record') {
+                        options.utils.getTemplatePromise('record').then(template => {
+                            $(options.container).html(
+                                template.render({
+                                    fullname        : (
+                                        typeof data.fullname !== 'undefined' ? data.fullname : response.data.fullname
+                                    ),
+                                    phone           : (
+                                        typeof data.phone !== 'undefined' ? data.phone : response.data.phone
+                                    ),
+                                    email           : (
+                                        typeof data.email !== 'undefined' ? data.email : response.data.email
+                                    ),
+                                    notify_by_sms   : (
+                                        typeof data.notify_by_sms !== 'undefined' ? data.notify_by_sms : null
+                                    ),
+                                    notify_by_email : (
+                                        typeof data.notify_by_email !== 'undefined' ? data.notify_by_email : null
+                                    ),
+                                    comment         : (
+                                        typeof data.comment !== 'undefined' ? data.comment : null
+                                    ),
+                                    is_editing      : false,
+                                }),
+                            );
+                        });
+                    }
+                } else {
+                    options.utils.getTemplatePromise('error').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                error_text: response.error
+                            }),
+                        );
+                    });
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                if (loaderShow) {
+                    options.utils.loader(false);
+                }
+            });
+        };
+        this.company = function (companies, edit) {
+            options.utils.loader(true);
+            options.utils.getTemplatePromise('company').then(template => {
+                $(options.container).html(
+                    template.render({
+                        companies  : companies,
+                        is_editing : edit
+                    })
+                );
+            });
+        };
+        this.select_type = function () {
+            options.utils.loader(true);
+            options.utils.getTemplatePromise('select_type').then(template => {
+                $(options.container).html(
+                    template.render()
+                );
+            });
+        };
+        this.staff = function (companyId, edit) {
+            options.utils.loader(true);
+            $.get(options.utils.getUrl('lead', 'staff'), {
+                'company_id' : companyId,
+            }).done(function (response) {
+                if (response.success) {
+                    options.utils.getTemplatePromise('staff').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                staffs     : response.data,
+                                is_editing : edit
+                            })
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.service = function (companyId, staffId, isMulti, edit) {
+            options.utils.loader(true);
+            let action = isMulti ? 'multi_services' : 'service';
+            let params = {
+                company_id: companyId,
+            };
+            if (staffId) {
+                params.staff_id = staffId;
+            }
+            $.get(
+                options.utils.getUrl('lead', action),
+                params
+            ).done(function (response) {
+                if (response.success) {
+                    var services = {};
+                    var categories = {};
+                    var currency = response.data.company.currency_short_title;
+                    var isPrefixedCurrency = currency === '$' || currency === '€';
+                    var prefix = isPrefixedCurrency ? currency : '';
+                    var postfix = isPrefixedCurrency ? '' : ' ' + currency;
+                    for (var category in response.data.category) {
+                        services[response.data.category[category].id] = [];
+                        categories[response.data.category[category].id] = response.data.category[category].title;
+                        for (var service in response.data.services) {
+                            if (response.data.services[service].category_id === response.data.category[category].id) {
+                                let serviceInfo = response.data.services[service];
+                                if (serviceInfo.price_max === serviceInfo.price_min) {
+                                    serviceInfo.priceStr = prefix + serviceInfo.price_max + postfix;
+                                } else {
+                                    serviceInfo.priceStr = prefix + serviceInfo.price_min + ' - ' + serviceInfo.price_max + postfix;
+                                }
+                                services[response.data.category[category].id].push(serviceInfo);
+                            }
+                        }
+                    }
+                    for (var i in services) {
+                        if (services[i].length === 0) {
+                            delete services[i];
+                        }
+                    }
+                    let templateName = isMulti ? 'service': 'new_service';
+                    options.utils.getTemplatePromise(templateName).then(template => {
+                        $(options.container).html(
+                            template.render({
+                                services   : services,
+                                categories : categories,
+                                is_editing : edit,
+                                self       : options.SELF
+                            })
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.event = function (companyId, serviceId, date) {
+            options.utils.loader(true);
+            $.get(options.utils.getUrl('lead', 'multi_records'), {
+                company_id : companyId,
+                service_id : serviceId,
+                date       : date,
+            }).done(function (response) {
+                if (response.success) {
+                    options.utils.getTemplatePromise('event').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                events : response.data,
+                                moment : moment,
+                            })
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.date = function (companyId, staffId, serviceId, isMulti, edit) {
+            options.utils.loader(true);
+            let action = 'two_month_dates';
+            let params = {};
+            if (staffId) {
+                params.company_id = companyId;
+                params.staff_id   = staffId;
+                params.service_id = serviceId;
+                action            = (isMulti) ? 'get_dates_multi_records' : 'date';
+            }
+            $.get(
+                options.utils.getUrl('lead', action),
+                params
+            ).done(function (response) {
+                if (response.success) {
+                    options.utils.getTemplatePromise('date').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                booking_dates : response.data,
+                                moment        : moment,
+                                is_editing    : edit
+                            })
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.time = function (companyId, staffId, serviceId, date, edit) {
+            options.utils.loader(true);
+            $.get(options.utils.getUrl('lead', 'time'), {
+                company_id : companyId,
+                staff_id   : staffId,
+                service_id : serviceId,
+                date       : date,
+            }).done(function (response) {
+                if (response.success) {
+                    options.utils.getTemplatePromise('time').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                times       : response.data,
+                                is_editing  : edit,
+                                current_day : response.data[0].datetime.split('T')[0],
+                                moment      : moment,
+                            }),
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.labels = function(companyId, edit) {
+            options.utils.loader(true);
+            $.get(options.utils.getUrl('lead', 'labels'), {
+                company_id : companyId,
+                amo_domain : options.amo_domain
+            }).done(function (response) {
+                if (response.success) {
+                    options.utils.getTemplatePromise('labels').then(template => {
+                        $(options.container).html(
+                            template.render({
+                                labels     : response.data,
+                                is_editing : edit
+                            })
+                        );
+                    });
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                options.utils.loader(false);
+            });
+        };
+        this.confirm = function (
+            companyTitle,
+            fullname,
+            phone,
+            email,
+            notifyBySms,
+            notifyByEmail,
+            comment,
+            staffName,
+            serviceName,
+            date,
+            time,
+            is_editing,
+            isMulti
+        ) {
+            options.utils.loader(true);
+            options.utils.getTemplatePromise('confirm').then(template => {
+                $(options.container).html(
+                    template.render({
+                        'company_title'   : companyTitle,
+                        'fullname'        : fullname,
+                        'phone'           : phone,
+                        'email'           : email,
+                        'notify_by_sms'   : notifyBySms,
+                        'notify_by_email' : notifyByEmail,
+                        'comment'         : comment,
+                        'staff_name'      : staffName,
+                        'service_name'    : serviceName,
+                        'date'            : date,
+                        'time'            : time,
+                        'is_multi'        : isMulti,
+                        'moment'          : moment,
+                        'is_editing'      : is_editing
+                    })
+                );
+                options.utils.loader(false);
+            });
+        };
+        this.record = function (
+            leadId,
+            companyId,
+            companyTitle,
+            fullname,
+            phone,
+            email,
+            notifyBySms,
+            notifyByEmail,
+            comment,
+            staffId,
+            staffName,
+            serviceId,
+            seanceLength,
+            date,
+            time,
+            eventId,
+            labels
+        ) {
+            options.utils.loader(true);
+            $.post(options.utils.getUrl('lead', 'record'), {
+                lead_id         : leadId,
+                company_id      : companyId,
+                company_title   : companyTitle,
+                staff_id        : staffId,
+                staff_name      : staffName,
+                service_id      : serviceId,
+                seance_length   : seanceLength,
+                date            : date,
+                time            : time,
+                fullname        : fullname,
+                phone           : phone,
+                email           : email,
+                notify_by_sms   : notifyBySms,
+                notify_by_email : notifyByEmail,
+                comment         : comment,
+                manager_name    : APP.constant('user').name,
+                event_id        : eventId,
+                labels          : labels
+            }).done(function (response) {
+                if (response.success) {
+                    self.init(leadId, false);
+                } else {
+                    options.utils.loader(false);
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.loader(false);
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            });
+        };
+        this.delete = function (leadId) {
+            options.utils.loader(true);
+            let names = [];
+            if (recordData.data.services.length > 0) {
+                for (let key in recordData.data.services) {
+                    names.push(recordData.data.services[key].title);
+                }
+            }
+            $.post(options.utils.getUrl('lead', 'delete'), {
+                company_id   : recordData.data.company_id,
+                date         : recordData.data.date,
+                staff_name   : recordData.data.staff.name,
+                service_name : names === [] ? options.SELF.i18n('advanced.service_not_specified') : names,
+                lead_id      : leadId,
+            }).done(function (response) {
+                if (response.success) {
+                    self.init(leadId, false);
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.loader(false);
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            });
+        };
+        this.edit = function (leadId, loaderShow) {
+            loaderShow = typeof loaderShow !== 'undefined' ? loaderShow : false;
+            if (loaderShow) {
+                options.utils.loader(true);
+            }
+            $.get(options.utils.getUrl('lead', 'init'), {
+                lead_id: leadId,
+            }).done(function (response) {
+                if (response.success) {
+                    if (response.data.type === 'entry') {
+                        recordId = response.data.data.id;
+                        options.utils.getTemplatePromise('record').then(template => {
+                            $(options.container).html(
+                                template.render({
+                                    fullname       : response.data.data.client.name,
+                                    phone          : response.data.data.client.phone,
+                                    email          : response.data.data.client.email,
+                                    comment        : response.data.data.comment,
+                                    is_editing     : true,
+                                    disabled       : 'disabled',
+                                    class_disabled : 'input-disabled'
+                                })
+                            );
+                        });
+                    }
+                } else {
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            }).always(function () {
+                if (loaderShow) {
+                    options.utils.loader(false);
+                }
+            });
+        };
+        this.editing = function (
+            leadId,
+            companyId,
+            companyTitle,
+            fullname,
+            phone,
+            email,
+            notifyBySms,
+            notifyByEmail,
+            comment,
+            staffId,
+            staffName,
+            serviceId,
+            seanceLength,
+            date,
+            time,
+            eventId
+        ) {
+            options.utils.loader(true);
+            $.post(options.utils.getUrl('lead', 'edit'), {
+                lead_id         : leadId,
+                company_id      : companyId,
+                record_id       : recordId,
+                company_title   : companyTitle,
+                staff_id        : staffId,
+                staff_name      : staffName,
+                service_id      : serviceId,
+                seance_length   : seanceLength,
+                date            : date,
+                time            : time,
+                fullname        : fullname,
+                phone           : phone,
+                email           : email,
+                notify_by_sms   : notifyBySms,
+                notify_by_email : notifyByEmail,
+                comment         : comment,
+                manager_name    : APP.constant('user').name,
+                event_id        : eventId
+            }).done(function (response) {
+                if (response.success) {
+                    self.init(leadId, false);
+                } else {
+                    options.utils.loader(false);
+                    options.utils.error(response.error);
+                }
+            }).fail(function () {
+                options.utils.loader(false);
+                options.utils.error(options.SELF.i18n('errors.server_error'));
+            });
+        };
+    };
+    return Yclients;
+});

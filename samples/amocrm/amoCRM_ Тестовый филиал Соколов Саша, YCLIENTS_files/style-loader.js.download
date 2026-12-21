@@ -1,0 +1,27 @@
+define([], function () {
+  const loading = new Map()
+  return function loadStyles (widget, files, identity) {
+    return Promise.all(files.map(file => {
+      file = typeof file === 'string' ? { name: file } : file
+      let id = 'roydis-style-' + identity + '-' + file.name
+      let href = widget.params.path + '/assets/css/' + file.name + '.css?v=' + widget.get_version()
+      let key = id + ':' + href
+      if (loading.has(key)) return loading.get(key)
+      let promise = new Promise((resolve, reject) => {
+      let existing = document.getElementById(id)
+      if (existing && existing.getAttribute('href') === href && existing.sheet) { resolve(); return }
+      if (existing) existing.remove()
+      let link = document.createElement('link')
+      link.id = id
+      link.rel = 'stylesheet'
+      link.href = href
+      link.onload = () => { clearTimeout(timer); resolve() }
+      link.onerror = () => { clearTimeout(timer); link.remove(); reject(new Error('Roydis stylesheet unavailable')) }
+      let timer = setTimeout(() => { link.remove(); reject(new Error('Roydis stylesheet timed out')) }, 30000)
+      document.head.appendChild(link)
+      }).catch(error => { loading.delete(key); throw error })
+      loading.set(key, promise)
+      return promise
+    }))
+  }
+})

@@ -1,0 +1,69 @@
+.tippy-box[data-theme~="superbuttons"] {
+    background-color: var(--palette-background-default, #F5F5F5);
+    border-radius: 9px;
+    box-shadow: 2px 3px 14px rgb(0 0 0 / 10%);
+    border: 1px solid var(--palette-border-primary, #e8eaeb);
+}
+
+.tippy-box[data-theme~="superbuttons"] .tippy-content {
+    color: var(--palette-text-primary, #363b44);
+    padding: 8px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: opacity 0.2s;
+    max-height: 500px;
+    min-width: 200px;
+    white-space: break-spaces;
+    text-overflow: ellipsis;
+}
+
+.tippy-box[data-theme~="superbuttons"][data-placement^="top"] > .tippy-arrow:before {
+    bottom: -8px;
+    border: 1px solid var(--palette-border-primary, #e8eaeb);
+    border-right: none;
+    border-top: none;
+    background-color: var(--palette-background-default, #F5F5F5);
+    content: "";
+    width: 12px;
+    height: 12px;
+    position: absolute;
+    transform: rotate(-45deg);
+    box-sizing: border-box;
+}
+
+.tippy-box[data-theme~="superbuttons"][data-placement^="bottom"] > .tippy-arrow:before {
+    top: -17px;
+    border: 1px solid var(--palette-border-primary, #e8eaeb);
+    border-right: none;
+    border-top: none;
+    background-color: var(--palette-background-default, #F5F5F5);
+    content: "";
+    width: 12px;
+    height: 12px;
+    position: absolute;
+    transform: rotate(135deg);
+    box-sizing: border-box;
+}
+
+.tippy-box[data-theme~="superbuttons"][data-placement^="right"] > .tippy-arrow:before {
+    left: -8px;
+    top: 6px;
+    border: 1px solid var(--palette-border-primary, #e8eaeb);
+    border-right: none;
+    border-top: none;
+    background-color: var(--palette-background-default, #F5F5F5);
+    content: "";
+    width: 12px;
+    height: 12px;
+    position: absolute;
+    transform: rotate(45deg);
+    box-sizing: border-box;
+}
+
+.tippy-box[data-theme~="superbuttons"] > .tippy-backdrop {
+    background-color: var(--palette-background-default, #fff);
+}
+
+.tippy-box[data-theme~="superbuttons"] > .tippy-svg-arrow {
+    fill: var(--palette-background-default, #fff);
+}

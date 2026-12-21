@@ -1,0 +1,17 @@
+define(['backbone', 'moment', './../utils/container.js', './../models/Uploader.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {Backbone.Collection} Backbone.Collection
+     * @param {moment} moment
+     * @param {Container} Container
+     * @param {Uploader} Uploader
+     * @return {UploaderCollection}
+     */
+    function (Backbone, moment, Container, Uploader) {
+        return Backbone.Collection.extend({
+            model: function (attrs, options) {
+                return new Uploader(attrs, options);
+            },
+        });
+    }
+)

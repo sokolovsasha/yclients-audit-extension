@@ -1,0 +1,248 @@
+define(['jquery', 'lib/components/base/modal', 'lib/components/base/confirm'], function ($, Modal, Confirm) {
+    return function (Widget) {
+        let self          = this;
+        let defaultParams = null;
+
+        this.id = function (postfix = '', hash = true) {
+            return `${hash ? '#' : ''}${Widget.widgetName}_widget${postfix ? '_' + postfix : ''}`;
+        };
+
+        this.appendCss = function (fileName, isFullPath = false) {
+            const fullPath = isFullPath ? fileName : `${Widget.params.path}/css/${fileName}.css`;
+
+            if ($(`link[href="${fullPath}"]`).length) {
+                return false;
+            }
+
+            $('head').append(`<link rel="stylesheet" href="${fullPath}" type="text/css"/>`);
+
+            return true;
+        };
+
+        this.get8DefaultParams = () => {
+            let domain = AMOCRM.widgets.system.domain.match(/[^\.]+\.[^\.]+$/i);
+            if (!defaultParams) {
+                defaultParams = {
+                    user_id     : AMOCRM.constant('user').id,
+                    amo_email   : AMOCRM.constant('user').login,
+                    amo_domain  : AMOCRM.constant('account').subdomain,
+                    main_domain : domain ? domain.shift() : null,
+                    account_id  : AMOCRM.constant('account').id,
+                    lang        : AMOCRM.lang_id,
+                };
+            }
+
+            return defaultParams;
+        };
+
+        this.getUrl = function (controller, method, general = false) {
+            
+            if (general) {
+                return `https://v2.widget8.ru/${controller}/${method}`;
+            } else {
+                return `https://v2.widget8.ru/${Widget.widgetName}/${controller}/${method}`;
+            }
+
+        };
+
+        this.get = function (url, query = {}) {
+            return new Promise(((resolve, reject) => {
+                $.get(url, query).done(resolve).fail(reject);
+            }));
+        };
+
+        this.get8 = function (controller, method, general = false, params = {}) {
+            params = $.extend(params, self.get8DefaultParams());
+
+            return new Promise((resolve, reject) => {
+                self.get(self.getUrl(controller, method, general), params).then(response => {
+                    return self.processResponse(response) ? resolve(response.data) : reject(response.error);
+                }).catch(() => reject());
+            });
+        };
+
+        this.post = function (url, query = {}) {
+            return new Promise(((resolve, reject) => {
+                $.post(url, query).done(resolve).fail(reject);
+            }));
+        };
+
+        this.post8 = function (controller, method, params = {}, isJson = false, general = false) {
+            params = $.extend(params, self.get8DefaultParams());
+
+            return new Promise((resolve, reject) => {
+                self.post(self.getUrl(controller, method, general), isJson ? JSON.stringify(params) : params).then(response => {
+                    return self.processResponse(response) ? resolve(response.data) : reject();
+                }).catch(() => reject());
+            });
+        };
+
+        this.processResponse = function (response) {
+            if (!response.success) {
+                if (response.data === 'account_disabled' || response.data === 'widget_disabled') {
+                    if (self.isAdmin()) {
+                        self.error();
+                    }
+
+                    return false;
+                }
+
+                if (response.error) {
+                    self.error(response.error);
+
+                    return false;
+                }
+
+                self.error(Widget.langs.error.server_error);
+            }
+
+            return true;
+        };
+
+        this.isAdmin = function () {
+            return AMOCRM.constant('managers')[AMOCRM.constant('user').id].is_admin === 'Y';
+        };
+
+        this.createConfirmModal = function (text, params = {}) {
+            return new Promise(function (resolve) {
+                new Confirm({
+                    disable_overlay_click : params.disable_overlay_click || true,
+                    accept_text           : params.accept_text || 'Да',
+                    decline_text          : params.decline_text || 'Нет',
+                    button_class          : params.button_class || '',
+                    no_cancel             : params.no_cancel || false,
+                    message               : [{text : params.subtext}],
+                    text                  : text,
+                    accept() {
+                        resolve(true);
+                        this.destroy();
+                    },
+                    destroy() {
+                        resolve(false);
+                    },
+                });
+            });
+        };
+
+        this.confirmModal = function (text, params = {}, onAccept, onDecline) {
+            return new Confirm({
+                disable_overlay_click : params.disable_overlay_click || true,
+                accept_text           : params.accept_text  || Widget.i18n('common.yes'),
+                decline_text          : params.decline_text || Widget.i18n('common.no'),
+                button_class          : params.button_class || '',
+                no_cancel             : params.no_cancel    || false,
+                message               : [{text : params.subtext}],
+                text                  : text,
+                init: function () {
+                    typeof params.init === 'function' ? params.init() : null;
+                },
+                accept: function () {
+                    onAccept();
+
+                    this.destroy();
+                },
+                destroy: function () {
+                    if (!this.accepted) {
+                        onDecline();
+                    }
+
+                    if (typeof params.destroy === 'function') {
+                        params.destroy();
+                    }
+                }
+            });
+        };
+
+        this.error = function (text, header = Widget.langs.errors.general) {
+            AMOCRM.notifications.add_error({
+                header : header + '(' + Widget.langs.widget.name + ')',
+                text   : text,
+                date   : Math.ceil(Date.now() / 1000),
+            });
+        };
+
+        this.success = function (text, header = Widget.langs.info.loaded) {
+            AMOCRM.notifications.show_message({
+                header: header + '(' + Widget.langs.widget.name + ')',
+                text: text,
+                date: Math.ceil(Date.now() / 1000),
+                icon: Widget.params.path.substr(1) + '/images/logo_small.png'
+            });
+        };
+
+        this.getErrorModal = function (message) {
+            return new Modal({}).showError(message, false);
+        };
+
+        this.getSuccessModal = function (message, time = 5000) {
+            return new Modal({}).showSuccess(message, null, time);
+        };
+
+        this.chunkArray = function (myArray, chunkSize) {
+            let results = [];
+
+            while (myArray.length) {
+                results.push(myArray.splice(0, chunkSize));
+            }
+
+            return results;
+        };
+
+        this.getTemplate = function (template) {
+            return new Promise(resolve => {
+                return Widget.render({
+                    href      : Widget.baseTemplates + template + '.twig',
+                    base_path : '/',
+                    v         : Widget.params.version,
+                    load      : resolve,
+                }, {});
+            });
+        };
+
+        this.createModal = function (templateName = null, templateData = {}, options = {}) {
+            return new Promise(function (resolve) {
+                (templateName ? self.getTemplate(templateName) : Promise.resolve()).then(template => {
+                    Widget.modalWindow = new Modal({
+                        destroy         : function () {
+                            if (options.destroy) {
+                                options.destroy();
+                            }
+                            Widget.modalWindow = null;
+                        },
+                        default_overlay : options.default_overlay ? options.default_overlay : false,
+                        init            : function ($modalBody) {
+                            $modalBody.trigger('modal:loaded');
+
+                            if (options.attr) {
+                                $modalBody.attr(options.attr);
+                            }
+
+                            if (options.add_class) {
+                                $modalBody.addClass(options.add_class);
+                            }
+
+                            if (options.id) {
+                                $modalBody.attr('id', options.id);
+                            }
+
+                            if (options.css) {
+                                $modalBody.css(options.css);
+                            }
+
+                            if (template) {
+                                templateData.base_templates = Widget.baseTemplates;
+                                $modalBody.html(template.render(templateData));
+                            }
+
+                            $modalBody.trigger('modal:centrify');
+
+                            resolve($modalBody);
+                        },
+                    });
+                });
+            });
+        };
+
+        return this;
+    };
+});

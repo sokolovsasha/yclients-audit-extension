@@ -1,0 +1,100 @@
+define(['jquery'], function ($) {
+    return function (widget) {
+
+        /**
+         * Возвращает все связанные сделки.
+         *
+         * @return {Promise}
+         */
+        this.getLinkedLeads = async function (contactsId, companiesId) {
+            let contactIds    = [];
+            let companiesIds  = [];
+            let leadsIds      = new Set();
+            let currentLeadId = AMOCRM.data.current_card.id;
+            let emptyObject   = {
+                leads    : [],
+                contacts : [],
+            };
+
+            let allContacts  = undefined;
+            let allCompanies = undefined;
+
+            if (contactsId.length > 0) {
+                allContacts  = await $.get('/api/v4/contacts?limit=250&with=leads', {id : contactsId}).done(resp => resp);
+            }
+
+            if (companiesId.length > 0) {
+                allCompanies = await $.get('/api/v4/companies?limit=250&with=leads', {id : companiesId}).done(resp => resp);
+            }
+
+            allContacts  = allContacts === undefined || allContacts._embedded.contacts === undefined
+                ? [] : allContacts._embedded.contacts;
+            allCompanies = allCompanies === undefined || allCompanies._embedded.companies === undefined
+                ? [] : allCompanies._embedded.companies;
+
+            allContacts.forEach(el => {
+                contactIds.push(el.id);
+            });
+            allCompanies.forEach(el => {
+                companiesIds.push(el.id);
+            });
+
+            let contacts = allContacts.concat(allCompanies);
+
+            if (contacts.length === 0) {
+                return emptyObject;
+            }
+
+            for (let lead of contacts) {
+                let {_embedded : {leads}} = lead;
+
+                if (leads.length > 0) {
+                    for (let value of leads) {
+                        leadsIds.add(+value.id);
+                    }
+                }
+            }
+
+            leadsIds.delete(+currentLeadId);
+
+            if (leadsIds.length === 0) {
+                return (emptyObject);
+            }
+
+            return await widget.utils.get('/api/v4/leads?limit=250&with=contacts', ({id : [...leadsIds]}))
+                .then(({_embedded : {leads}}) => leads);
+
+        };
+
+        /**
+         * Функция фильтрации списков сделок по id контактов и
+         * id компаний
+         *
+         * @param leads
+         * @param lead
+         * @param ContactsID
+         * @param CompaniesID
+         * @return {*}
+         */
+        this.checkingById = (leads, lead, ContactsID, CompaniesID) => {
+
+            lead._embedded.contacts.forEach(contact => {
+                ContactsID.forEach(id => {
+                    if (contact.id === id) {
+                        leads.add(lead);
+                    }
+                });
+            });
+
+            lead._embedded.companies.forEach(companies => {
+                CompaniesID.forEach(id => {
+                    if (companies.id === id) {
+                        leads.add(lead);
+                    }
+                });
+            });
+
+            return leads;
+        };
+    };
+});

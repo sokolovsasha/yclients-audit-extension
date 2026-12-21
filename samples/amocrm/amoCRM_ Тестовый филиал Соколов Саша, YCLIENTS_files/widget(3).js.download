@@ -1,0 +1,75 @@
+define(function() {
+	return function() {
+		let $this = this,
+			F5;
+		let User = APP.constant('user');
+		let Account = APP.constant('account');
+
+		this.name = 'Finder';
+		this.version = 1;
+		this.host = 'widgets.comf5.ru';
+		this.url = 'https://' + $this.host;
+		this.language = APP.lang_id != 'ru' ? 'en' : 'ru';
+
+		this.script_url = null;
+		this.callbacks = {
+			render: function() {
+				$this.script_url = $this.params.path + '/vendor';
+				$this.active_users = $this.get_settings().active_users ? JSON.parse($this.get_settings().active_users) : {};
+				if (+$this.active_users[User.id] == 1) {
+					if ($this[$this.name]) {
+						$this[$this.name].initEverywhere();
+						return true;
+					}
+					require([
+						$this.script_url + '/lib/F5Finder.js',
+						$this.script_url + '/' + $this.name + '.js',
+						$this.script_url + '/lang/' + $this.language + '.js'
+					], function(F5Finder, WidgetClass, LangPack) {
+						F5 = new F5Finder($this);
+						$this[$this.name] = new WidgetClass($this, F5, LangPack);
+						$this[$this.name].initEverywhere();
+					});
+				}
+				return true;
+			},
+			init: function() {
+				return true;
+			},
+			bind_actions: function() {},
+			settings: function($modal_body) {
+				$(`.modal.${$this.params.widget_code} .modal-body`).addClass('hidden');
+				$modal_body.parent().addClass(`${$this.params.widget_code}_settings`);
+				require([
+					$this.script_url + '/lib/F5Finder.js',
+					$this.script_url + '/' + $this.name + '.js',
+					$this.script_url + '/lang/' + $this.language + '.js'
+				], function(F5Finder, WidgetClass, LangPack) {
+					F5 = new F5Finder($this);
+					$this[$this.name] = new WidgetClass($this, F5, LangPack);
+					$this[$this.name].initConfig();
+				});
+				return true;
+			},
+			onSave: function(settings) {
+				return $this[$this.name]._ensureConfig()
+					.then(config => config.onSave(settings));
+			},
+			destroy: function() {},
+			advancedSettings: function() {
+				if (APP.getWidgetsArea() == `advanced-settings:${$this.get_settings().widget_code}`) {
+					require([
+						$this.script_url + '/lib/F5Finder.js',
+						$this.script_url + '/' + $this.name + '.js',
+						$this.script_url + '/lang/' + $this.language + '.js'
+					], function(F5Finder, WidgetClass, LangPack) {
+						F5 = new F5Finder($this);
+						$this[$this.name] = new WidgetClass($this, F5, LangPack);
+						$this[$this.name].initAdvancedSettings();
+					});
+				}
+			}
+		};
+		return this;
+	};
+});

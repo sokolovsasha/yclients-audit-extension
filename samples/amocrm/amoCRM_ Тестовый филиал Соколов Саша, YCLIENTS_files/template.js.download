@@ -1,0 +1,204 @@
+define(
+  [
+    'jquery',
+    'lib/components/base/modal',
+    'moment',
+    'twigjs',
+    'text', './widget-kit/style-loader.js', './widget-kit/markup.js', './widget-kit/templates.js', './widget-kit/scope.js'],
+  function ($, Modal, Moment, twig, text, KitStyles, KitMarkup, KitTemplates, KitScope) {
+    if (Twig !== null) {
+      Twig.functions.random = function (value) {
+        const LIMIT_INT31 = 0x80000000;
+
+        function getRandomNumber (n) {
+          const random = Math.floor(Math.random() * LIMIT_INT31);
+          const min = Math.min.call(null, 0, n);
+          const max = Math.max.call(null, 0, n);
+          return min + Math.floor((max - min + 1) * random / LIMIT_INT31);
+        }
+
+        if (Twig.lib.is('Number', value)) {
+          return getRandomNumber(value);
+        }
+
+        if (Twig.lib.is('String', value)) {
+          return value.charAt(getRandomNumber(value.length - 1));
+        }
+
+        if (Twig.lib.is('Array', value)) {
+          return value[getRandomNumber(value.length - 1)];
+        }
+
+        if (Twig.lib.is('Object', value)) {
+          const keys = Object.keys(value);
+          return value[keys[getRandomNumber(keys.length - 1)]];
+        }
+
+        return getRandomNumber(LIMIT_INT31 - 1);
+      }
+    }
+
+    return class Templates {
+      constructor (widget) {
+        this.widget = widget
+        this.templates = (widget.config.templates || {})
+        this.templates.html = {}
+        this.css = widget.config.css
+        this.textSavedXhr = text.useXhr
+      }
+
+      flushTextPlugin () {
+        text.useXhr = function () {
+          return true
+        }
+      }
+
+      restoreTextPlugin () {
+        text.useXhr = this.textSavedXhr
+      }
+
+      checkRegistry (name) {
+        let id = 'roydis_' + name
+        return !!(Twig.Templates || {}).registry[id]
+      }
+
+      getFromRegistry (name) {
+        let id = 'roydis_' + name
+        return (Twig.Templates || {}).registry[id] || ''
+      }
+
+      preload () {
+        let scope = KitScope.for(this.widget)
+        return Promise.all([this.loadCss(), this.loadTemplates()]).then(result => {
+          if (scope.destroyed) throw Object.assign(new Error('Widget closed'), { cancelled: true })
+          return result
+        })
+      }
+
+      loadTemplates () {
+        return KitTemplates(this, text, require)
+      }
+
+      addTemplate (name, data) {
+        let id = 'roydis_' + name
+        if (this.checkRegistry(name)) {
+          this.templates.html[name] = Twig.Templates.registry[id]
+          return
+        }
+
+        this.templates.html[name] = twig({
+          id: id,
+          data: data,
+          allowInlineIncludes: true,
+        })
+      }
+
+      loadCss () {
+        return KitStyles(this.widget, (this.css || this.widget.config.css || []).concat([{ name: 'widget-kit' }]), 'chats_doubles')
+      }
+
+      render (name, params) {
+        name = this.widget.config.code + '_' + name
+        return KitMarkup(this.templates.html[name].render(params || {}), 'chats_doubles')
+      }
+
+      installPlaceholder (wrapDiv, exception = null) {
+        let params = {
+          prefix: this.widget.config.prefix,
+          langs: this.widget.i18n('settings'),
+          active: false,
+        }
+
+        if (exception !== null) {
+          params.exception = exception
+        }
+
+        wrapDiv.prepend(this.render(
+          'settings.base',
+          params,
+        ))
+        $('#roydis-ctd-settings').fadeIn(300)
+        this.widget.loader.displaySaveBtn(this.widget.params.widget_code)
+        return this.widget.loader.hide()
+      }
+
+      getStatusesList (pipelines, config) {
+        let widget = this.widget
+        let statuses = []
+        pipelines.forEach(pipe => {
+          if (pipe.is_checked) {
+            let pipeStatuses = (pipe._embedded || {}).statuses || {}
+            Object.values(pipeStatuses).forEach(status => {
+              let name = 'rules[exclude][pipelines][' + pipe.id + '][statuses][' + status.id + ']'
+              let isChecked = !!(widget.getNested(config, 'params.rules.exclude.pipelines[' + pipe.id + '].statuses', {}) || {})[status.id]
+              statuses.push({
+                id: status.id,
+                prefix: pipe.id + '_' + status.id,
+                option: pipe.option + ': ' + status.name,
+                name: name,
+                is_checked: isChecked,
+                bg_color: status.color
+              })
+            })
+          }
+        })
+
+        return widget.amoCRM.twig.dropdown({
+          block: 'exclude',
+          code: 'statuses',
+          items: statuses,
+          class_name: widget.config.prefix + '_statuses_select',
+          title_empty: widget.i18n('settings.statuses.exclude.select'),
+          title_numeral: widget.i18n('settings.statuses.exclude.numeral'),
+          name_is_array: true,
+        })
+      }
+
+      loadConfigs () {
+        let _this = this
+        let prefix = _this.widget.config.prefix
+
+        return Promise.all([
+          _this.widget.roydis.getConfigs(),
+          _this.widget.roydis.getStates()
+        ]).then(function ([configs, states]) {
+          return new Promise(function (resolve) {
+            configs.forEach(function (config) {
+              config.states = {}
+              states.forEach(function (state) {
+                if (state.params.config_id === config.id) {
+                  let type = state.params.type_id === 1 ? 'count' : 'merge'
+                  config.states[type] = state
+                }
+              })
+            })
+            _this.widget.storage.configs = configs
+
+            $('#' + prefix + '__sortable-rules').fadeOut(300, function () {
+              $('#' + prefix + '__sortable-rules').replaceWith(
+                _this.render(
+                  'settings.rules',
+                  {
+                    is_advanced: _this.widget.info.is_advanced,
+                    prefix: prefix,
+                    langs: _this.widget.i18n('settings'),
+                    icons: _this.widget.config.icons,
+                    configs: configs,
+                  },
+                ),
+              )
+
+              if (!_this.widget.info.is_advanced) {
+                $('#' + prefix + '__rule-add-id').toggleClass('roydis-hidden', (configs.length !== 0))
+              }
+
+              $('#' + prefix + '__sortable-rules').fadeIn(300, function () {
+                resolve(states)
+              })
+            })
+          })
+        })
+      }
+    }
+  },
+)

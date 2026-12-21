@@ -1,0 +1,918 @@
+@import url('/widgets/amo_smsc/plugins/select2/select2.min.css');
+
+:root {
+  /* colors */
+  --iron-color-border-color: #dbdedf;
+  --iron-secondary-border-color: #d4d5d8;
+  --gray-color: #808080;
+  --bittersweet-color: #ff6f74;
+  --red-color: #ff0000;
+  --red-low-opacity-border-color: #ff000066;
+  --red-lowest-opacity-background-color: #ff00001a;
+  --denim-color: #1375ab;
+  --vivid-tangerine-color: #ff8686;
+  --hippie-blue-color: #5394b7;
+  --royal-blue-color: #4077d6;
+  --cornflower-blue-background-color: #4c8bf7;
+  --white-color: #ffffff;
+  --alabaster-primary-background-color: #fafafa;
+  --curious-blue-color: #2a84c0;
+  --silver-border-color: #c1c1c1;
+  --roman-color: #dd6567;
+  --gallery-primary-background-color: #ededed;
+  --concrete-background-color: #f2f2f2;
+  --alabaster-secondary-background-color: #fcfcfc;
+  --athens-gray-background-color: #f8f8f9;
+  --nevada-half-opacity-color: #676e7980;
+  --japanese-laurel-color: #008000;
+  --alice-blue-background-color: #f0faff;
+  --tundora-color: #4d4d4d;
+
+  /* interface-related colors */
+  --form-border-color: var(--iron-color-border-color);
+  --form-item-border-color: var(--iron-secondary-border-color);
+
+  --message-info-color: var(--gray-color);
+
+  --logout-color: var(--bittersweet-color);
+
+  --error-primary-color: var(--vivid-tangerine-color);
+  --error-secondary-color: var(--red-color);
+  --validation-error-border-color: var(--red-low-opacity-border-color);
+  --validation-error-background-color: var(
+    --red-lowest-opacity-background-color
+  );
+  --validation-notification-background-color: var(--tundora-color);
+  --validation-notification-color: var(--white-color);
+
+  --refresh-entities-color: var(--denim-color);
+
+  --highlighted-marker-color: var(--hippie-blue-color);
+
+  --arrow-border: var(--palette-text-primary);
+
+  --active-list-item-border-color: var(--royal-blue-color);
+  --active-list-item-background-color: var(--cornflower-blue-background-color);
+  --active-list-itme-text-color: var(--white-color);
+
+  --multiselect-background-color: var(--white-color);
+  --aside-widget-background-color: var(--alice-blue-background-color);
+
+  --select-button-background-color: var(--alabaster-primary-background-color);
+  --highlighted-select-option: var(--curious-blue-color);
+
+  --plugin-select-border-color: var(--silver-border-color);
+  --plugin-select-remove-color: var(--roman-color);
+  --plugin-select-option-selected-background-color: var(
+    --gallery-primary-background-color
+  );
+  --plugin-select-option-highlighted: var(--concrete-background-color);
+
+  --date-input-primary-background-color: var(--athens-gray-background-color);
+  --date-input-secondary-background-color: var(
+    --alabaster-secondary-background-color
+  );
+  --date-placeholder-color: var(--nevada-half-opacity-color);
+
+  --successfull-notification-color: var(--japanese-laurel-color);
+  --card-background-color: var(--alice-blue-background-color);
+}
+
+:root[data-color-scheme='dark'] {
+  --select-button-background-color: var(--palette-background-primary);
+  --card-background-color: var(--palette-background-secondary-200);
+  --aside-widget-background-color: var(--palette-background-primary);
+  --form-item-border-color: var(--palette-border-primary);
+  --multiselect-background-color: var(--palette-background-primary);
+  --date-input-secondary-background-color: var(--palette-background-primary);
+  --date-input-primary-background-color: var(--palette-background-primary);
+  --plugin-select-option-highlighted: var(--palette-background-primary);
+  --plugin-select-border-color: var(--palette-border-primary);
+}
+
+.smsc_form {
+  padding: 15px 15px 15px;
+  margin-top: 18px;
+
+  background: var(--multiselect-background-color);
+  border: 1px solid var(--form-border-color);
+  border-radius: 10px;
+}
+
+.smsc-form-field {
+  display: block;
+  width: 278px;
+  margin-bottom: 8px;
+}
+
+.smsc-save-settings {
+  margin-top: 20px;
+}
+
+.smsc_remark {
+  font-size: 70%;
+  color: var(--message-info-color);
+}
+
+#phlist,
+#smsmes {
+  width: 100%;
+  height: 189px;
+
+  transition: 0.3s ease-out;
+  border: 1px solid var(--form-item-border-color);
+}
+
+#smsc-settings-container {
+  margin-top: 20px;
+}
+
+.widget_settings_block__profile {
+  display: flex;
+  align-items: center;
+}
+
+.widget_settings_block__profile > .widget_settings_block__item {
+  margin-right: 8px;
+}
+
+.widget_settings_block__profile > .widget_settings_block__item:last-child {
+  margin-right: 0px;
+}
+
+.widget_settings_block__avatar .widget_settings_block__icon {
+  width: 32px;
+  height: 32px;
+}
+
+.widget_settings_block__exit {
+  display: flex;
+  align-items: center;
+  margin-left: 12px;
+
+  cursor: pointer;
+}
+
+.widget_settings_block__exit-icon {
+  display: flex;
+  align-items: center;
+}
+
+.widget_settings_block__exit-icon svg {
+  width: 14px;
+  height: 17px;
+}
+
+.widget_settings_block__exit-text {
+  margin-top: 2px;
+
+  color: var(--logout-color);
+  font-weight: bold;
+  font-size: 13px;
+}
+
+#authorization-info.error {
+  display: block;
+  height: 0px;
+  margin-bottom: -10px;
+  margin-top: 10px;
+
+  color: var(--error-secondary-color);
+}
+
+#req_ss {
+  font-size: smaller;
+  color: var(--refresh-entities-color);
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+#smsc_trans {
+  vertical-align: bottom;
+}
+
+#sendbtn,
+#costbtn {
+  margin-top: 20px;
+}
+
+#sdate {
+  margin-bottom: 15px;
+  margin-top: 5px;
+  width: 100%;
+}
+
+#err {
+  padding: 10px 0;
+  height: 20px;
+
+  color: var(--error-primary-color);
+  font-size: 11px;
+}
+
+.smsc-salesbot #err {
+  padding: 0;
+  margin-bottom: 20px;
+}
+
+.smsc_ru_tpl_markers .marker-list__tag-bot {
+  flex-basis: 0px;
+}
+
+.smsc_ru_tpl_markers .marker-list__row {
+  margin-bottom: 2px;
+}
+
+.smscru_dp_marker_label {
+  overflow: hidden;
+
+  display: flex;
+  width: 160px;
+
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.between_padding {
+  position: relative;
+
+  padding-top: 8px;
+}
+
+.between_padding .control--select--button {
+  border-width: 1px;
+}
+
+.smscru_dp_marker_block {
+  margin-top: 10px;
+}
+
+.smscru_dp_marker_block .marker-list__tag-descr {
+  overflow: hidden;
+
+  padding-left: 5px;
+  max-width: 308px;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.digital-pipeline__example-label {
+  display: block;
+  margin-top: 15px;
+  margin-bottom: 5px;
+}
+
+.dp_message_label {
+  margin-top: 4px;
+  margin-bottom: 2px;
+}
+
+.smscru_dp_marker {
+  padding-right: 4px;
+
+  color: var(--highlighted-marker-color);
+}
+
+.smscru-modal-window .modal-body {
+  width: 760px;
+  min-height: 478px;
+  padding: 0;
+}
+
+.smscru_edit_tpl {
+  color: var(--highlighted-select-option);
+  text-decoration: underline;
+
+  cursor: pointer;
+}
+
+.smscru_dp_templates_dp_controll {
+  margin-left: -68px;
+}
+
+.smscru_form .control--select--button {
+  padding-top: 0;
+
+  cursor: pointer;
+}
+
+#smscru_costbtn {
+  margin-top: 20px;
+}
+
+#smscru_sdate {
+  width: 100%;
+  margin-bottom: 15px;
+  margin-top: 5px;
+}
+
+#delbadphones {
+  padding: 2px;
+  margin-top: 5px;
+
+  font-size: 11px;
+
+  white-space: normal;
+}
+
+#smscru_tp_details {
+  width: 55%;
+  padding: 25px;
+
+  float: left;
+}
+
+#smscru_tpname {
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+#smscru_tpcontent {
+  width: 100%;
+  min-height: 160px;
+  margin-bottom: 15px;
+}
+
+#smscru_tp_macroses {
+  overflow-y: auto;
+
+  height: 200px;
+}
+
+#smscru_tp_macroses .sms_ru_tpl_markers__title {
+  margin-bottom: 15px;
+}
+
+#smscru_tp_macroses .marker-list__tag-bot {
+  overflow: hidden;
+
+  flex-basis: 200px;
+  margin-right: 5px;
+
+  text-overflow: ellipsis;
+}
+
+#smscru_tp_list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 35%;
+  height: 500px;
+  padding: 25px 25px 25px 0;
+}
+
+#smsc-templates_wrapper {
+  margin-bottom: 15px;
+  height: 375px;
+}
+
+#smsc-templates_header {
+  margin: 0 0 6px;
+
+  font-size: 20px;
+  line-height: 37px;
+}
+
+.smsc-templates_holder {
+  overflow-y: auto;
+
+  max-height: 220px;
+}
+
+.smsc-templates_holder .template-item__body {
+  padding: 3px 33px 3px 5px;
+}
+
+.smsc-templates_holder .template-item__body-inner {
+  width: 100%;
+}
+
+.smsc-templates_holder .template-item__name {
+  color: inherit;
+}
+
+.smsc-templates_holder .template-item__body-edit {
+  padding: 3px 10px 0 0;
+}
+
+#smscru_savetps {
+  align-self: end;
+}
+
+.tpl-active {
+  border: 1px solid var(--active-list-item-border-color);
+}
+
+.tpl-active .template-item__body {
+  background: var(--active-list-item-background-color);
+}
+
+.tpl-active .template-item__name {
+  color: var(--active-list-itme-text-color);
+}
+
+/*--- new design ---*/
+.smscru_form {
+  cursor: default;
+}
+
+.smscru_elem .control--select {
+  height: 34px;
+}
+
+.smscru_elem .control--select--button:after {
+  right: 8px;
+}
+
+#smscru_wrap_tpl .control--select--button {
+  padding-left: 6px;
+
+  background: var(--select-button-background-color);
+  border-width: 1px;
+}
+
+.smscru_message {
+  margin-top: 13px;
+}
+
+#smscru_dp_message {
+  width: 468px;
+  height: 200px;
+  padding: 7px 8px;
+}
+
+.smscru_contacts {
+  margin-top: 13px;
+}
+
+.smscru_form .select2-container {
+  width: 100% !important;
+
+  font-size: 14px;
+
+  background: var(--multiselect-background-color);
+  border: var(--form-item-border-color);
+}
+
+.smscru_form .select2-container--default .select2-selection--multiple {
+  line-height: 0;
+
+  background-color: transparent;
+  border-color: var(--form-item-border-color);
+  border-radius: 3px;
+  transition: 0.3s ease-out;
+}
+
+.smscru_form
+  .select2-container--default.select2-container--focus
+  .select2-selection--multiple {
+  border-color: var(--plugin-select-border-color);
+}
+
+.smscru_form
+  .select2-container--default
+  .select2-selection--multiple
+  .select2-selection__rendered {
+  overflow-y: auto;
+
+  max-height: 73px;
+  padding: 1px 7px 0;
+
+  line-height: normal;
+}
+
+.smscru_form
+  .select2-container--default
+  .select2-search--inline
+  .select2-search__field {
+  height: 15px;
+  width: 100% !important;
+
+  font-size: 15px;
+  line-height: 1;
+}
+
+.smscru_form
+  .select2-container--default
+  .select2-selection--multiple
+  .select2-selection__choice {
+  position: relative;
+
+  width: 100%;
+  padding-right: 15px;
+  padding-left: 3px;
+
+  background-color: transparent;
+  border-color: var(--form-item-border-color);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.smscru_form
+  .select2-container--default
+  .select2-selection--multiple
+  .select2-selection__choice__remove {
+  position: absolute;
+  top: -1px;
+  right: 2px;
+
+  color: var(--plugin-select-remove-color);
+  font-size: 15px;
+}
+
+.select2-dropdown {
+  overflow: hidden;
+
+  border-color: var(--form-item-border-color);
+}
+
+.select2-container--default .select2-results__option[aria-selected='true'] {
+  background-color: var(--plugin-select-option-selected-background-color);
+}
+
+.select2-container--default
+  .select2-results__option--highlighted[aria-selected] {
+  color: inherit;
+
+  background-color: var(--plugin-select-option-highlighted);
+}
+
+.smscru_cont {
+  display: flex;
+  justify-content: space-between;
+}
+
+.smscru_cont_name {
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smscru_cont_name:not(:empty) {
+  padding-right: 3px;
+}
+
+.smscru_cont_phone {
+  white-space: nowrap;
+}
+
+.smscru_sending {
+  position: relative;
+}
+
+.smscru_sending_field {
+  position: relative;
+
+  background: -webkit-linear-gradient(
+    top,
+    var(--date-input-secondary-background-color) 0%,
+    var(--date-input-primary-background-color) 100%
+  );
+  background: linear-gradient(
+    to bottom,
+    var(--date-input-secondary-background-color) 0%,
+    var(--date-input-primary-background-color) 100%
+  );
+}
+
+.smscru_sending_field:after {
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 5px);
+  transform: rotate(45deg);
+  z-index: 1;
+
+  height: 6px;
+  width: 6px;
+
+  border-bottom: 1px solid var(--arrow-border);
+  border-right: 1px solid var(--arrow-border);
+  content: '';
+  cursor: pointer;
+}
+
+#smscru_sending_input {
+  height: 34px;
+  padding-left: 7px;
+  padding-right: 25px;
+  width: 100%;
+
+  border-color: var(--form-item-border-color);
+  cursor: pointer;
+}
+
+.smscru_sending_popup {
+  position: absolute;
+  top: 35px;
+  right: 0;
+  left: 0;
+  z-index: 10;
+
+  display: none;
+  padding: 5px 7px;
+
+  background: -webkit-linear-gradient(
+    top,
+    var(--date-input-secondary-background-color) 0%,
+    var(--date-input-primary-background-color) 100%
+  );
+  background: linear-gradient(
+    to bottom,
+    var(--date-input-secondary-background-color) 0%,
+    var(--date-input-primary-background-color) 100%
+  );
+  border: 1px solid var(--form-item-border-color);
+  border-top: 0px;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.smscru_sending_date .date_field::-webkit-input-placeholder {
+  color: var(--date-placeholder-color);
+}
+
+.smscru_sending_date .date_field::-moz-placeholder {
+  color: var(--date-placeholder-color);
+}
+
+.smscru_sending_date .date_field:-moz-placeholder {
+  color: var(--date-placeholder-color);
+}
+
+.smscru_sending_date .date_field:-ms-input-placeholder {
+  color: var(--date-placeholder-color);
+}
+
+.smscru_sending_date .date_field {
+  padding-right: 7px;
+}
+
+.smscru_sending_date .date_field_wrapper--calendar {
+  left: 6px;
+}
+
+.smscru_sending_time .control--suggest--input {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.smscru_sending_time .control--suggest--down-btn {
+  right: 7px;
+}
+
+#smscru_sending_close {
+  margin-top: 5px;
+}
+
+.smscru_btn {
+  margin-top: 9px;
+}
+
+#smscru_sendbtn {
+  padding: 9px 18px 11px 17px;
+}
+
+/*--- /new design ---*/
+.digital-pipeline__edit-forms #smscru_wrap_tpl .control--select--button {
+  background-color: var(--multiselect-background-color);
+}
+
+.digital-pipeline__edit-forms #smscru_wrap_tpl .control--select {
+  padding: 0 8px;
+
+  border-radius: 3px;
+  border: 1px solid var(--form-item-border-color);
+  border-bottom-width: 2px;
+  cursor: pointer;
+}
+
+.digital-pipeline__edit-forms #smscru_wrap_tpl .control--select--button {
+  padding-left: 0;
+
+  border: none;
+}
+
+.digital-pipeline__edit-forms #smscru_wrap_tpl .control--select--button:after {
+  right: 4px;
+}
+
+.digital-pipeline__edit-forms #smscru_wrap_tpl .control--select--list-opened {
+  top: -1px;
+
+  padding-right: 12px;
+}
+
+#smscru_sending_wrapper .smscru_sending_popup_row {
+  display: flex;
+  align-items: center;
+  padding-bottom: 10px;
+}
+
+#smscru_sending_wrapper .smscru_sending_popup_label {
+  flex-shrink: 0;
+  width: 40px;
+  margin-left: 10px;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+#smscru_sending_wrapper .smscru_sending_popup_input .date_field_wrapper,
+#smscru_sending_wrapper .smscru_sending_popup_input .text-input {
+  height: 29px;
+}
+
+#send_success {
+  padding-bottom: 10px;
+  margin-top: -30px;
+
+  color: var(--successfull-notification-color);
+  font-size: 11px;
+
+  opacity: 0;
+  transition: 0.5s opacity;
+}
+
+#send_success.active {
+  opacity: 1;
+}
+
+#ss_cr .control--select--button {
+  padding-left: 7px;
+
+  border-width: 1px;
+}
+
+.smsc_tpl {
+  background-color: var(--aside-widget-background-color);
+}
+
+.smsc-validation-error__text {
+  position: absolute;
+  bottom: -35px;
+  z-index: 100000;
+
+  padding: 5px;
+
+  color: var(--validation-notification-color);
+  font-size: 0.8em;
+
+  border-radius: 5px;
+  background: var(--validation-notification-background-color);
+}
+
+.smsc-validation-error__text:before {
+  position: absolute;
+  left: 10%;
+  top: -5px;
+  transform: rotate(45deg);
+
+  width: 10px;
+  height: 10px;
+
+  background: var(--validation-notification-background-color);
+  content: '';
+}
+
+.control-checkbox__helper {
+  border: 1px solid var(--form-item-border-color);
+}
+
+#smsc_rbtn {
+  background: url('/widgets/amo_smsc/images/refresh.png') 50%;
+  background-repeat: no-repeat;
+  border: none;
+}
+
+.select_senders {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.smsc_senders {
+  width: 87%;
+}
+
+#smsc_refreshbtn {
+  width: 30px;
+}
+
+#smsc_refreshbtn .button-input {
+  width: 100%;
+}
+
+.smsc-trigger-container {
+  width: 500px;
+}
+
+.smsc-salesbot .switcher_wrapper {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  height: 19px;
+}
+
+.smsc-salesbot
+  .salesbot-designer__widgets-param[data-field-name='template_id'] {
+  margin-bottom: 12px;
+}
+
+.smsc-salesbot .salesbot-designer__widgets-param[data-field-name='message'] {
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: start;
+  -ms-flex-align: start;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.smsc-salesbot
+  .salesbot-designer__widgets-param[data-field-name='message']
+  .salesbot-designer__widgets-param-label {
+  margin: 0 0 5px 11px;
+}
+
+.smsc-salesbot .smsc-salesbot__textarea {
+  width: 100%;
+  height: auto;
+  min-height: 100px;
+  max-height: 200px;
+}
+
+.smsc-salesbot .smsc-salesbot__textarea-title {
+  margin: 10px 0 6px;
+}
+
+.smsc-salesbot #err {
+  margin: 10px 0;
+}
+
+.smsc-salesbot__templates-wrapper {
+  width: 200px;
+}
+
+.smsc-salesbot__templates-wrapper .control--select--list-opened {
+  width: 213px;
+  margin-top: -1px;
+}
+
+.smsc-salesbot .salesbot-designer__fields-mention {
+  width: 100%;
+}
+
+.smscru_form .between_padding .smsc-validation-error__field {
+  border: 1px solid var(--validation-error-border-color);
+  background: var(--validation-error-background-color);
+}
+
+.smsc-spinner {
+  margin-top: 20px;
+}
+
+.smsc-plus-icon {
+  position: relative;
+
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+}
+
+.smsc-plus-icon::before,
+.smsc-plus-icon::after {
+  position: absolute;
+
+  content: '';
+  background: var(--palette-text-primary);
+}
+
+.smsc-plus-icon::before {
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+
+  width: 100%;
+  height: 2px;
+}
+
+.smsc-plus-icon::after {
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+
+  width: 2px;
+  height: 100%;
+}
+
+.smsc-plus-icon__editor {
+  margin-right: 5px;
+}

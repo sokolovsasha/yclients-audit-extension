@@ -1,0 +1,563 @@
+define([
+  "underscore",
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+  "lib/network/todos/api",
+], function (_, Subwidget, Modal, TodosApi) {
+  "use strict";
+
+  let App, $Body, _interval;
+
+  function TaskResultRequire(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+
+    let $this = this;
+
+    this.work_area_card = [
+      "contacts.card",
+      "leads.card",
+      "companies.card",
+      "customers.card",
+    ];
+    this.work_area_list = ["todo.list", "todo.calendar", "todo-calendar"];
+
+    this.result_min_len = 0;
+    this.no_mass_close = false;
+
+    this.tasksIds = [];
+
+    this.task_types = [];
+
+    this.reqexp_replace = /(.)\1{2,}/giu;
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  TaskResultRequire.prototype = Object.create(Subwidget.prototype);
+  TaskResultRequire.prototype.constructor = TaskResultRequire;
+
+  TaskResultRequire.prototype.setup = function () {
+    let $this = this;
+
+    let task_types = $this.settings.params.task_types;
+
+    $this.task_types = [];
+    $.each(APP.todo_types, function (id, option) {
+      $this.task_types.push({
+        id: Number(id),
+        option: option,
+        is_checked: _.contains(task_types, Number(id)),
+      });
+    });
+
+    TodosApi.loadTaskTypes().then((types) => {
+      $.each(types, function (index, val) {
+        $this.task_types.push({
+          id: val.id,
+          option: val.option,
+          is_checked: _.contains(task_types, val.id),
+        });
+      });
+    });
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/task_result_require/setup", {
+        subwidget: $this,
+        params: $this.settings.params,
+        groups: $this.getGroupsUsers(),
+        task_types: $this.task_types,
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("TaskResultRequire model setup", error);
+      });
+  };
+
+  TaskResultRequire.prototype.bind_actions = function () {
+    let $this = this;
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  TaskResultRequire.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+      result_min_len: Number($Body.find("input#result_min_len").val()),
+      task_types: (() => {
+        let task_types = [],
+          $checked_task_types = $Body.find(
+            'input[name="task_types[]"]:checked'
+          );
+
+        $.each($checked_task_types, function (index, val) {
+          task_types.push(Number($(this).val()));
+        });
+
+        return task_types;
+      })(),
+      no_mass_close: $Body.find("input#no_mass_close").prop("checked"),
+    };
+  };
+
+  TaskResultRequire.prototype.init = function () {
+    let $this = this;
+
+    if (!$this.isActive()) {
+      return false;
+    }
+    if (!$this.userIsActive()) {
+      return false;
+    }
+
+    if (_interval) {
+      clearInterval(_interval);
+    }
+
+    $this.area = APP.getV3WidgetsArea() || APP.getWidgetsArea();
+
+    $this.result_min_len = $this.settings.params.result_min_len || 10;
+    $this.no_mass_close = $this.settings.params.no_mass_close || false;
+
+    if ($this.work_area_card.indexOf($this.area) != -1) {
+      $this.generateWindowInit_card();
+    }
+
+    if ($this.work_area_list.indexOf($this.area) != -1) {
+      $this.generateWindowInit_list();
+    }
+  };
+
+  TaskResultRequire.prototype.generateWindowInit_card = function () {
+    let $this = this;
+
+    $this.taskEvent_process();
+
+    var observer = new MutationObserver(function (mutations) {
+      $this.taskEvent_process();
+    });
+
+    observer.observe(
+      document.getElementsByClassName("notes-wrapper__notes")[0],
+      {
+        attributes: true,
+        childList: true,
+        characterData: true,
+      }
+    );
+  };
+
+  TaskResultRequire.prototype.generateWindowInit_list = function () {
+    let $this = this;
+
+    // Запрещаем закрывать задачи в списках если стоит галочка в настройках
+    if ($this.no_mass_close) {
+      $("body").off("mousemove.trr").on("mousemove.trr", "#list_holder", function () {
+        $(this).find('div[data-type="close"]').hide();
+        $(this).find('div[data-type="close"]').next().css("margin-left", "0px");
+      });
+    }
+
+    $this.taskEvent_process();
+
+    if (!$this.observer) {
+      $this.observer = new MutationObserver(function (mutations) {
+        setTimeout(() => {
+          $this.taskEvent_process();
+        }, 500);
+      });
+
+      $this.observer.observe(document.body, {
+        attributes: true,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+  };
+
+  TaskResultRequire.prototype.taskEvent_process = function () {
+    let $this = this;
+
+    $(".js-task-result-button").each(function (index, element) {
+      if (!$(element).hasClass("task_result_require_event")) {
+        if ($(element).attr("id")) {
+          $this.initTaskId(Number($(element).attr("id")));
+        } else if ($this.getTaskId(element)) {
+          $this.initTaskId($this.getTaskId(element), element);
+        }
+
+        $(element).addClass("task_result_require_event");
+
+        $(element).off("click");
+        // закрытие по кнопке Выполнить
+        $(element).click(function (e) {
+          var input = $(this)
+              .parents("div.card-task__result-wrapper__inner")
+              .find('textarea[name="result"]'),
+            ids = $this.tasksIds,
+            id = $this.getTaskId(element),
+            str = input.val().trim(),
+            newstr = str.replace($this.reqexp_replace, "$1"),
+            str = newstr ? newstr : str;
+
+          if (str.length < $this.result_min_len && ids.includes(id)) {
+            $this.setRed(input);
+            input.val(str).trigger("input");
+
+            setTimeout(() => {
+              input.focus();
+            }, 10);
+
+            return false;
+          }
+          return true;
+        });
+
+        // закрытие с помощью ctrl+enter
+        $(element)
+          .parent()
+          .find("textarea[name='result']")
+          .keydown(function (e) {
+            if ((e.ctrlKey || e.metaKey) && (e.keyCode == 13 || e.keyCode == 10)) {
+              var input = $(this),
+                ids = $this.tasksIds,
+                id = $this.getTaskId(element),
+                str = input.val().trim(),
+                newstr = str.replace($this.reqexp_replace, "$1"),
+                str = newstr ? newstr : str;
+
+              if (str.length < $this.result_min_len && ids.includes(id)) {
+                $this.setRed(input);
+                return false;
+              }
+              return true;
+            }
+          });
+
+        // закрытие с помощью смены фокуса
+        const $wrap = $(element).closest('.card-task-wrapper');
+
+        function checkAndMaybeClear($scope) {
+          const $textarea = $scope.find("textarea[name='result']");
+          const ids       = $this.tasksIds;
+          const id        = $this.getTaskId(element);
+          const str_raw = $textarea.val() || '';
+          let str = ($textarea.val() || '').trim();
+          const newstr = str.replace($this.reqexp_replace, "$1");
+          str = newstr || str;
+          
+          if (str.length < $this.result_min_len && ids.includes(id) && str_raw.length !== 0) {
+            $this.setRed($textarea);
+            $textarea.val("").trigger("input").trigger("click");
+          }
+          $this.generateWindowInit_list();
+        }
+        
+        let pointerStartedInside = false;
+        
+        $wrap.off('pointerdown.trr mousedown.trr touchstart.trr')
+          .on('pointerdown.trr mousedown.trr touchstart.trr', function () {
+            pointerStartedInside = true;
+            setTimeout(() => { pointerStartedInside = false; }, 0);
+          });
+        
+        $wrap.off('focusout.trr').on('focusout.trr', function (e) {
+          if (pointerStartedInside) return;
+        
+          const to = e.relatedTarget;
+        
+          if (to && $.contains(this, to)) return;
+        
+          setTimeout(() => {
+            const active = document.activeElement;
+            if (active && $(active).closest($wrap).length) return;
+            checkAndMaybeClear($wrap);
+          }, 0);
+        });
+
+          // Проверка для чекбокса
+				$(element).closest(".card-task-wrapper").find("input[name='clone_task']").on('click', function(e) {
+					var textarea = $(this).closest(".card-task-wrapper").find("textarea[name='result']");
+					var str = textarea.val().trim();
+					var newstr = str.replace($this.reqexp_replace, "$1");
+					str = newstr ? newstr : str;
+          
+          let ids = $this.tasksIds;
+          let id = $this.getTaskId(element);
+
+          if (str.length < $this.result_min_len && ids.includes(id)) {
+            e.preventDefault();
+            e.stopPropagation();
+          
+						$this.setRed(textarea);
+						
+              $(this).prop('checked', false);
+          
+              return false;
+          }
+        });
+  
+				// Проверка при изменении текста
+				$(element).closest(".card-task-wrapper").find("textarea[name='result']").on('input', function() {
+					var checkbox = $(this).closest(".card-task-wrapper").find("input[name='clone_task']");
+					var str = $(this).val().trim();
+					var newstr = str.replace($this.reqexp_replace, "$1");
+					str = newstr ? newstr : str;
+					
+          let ids = $this.tasksIds;
+          let id = $this.getTaskId(element);
+
+					if (str.length < $this.result_min_len && ids.includes(id)) {
+						
+						if (checkbox.prop('checked')) {
+							var wasChecked = checkbox.prop('checked');
+							
+							setTimeout(function() {
+                if (wasChecked) {
+                  checkbox.trigger('click');
+                  checkbox.trigger('change');
+                  checkbox.trigger('input');
+            
+                  var checkboxContainer = checkbox.closest('.control-checkbox__body');
+									if (checkboxContainer.length) {
+										checkboxContainer.trigger('click');
+									}
+                }
+              }, 10);
+						}
+					}
+				});
+
+        $(element).closest(".card-task-wrapper")
+          .find(".js-clone-task-preset")
+          .off('click.trr')
+          .on('click.trr', function (e) {
+            const $wrap     = $(this).closest(".card-task-wrapper");
+            const $textarea = $wrap.find("textarea[name='result']");
+            const $checkbox = $wrap.find("input[name='clone_task']");
+            const oldText   = $textarea.val();
+
+            let str = oldText.trim();
+            const newstr = str.replace($this.reqexp_replace, "$1");
+            str = newstr || str;
+
+            let ids = $this.tasksIds;
+            let id = $this.getTaskId(element);
+
+            if (str.length < $this.result_min_len && ids.includes(id)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+
+              $this.setRed($textarea);
+
+              $checkbox.prop('checked', false);
+
+              setTimeout(() => {
+                $checkbox.trigger('click');
+                $checkbox.trigger('change');
+                $checkbox.trigger('input');
+                $textarea.focus();
+              }, 10);
+
+              return false;
+            }
+          });
+
+          $(element).closest(".card-task-wrapper")
+          .find(".card-task__type")
+          .off('click.trr')
+          .on('click.trr', function (e) {
+            const $wrap     = $(this).closest(".card-task-wrapper");
+            const $textarea = $wrap.find("textarea[name='result']");
+            const $checkbox = $wrap.find("input[name='clone_task']");
+            const oldText   = $textarea.val();
+
+            let str = oldText.trim();
+            const newstr = str.replace($this.reqexp_replace, "$1");
+            str = newstr || str;
+
+            let ids = $this.tasksIds;
+            let id = $this.getTaskId(element);
+
+            if (str.length < $this.result_min_len && ids.includes(id)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+
+              $this.setRed($textarea);
+
+              $checkbox.prop('checked', false);
+
+              setTimeout(() => {
+                $checkbox.trigger('click');
+                $checkbox.trigger('change');
+                $checkbox.trigger('input');
+                $textarea.focus();
+              }, 10);
+
+              return false;
+            }
+          });
+        
+      }
+    });
+  };
+
+  TaskResultRequire.prototype.getTaskId = function (element) {
+    let id = $(element).attr("id");
+
+    if (!id) {
+      id = $(element).closest(".todo-form").attr("data-id");
+    }
+    if (!id) {
+      id = $(element)
+        .closest(".card-task-wrapper")
+        .find("input[name='clone_task']")
+        .attr("id");
+    }
+
+    return Number(id) || null;
+  };
+
+  TaskResultRequire.prototype.initTaskId = function (id, element) {
+    let $this = this;
+    try {
+      // задачи может не быть в _byId (кнопка без id, id из clone_task) — тогда тип берём ниже из формы или API
+      if ($this.work_area_card.indexOf($this.area) != -1) {
+        var taskInfo = APP.data.card_page.notes.notes._byId[id].attributes,
+          taskInfo_type = taskInfo.type,
+          taskInfo_id = taskInfo.id;
+      }
+      if (["todo.calendar"].indexOf($this.area) > -1) {
+        var taskInfo = APP.data.current_list._byId[id].attributes,
+          taskInfo_type = taskInfo.task_type.type,
+          taskInfo_id = taskInfo.id;
+      }
+      if (["todo.list"].indexOf($this.area) > -1) {
+        var taskInfo = APP.data.current_view.existed_items["_" + id],
+          taskInfo_type = taskInfo.type,
+          taskInfo_id = parseInt(taskInfo.id.replace(/\D/g, ""));
+      }
+      if (["todo-calendar"].indexOf($this.area) > -1) {
+        var taskComponent =
+            APP.data.current_view._page_components.active.find(
+              (item) => item._task && item._task.model.attributes.id == id
+            ) ||
+            APP.data.current_view._page_components.active.find(
+              (item) => item._task
+            ),
+          taskInfo = taskComponent._task.model.attributes,
+          taskInfo_type = taskInfo.type,
+          taskInfo_id = taskInfo.id;
+      }
+    } catch (error) {
+      taskInfo_type = undefined;
+    }
+
+    if (element && taskInfo_id != id) {
+      taskInfo_type = undefined;
+    }
+    if (element) {
+      taskInfo_id = id;
+    }
+
+    if (element && !taskInfo_type) {
+      taskInfo_type =
+        Number(
+          $(element)
+            .closest(".card-task-wrapper")
+            .find("input[name='type']:checked")
+            .val()
+        ) || undefined;
+    }
+
+    if (element && !taskInfo_type) {
+      $.get(`/api/v4/tasks/${id}`).done((task) => {
+        if (
+          task &&
+          _.contains($this.settings.params.task_types, task.task_type_id) &&
+          $this.tasksIds.indexOf(id) === -1
+        ) {
+          $this.tasksIds.push(id);
+        }
+      });
+      return;
+    }
+
+    if (_.contains($this.settings.params.task_types, taskInfo_type)) {
+      if ($this.tasksIds.indexOf(taskInfo_id) === -1) {
+        $this.tasksIds.push(taskInfo_id);
+      }
+    }
+  };
+
+  TaskResultRequire.prototype.setRed = function ($input) {
+    let $this = this;
+
+    $input.css("background-color", "#ffeeee");
+    if (!$input.parent().find("#task_result_require_red_text").length) {
+      $input.parent().css("position", "relative");
+      $input.parent().append(
+        `<div id='task_result_require_red_text' style='position: absolute;right: 135px;bottom: 10px;color:red;font-size: 15px;'>
+					${App.Lang("subwidget.TaskResultRequire.symbols_count", {
+            min_len: $this.result_min_len,
+          })}
+				</div>`
+      );
+    }
+
+    setTimeout(() => {
+      $this.setOld($input);
+    }, 2000);
+  };
+
+  TaskResultRequire.prototype.setOld = function ($input) {
+    $input.css("background-color", "");
+    $input.parent().find("#task_result_require_red_text").remove();
+  };
+
+  return TaskResultRequire;
+});

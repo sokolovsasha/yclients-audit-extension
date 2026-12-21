@@ -1,0 +1,165 @@
+define(['jquery',
+    'underscore',
+], ($, _) => {
+    return function (amoWidget) {
+        let $this = amoWidget,
+            User = APP.constant('user');
+
+        $this.name = 'Notifier';
+        $this.version = 1;
+        $this.host = 'widgets.comf5.ru';
+        $this.url = `https://${$this.host}`;
+        $this.language = APP.lang_id != 'ru' ? 'en' : 'ru';
+
+        $this.is_active = null;
+        $this.active_users = null;
+        $this.script_url = null;
+
+        $this.callbacks = {
+            render: () => {
+                $this.is_active = $this.params.widget_active;
+                $this.script_url = (localStorage['f5_notifier:host'] || `${$this.params.path}`) + '/vendor/v' + $this.version;
+                $this.active_users = $this.get_settings().active_users ? JSON.parse($this.get_settings().active_users) : {};
+                return true;
+            },
+            init: _.bind(() => {
+                require([$this.script_url + '/lib/F5notifier.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], (F5notifier, WidgetClass, LangPack) => {
+                    F5 = new F5notifier($this);
+                    if (!$this.active_users[User.id] || $this.active_users[User.id] === '0') {
+                        return false;
+                    }
+                    $this[$this.name] = new WidgetClass($this, F5, LangPack);
+                });
+
+                return true;
+            }, $this),
+            bind_actions: () => {
+                return true;
+            },
+            settings: ($settings_modal) => {
+                $settings_modal.parent().addClass(`${$this.get_settings().widget_code}_settings`);
+                require([$this.script_url + '/lib/F5notifier.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], (F5notifier, WidgetClass, LangPack) => {
+                    F5 = new F5notifier($this);
+                    $this[$this.name] = new WidgetClass($this, F5, LangPack);
+                    $this[$this.name].settings();
+                });
+
+                return true;
+            },
+            onSave: settings => {
+                return $this[$this.name].Settings.onSave(settings);
+            },
+            dpSettings: () => {
+                let dp_modal_form = $(`.digital-pipeline__short-task_widget-style_${$this.params.widget_code}`)
+                    .parent().parent()
+                    .find('form.digital-pipeline__edit-forms')
+
+                dp_modal_form.addClass('f5-notifier-covered');
+                dp_modal_form.before(`<div class="f5-notifier-dp-loader"><span class="button-input__spinner__icon spinner-icon"></span></div>`)
+
+                require([$this.script_url + '/lib/F5notifier.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], (F5notifier, WidgetClass, LangPack) => {
+                    F5 = new F5notifier($this);
+                    if (!$this[$this.name] || !$this.active_users[User.id]) {
+                        $('.js-trigger-cancel').click();
+                        F5.error(LangPack('widget.name'), LangPack('inactive.user.area'));
+                        return false;
+                    }
+                    $this[$this.name] = new WidgetClass($this, F5, LangPack);
+                    $this[$this.name].dpSettings();
+                });
+
+                return true;
+            },
+            advancedSettings: () => {
+                require([$this.script_url + '/lib/F5notifier.js', $this.script_url + '/' + $this.name + '.js', $this.script_url + '/lang/' + $this.language + '.js'], (F5notifier, WidgetClass, LangPack) => {
+                    F5 = new F5notifier($this);
+                    if (!$this.active_users[User.id]) {
+                        $('#work-area-' + $this.params.widget_code)
+                            .addClass('area-inactive-user')
+                            .html(
+                                LangPack('inactive.user.area')
+                            );
+                        return false;
+                    }
+                    $this[$this.name] = new WidgetClass($this, F5, LangPack);
+                    $this[$this.name].advancedSettings();
+                });
+
+                return true;
+            },
+            destroy: () => {
+                return true;
+            },
+            contacts: {
+                selected: () => {
+                }
+            },
+            leads: {
+                selected: () => {
+                }
+            },
+            tasks: {
+                selected: () => {
+                }
+            },
+            salesbotDesignerSettings: function ($body, renderRow, params) {
+                $body.addClass('f5-notifier-hidden');
+                require([$this.script_url + '/lang/' + $this.language + '.js'], (LangPack) => {
+                    if (!$this.active_users[User.id]) {
+                        $body.html(LangPack('inactive.user.area'));
+                        return false;
+                    }
+                    $this[$this.name].initSalesbotDesignerSettings($body, renderRow, params);
+                });
+
+                return {
+                    exits: [
+                        {code: 'success', title: $this.i18n('salesbot').success_callback_title},
+                        {code: 'fail', title: $this.i18n('salesbot').fail_callback_title}
+                    ]
+                };
+            },
+            onSalesbotDesignerSave: function (handler_code, params) {
+                return JSON.stringify([{
+                    "question": [{
+                        "handler": 'widget_request',
+                        "params": {
+                            "url": `https://hooks.widgets.comf5.ru/sb/${$this.name}/${APP.constant('account').id}/${$this.params.widget_id}`,
+                            "data": params
+                        }
+                    }, {
+                        "handler": 'goto',
+                        "params": {
+                            "type": 'question',
+                            "step": 1
+                        }
+                    }]
+                }, {
+                    "question": [{
+                        "handler": "conditions",
+                        "params": {
+                            "logic": "and",
+                            "conditions": [{
+                                "term1": "{{json.status}}",
+                                "term2": "success",
+                                "operation": "="
+                            }],
+                            "result": [{
+                                "handler": "exits",
+                                "params": {
+                                    "value": "success"
+                                }
+                            }]
+                        }
+                    }, {
+                        "handler": "exits",
+                        "params": {
+                            "value": "fail"
+                        }
+                    }]
+                }])
+            }
+        };
+        return $this;
+    };
+});

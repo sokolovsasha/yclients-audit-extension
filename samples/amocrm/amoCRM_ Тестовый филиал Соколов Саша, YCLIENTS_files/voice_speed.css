@@ -1,0 +1,24 @@
+
+.f5_platform-voice-speed-container {
+	display: inline-flex;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	padding: 4px 6px;
+	gap: 5px;
+	width: 18px;
+	height: 9px;
+	background: var(--palette-search-breadcrumbs-background, #DFEBF8);
+	border-radius: 5px;
+	position: absolute;
+	right: 1px;
+	cursor: pointer;
+}
+
+.f5_platform-voice-speed-container > span {
+	font-size: 11px;
+	line-height: 125%;
+	text-align: center;
+	color: #54A0D7;
+	user-select: none;
+}

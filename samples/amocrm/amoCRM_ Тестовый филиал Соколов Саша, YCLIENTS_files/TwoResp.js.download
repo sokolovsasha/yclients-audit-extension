@@ -1,0 +1,574 @@
+define([
+  "underscore",
+  "./../Subwidget.js",
+  "lib/components/base/modal",
+], function (_, Subwidget, Modal) {
+  "use strict";
+
+  let App, $Body;
+
+  function TwoResp(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+
+    App.Library.linkCSS("subwidgets/two_resp");
+
+    let $this = this;
+
+    this.users = {};
+
+    this.areas = [
+      "leads.card",
+      "leads.pipeline",
+      "leads.list",
+
+      "contacts.card",
+      "contacts.list",
+
+      "companies.card",
+      "companies.list",
+    ];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  TwoResp.prototype = Object.create(Subwidget.prototype);
+  TwoResp.prototype.constructor = TwoResp;
+
+  TwoResp.prototype.setup = function () {
+    let $this = this;
+
+    let checked_fields = $this.settings.params?.fields || [];
+
+    let cfs = _.chain(APP.constant("account").cf)
+      .filter(function (cf) {
+        return (
+          _.contains([1, 2, 3], _.property("ELEMENT_TYPES")(cf)[0]) &&
+          _.contains([1, 2, 8, 9], _.property("TYPE_ID")(cf))
+        );
+      })
+      .sortBy("sort")
+      .map(function (cf) {
+        return {
+          id: cf.ID,
+          option: cf.NAME,
+          element_type: _.property("ELEMENT_TYPES")(cf)[0],
+          is_checked: _.contains(checked_fields, cf.ID),
+        };
+      })
+      .groupBy(function (cf) {
+        return cf.element_type;
+      })
+      .value();
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/two_resp/setup", {
+        subwidget: $this,
+        params: $this.settings.params,
+        groups: $this.getGroupsUsers(),
+        group_cfs: cfs,
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("TwoResp model setup", error);
+      });
+  };
+
+  TwoResp.prototype.bind_actions = function () {
+    let $this = this;
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  TwoResp.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+    let fields = [];
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-fields-checkbox:checked`
+      ),
+      function (index, val) {
+        fields.push(+$(this).val());
+      }
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+      fields: fields,
+    };
+  };
+
+  TwoResp.prototype.init = function () {
+    let $this = this;
+
+    if (!$this.isActive()) {
+      return false;
+    }
+    if (!$this.inArea()) {
+      return false;
+    }
+    if (!$this.userIsActive()) {
+      return false;
+    }
+
+    let managers = APP.constant("managers"),
+      groups = APP.constant("groups");
+
+    $this.area = APP.getV3WidgetsArea();
+
+    for (let group_id in groups) {
+      $this.users[group_id] = {
+        group: groups[group_id],
+        users: {},
+      };
+    }
+    for (let manager_id in managers) {
+      let manager = managers[manager_id];
+      if (manager.active) {
+        $this.users[manager.group].users[manager_id] = manager.title;
+      }
+    }
+
+    let checked_fields = $this.settings.params?.fields || [];
+
+    $.each(checked_fields, function (index, cf_id) {
+      $this.fieldActions(cf_id);
+    });
+
+    if (
+      _.contains(["contacts.list", "leads.list", "companies.list"], $this.area)
+    ) {
+      APP.data.current_list.on("list:fetched", function () {
+        $.each(checked_fields, function (index, cf_id) {
+          $this.fieldActions(cf_id);
+        });
+      });
+    }
+
+    if ($this.area == "leads.pipeline") {
+      $this.replaceIdUser();
+    }
+  };
+
+  TwoResp.prototype.fieldActions = function (cf_id) {
+    let $this = this;
+
+    if (
+      _.contains(["contacts.card", "leads.card", "companies.card"], $this.area)
+    ) {
+      let $input = $("input[name=CFV\\[" + cf_id + "\\]]");
+
+      $input
+        .addClass("fri_hide")
+        .parent()
+        .prepend('<div class="fr_resp_name"></div>');
+      $this.renderFieldResp($input);
+
+      $(".fr_resp_name")
+        .off("click")
+        .on("click", function () {
+          $this.input = $(this).parent().find("input");
+          $this.choiseResp($input);
+        });
+    } else if (
+      _.contains(
+        ["contacts.list", "leads.pipeline", "leads.list", "companies.list"],
+        $this.area
+      )
+    ) {
+      let users = APP.constant("managers");
+      let $manager_id_holders = $(
+        '.list-row__cell[data-field-id="' + cf_id + '"]'
+      );
+
+      $manager_id_holders.each(function (index, el) {
+        let manager_id = $.trim($(this).find(".block-selectable").text());
+        if (users[manager_id]) {
+          $(this).find(".block-selectable").text(users[manager_id].title);
+        }
+      });
+
+      // range
+      let $input_text = $("#filter\\[cf\\]\\[" + cf_id + "\\]"),
+        $input_from = $("#filter\\[cf\\]\\[" + cf_id + "\\]_from"),
+        $input_to = $("#filter\\[cf\\]\\[" + cf_id + "\\]_to"),
+        cf_name = $input_from.attr("placeholder");
+
+      $input_from
+        .addClass("fri_hide")
+        .addClass("fri_from")
+        .parent()
+        .addClass("fri_filter_box")
+        .prepend(
+          '<div class="fr_resp_name" data-name="' +
+            cf_name +
+            '">' +
+            cf_name +
+            "</div>"
+        );
+      $input_to.hide().addClass("fri_hide").addClass("fri_to");
+      $this.renderFieldResp($input_from);
+
+      $input_text
+        .hide()
+        .addClass("fri_hide")
+        .addClass("fri_from")
+        .parent()
+        .addClass("fri_filter_box")
+        .prepend(
+          '<div class="fr_resp_name" data-name="' +
+            cf_name +
+            '">' +
+            cf_name +
+            "</div>"
+        );
+      $this.renderFieldResp($input_text);
+
+      $(".fr_resp_name")
+        .off("click")
+        .on("click", function () {
+          $this.input = $(this).parent().find("input.fri_from");
+          $this.choiseResp();
+        });
+
+      $(".fri_filter_box .js-filter-field-clear")
+        .off("click.fri_reset")
+        .on("click.fri_reset", function () {
+          setTimeout(
+            function (elem) {
+              let $input_from = $(elem).parent().find(".fri_from"),
+                val = $input_from.val() || false;
+              if (!val) {
+                $this.renderFieldResp($input_from);
+              }
+            },
+            100,
+            this
+          );
+        });
+    }
+  };
+
+  TwoResp.prototype.replaceIdUser = function () {
+    let $this = this;
+
+    let positions = APP.data.current_view.tile_config?.positions || [];
+    let checked_fields = $this.settings.params?.fields || [];
+
+    let found = Object.values(positions).some((pos) =>
+      checked_fields.includes(Number(pos.field_name))
+    );
+
+    if (!found) {
+      return;
+    }
+
+    const users = APP.constant("managers");
+
+    const isNumeric = (value) => {
+      return String(parseInt(value, 10)) === value.trim();
+    };
+
+    const getFieldElements = ($infoBlock) => {
+      const result = [];
+
+      const $linkedEntities = $infoBlock.find(
+        ".pipeline_leads__linked-entities"
+      );
+      const $spanInLinked = $linkedEntities.find(
+        ".pipeline_leads__linked-entities_company"
+      );
+
+      result[0] = $linkedEntities.length
+        ? $linkedEntities.clone().children().remove().end().text().trim()
+        : null;
+      result[1] = $spanInLinked.length ? $spanInLinked : null;
+      result[2] = $infoBlock.find(".pipeline_leads__top-date").length
+        ? $infoBlock.find(".pipeline_leads__top-date")
+        : null;
+
+      const $title = $infoBlock.find(
+        ".pipeline_leads__lead-title .pipeline_leads__title-text"
+      );
+
+      const $firstField = $title
+        .closest(".pipeline_leads__lead-title")
+        .prevAll(".pipeline_leads__row")
+        .first()
+        .find(".pipeline_leads__field");
+      const $secondField = $title
+        .closest(".pipeline_leads__lead-title")
+        .nextAll(".pipeline_leads__row")
+        .first()
+        .find(".pipeline_leads__field");
+      result[3] = $firstField.length ? $firstField : null;
+      result[4] = $title.length ? $title : null;
+      result[5] = $secondField.length ? $secondField : null;
+
+      result[6] = $infoBlock.find(
+        ".pipeline_leads__middle-block .pipeline_leads__note"
+      ).length
+        ? $infoBlock.find(".pipeline_leads__middle-block .pipeline_leads__note")
+        : null;
+
+      return result;
+    };
+
+    const replaceUserIdsInBlock = (block) => {
+      const $infoBlock = $(block).find(".pipeline_leads__info");
+      if (!$infoBlock.length) return;
+
+      const fields = getFieldElements($infoBlock);
+      const posEntries = Object.entries(positions);
+
+      posEntries.forEach(([key, pos]) => {
+        const posIndex = parseInt(key.split("_")[1], 10) - 1;
+        const fieldEl = fields[posIndex];
+
+        if (!fieldEl) return;
+
+        if (!checked_fields.includes(Number(pos.field_name))) return;
+
+        const $field = $(fieldEl);
+        const text = $.trim($field.text());
+
+        if (isNumeric(text) && users[text]) {
+          $field.text(users[text].title);
+        }
+      });
+    };
+
+    $(".pipeline_leads__item").each(function () {
+      replaceUserIdsInBlock(this);
+    });
+
+    const targetNode = document.querySelector(".pipeline_wrapper");
+
+    if (targetNode) {
+      const observer = new MutationObserver((mutationsList) => {
+        for (const mutation of mutationsList) {
+          mutation.addedNodes.forEach((node) => {
+            if (node.nodeType === 1) {
+              const $node = $(node);
+              if ($node.hasClass("pipeline_leads__item")) {
+                replaceUserIdsInBlock(node);
+              }
+            }
+          });
+        }
+      });
+
+      observer.observe(targetNode, {
+        childList: true,
+        subtree: true,
+      });
+    }
+  };
+
+  TwoResp.prototype.choiseResp = function ($input) {
+    let $this = this,
+      uli = [];
+
+    for (let group_id in $this.users) {
+      let users = $this.users[group_id].users,
+        groupbox = [];
+      for (let user_id in users) {
+        groupbox.push(
+          '<div class="fr_choise-user" data-id="' +
+            user_id +
+            '">' +
+            users[user_id] +
+            "</div>"
+        );
+      }
+      uli.push(
+        '<div class="group-color-wrapper"><div class="fr_choise-group group-color" data-id="' +
+          group_id +
+          '"><div class="users-select__head-title">' +
+          $this.users[group_id].group +
+          "</div></div>" +
+          groupbox.join("") +
+          "</div>"
+      );
+    }
+
+    new Modal({
+      class_name: "comf5_fr_modal",
+      init: function ($Body) {
+        let modal = this;
+
+        let html = _.contains(
+          ["contacts.card", "leads.card", "companies.card"],
+          $this.area
+        )
+          ? `<div id="fr_choise" class="">
+						<div class="tr_search_cnt">
+							<input type="text" placeholder="${App.Lang(
+                "subwidget.TwoResp.search ..."
+              )}" class="tr_search">
+						</div>
+						<div class="fr_choise-user" data-id="1">${App.Lang(
+              "subwidget.TwoResp.not_selected"
+            )}</div>
+					<div class="tr_search_results">` +
+            uli.join("") +
+            "</div></div>"
+          : `<div id="fr_choise" class="">
+						<div class="tr_search_cnt">
+							<input type="text" placeholder="${App.Lang(
+                "subwidget.TwoResp.search ..."
+              )}" class="tr_search">
+						</div>
+						<div class="tr_search_results">` +
+            uli.join("") +
+            "</div></div>";
+        $Body
+          .trigger("modal:loaded")
+          .html(html)
+          .trigger("modal:centrify")
+          .append(
+            '<span class="modal-body__close" style="display:none;"><span class="icon icon-modal-close"></span></span>'
+          );
+
+        // click
+        $Body
+          .off("click", "#fr_choise .fr_choise-user")
+          .on("click", "#fr_choise .fr_choise-user", function (e) {
+            $this.renderFieldResp($this.input, $(this).data("id"), true);
+            modal.destroy();
+          });
+
+        // search
+        $Body.find("#fr_choise .tr_search").focus();
+
+        let _onInput = _.throttle(function (e) {
+          let searchVal = $(this).val();
+          let uli = [];
+
+          for (let group_id in $this.users) {
+            let users = $this.users[group_id].users,
+              groupbox = [];
+
+            for (let user_id in users) {
+              let vals = users[user_id].toLowerCase();
+              if (vals.indexOf(searchVal.toLowerCase()) != -1) {
+                groupbox.push(
+                  '<div class="fr_choise-user" data-id="' +
+                    user_id +
+                    '">' +
+                    users[user_id] +
+                    "</div>"
+                );
+              }
+            }
+            if (groupbox.length != 0) {
+              uli.push(
+                '<div class="group-color-wrapper"><div class="fr_choise-group group-color" data-id="' +
+                  group_id +
+                  '"><div class="users-select__head-title">' +
+                  $this.users[group_id].group +
+                  "</div></div>" +
+                  groupbox.join("") +
+                  "</div>"
+              );
+            }
+          }
+
+          $(".tr_search_results")
+            .html(uli.join(""))
+            .trigger("modal:centrify")
+            .append(
+              '<span class="modal-body__close" style="display:none;"><span class="icon icon-modal-close"></span></span>'
+            );
+        }, 300);
+
+        $Body
+          .off("input", "#fr_choise .tr_search")
+          .on("input", "#fr_choise .tr_search", _onInput);
+      },
+    });
+  };
+
+  TwoResp.prototype.renderFieldResp = function ($input, val, trigger) {
+    let $this = this,
+      user_id = parseInt(val || $input.val() || ""),
+      user_name = $this.userNameById(user_id);
+
+    if (APP.isCard()) {
+      if (user_name === "...") {
+        user_id = "";
+      }
+      $input.val(user_id).parent().find(".fr_resp_name").html(user_name);
+      if (trigger) {
+        $input.trigger("change");
+      }
+    } else {
+      let $input_to = $input.parent().find(".fri_to");
+
+      if (user_name === null) {
+        return $input
+          .parent()
+          .find(".fr_resp_name")
+          .html($input.attr("placeholder"));
+      }
+
+      $input_to.val(user_id);
+      $input.val(user_id).parent().find(".fr_resp_name").html(user_name);
+      if (trigger) {
+        $input.trigger("change");
+        $input_to.trigger("change");
+      }
+    }
+  };
+
+  TwoResp.prototype.userNameById = function (user_id) {
+    if (!APP.constant("managers")[user_id]) {
+      return APP.isCard() ? "..." : null;
+    }
+    return APP.constant("managers")[user_id].title;
+  };
+
+  return TwoResp;
+});

@@ -1,0 +1,83 @@
+
+.default-action[data-v-ee3fd2cb] .n-dynamic-input-item {
+  display: grid;
+  grid-template-columns: 1fr 30px;
+  gap: 0 10px;
+  align-items: center;
+}
+.default-action.with-sort-button[data-v-ee3fd2cb] .n-dynamic-input-item {
+  grid-template-columns: 30px 1fr 30px;
+}
+
+.nova-switch-left[data-v-161ecd3a] {
+  display: inline-flex;
+  flex-direction: row;
+  direction: ltr;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+}
+.nova-switch-left__control[data-v-161ecd3a] {
+  order: 0;
+  flex: none;
+}
+.nova-switch-left__label[data-v-161ecd3a] {
+  order: 1;
+  min-width: 0;
+}
+.nova-switch-left[data-v-161ecd3a] .n-switch {
+  position: static !important;
+  float: none !important;
+  order: 0 !important;
+  margin: 0 !important;
+}
+
+.nova-switch-left[data-v-9a62d260] {
+  display: inline-flex;
+  flex-direction: row;
+  direction: ltr;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+}
+.nova-switch-left__control[data-v-9a62d260] {
+  order: 0;
+  flex: none;
+}
+.nova-switch-left__label[data-v-9a62d260] {
+  order: 1;
+  min-width: 0;
+}
+.nova-switch-left[data-v-9a62d260] .n-switch {
+  position: static !important;
+  float: none !important;
+  order: 0 !important;
+  margin: 0 !important;
+}
+.has-checklist {
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  max-height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* amo фиксирует высоту примечания задачи в ленте. Чек-лист растёт по пунктам. */
+.feed-note-wrapper-task.task-checklist,
+.feed-note-wrapper-task.task-checklist .feed-note,
+.feed-note-wrapper-task.task-checklist .feed-note__content,
+.feed-note-wrapper-task.task-checklist .feed-note__body,
+.feed-note-wrapper-task.task-checklist .card-task,
+.feed-note-wrapper-task.task-checklist .card-task__result-wrapper,
+.feed-note-wrapper-task.task-checklist .nova-checklist {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}

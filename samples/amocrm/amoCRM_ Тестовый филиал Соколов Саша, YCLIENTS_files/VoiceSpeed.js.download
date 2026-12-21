@@ -1,0 +1,210 @@
+define(["./../Subwidget.js", "lib/components/base/modal"], function (
+  Subwidget,
+  Modal
+) {
+  "use strict";
+
+  let App, $Body;
+
+  function VoiceSpeed(data, AppObj) {
+    Subwidget.apply(this, arguments);
+
+    App = AppObj;
+    App.Library.linkCSS("subwidgets/voice_speed");
+
+    let $this = this;
+
+    this.areas = ["leads.card", "customers.card"];
+
+    $.each(data, function (key, val) {
+      $this[key] = val;
+    });
+  }
+
+  VoiceSpeed.prototype = Object.create(Subwidget.prototype);
+  VoiceSpeed.prototype.constructor = VoiceSpeed;
+
+  VoiceSpeed.prototype.setup = function () {
+    let $this = this;
+
+    let groups = $this.getGroupsUsers();
+
+    Subwidget.prototype
+      .setup("advanced_settings/subwidgets/voice_speed/setup", {
+        subwidget: $this,
+        params: $this.settings.params,
+        groups: groups,
+      })
+      .then(() => {
+        $Body = Subwidget.prototype._ModalBody;
+      })
+      .then(() => {
+        $this.bind_actions();
+      })
+      .catch((error) => {
+        console.trace("VoiceSpeed model setup", error);
+      });
+  };
+
+  VoiceSpeed.prototype.bind_actions = function (options) {
+    let $this = this;
+
+    /** save */
+    $Body.on(
+      "click",
+      `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+      function (e) {
+        $this.save($this.parseParams());
+      }
+    );
+  };
+
+  VoiceSpeed.prototype.parseParams = function () {
+    let groups = [];
+    let managers = [];
+
+    $.each(
+      $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+      function (index, val) {
+        let $input = $(this).find("input");
+        if (
+          $input.is(":checked") &&
+          !$input
+            .siblings(".control-checkbox__helper")
+            .hasClass("control-checkbox__helper_minus")
+        ) {
+          groups.push($input.val());
+        }
+      }
+    );
+
+    $.each(
+      $Body.find(
+        `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+      ),
+      function (index, val) {
+        managers.push(+$(this).val());
+      }
+    );
+
+    return {
+      groups: groups,
+      managers: managers,
+    };
+  };
+
+  VoiceSpeed.prototype.init = function () {
+    let $this = this;
+    if (!$this.inArea()) {
+      return false;
+    }
+
+    if (!$this.isActive()) {
+      return false;
+    }
+
+    if (!$this.userIsActive()) {
+      return false;
+    }
+
+    const currentArea = APP.getV3WidgetsArea() || APP.getWidgetsArea();
+
+    if ($this.areas.includes(currentArea)) {
+      const widgetCode = this.code;
+
+      renderSpeedBtn(widgetCode);
+
+      const observer = new MutationObserver(function (mutations) {
+        renderSpeedBtn(widgetCode);
+      });
+
+      const interval = setInterval(function () {
+        if ($(".notes-wrapper__notes").length > 0) {
+          observer.observe($(".notes-wrapper__notes").get(0), {
+            childList: true,
+            subtree: true,
+          });
+          clearInterval(interval);
+        }
+      }, 100);
+
+      $(".notes-wrapper").on(
+        "change",
+        ".notes-wrapper__notes:not(.js-notes)",
+        function () {
+          observer.disconnect();
+          $this.init();
+        }
+      );
+    }
+
+    function renderSpeedBtn(code) {
+      App.Library.renderTemplate(`subwidgets/${code}/card/VoiceMessage`, {})
+        .then(function (output) {
+          const $voiceArray = $(".amojo-voice");
+          $voiceArray.each(function () {
+            const $voiceMessageHeader = $(this)
+              .parent()
+              .parent()
+              .parent()
+              .find(".feed-note__header-inner-nowrap");
+            if (
+              $voiceMessageHeader.children(".f5_platform-voice-speed-container")
+                .length === 0
+            ) {
+              $voiceMessageHeader.append(output);
+            }
+          });
+
+          const $voiceSpeedBtn = $(".f5_platform-voice-speed-container");
+          $voiceSpeedBtn.off("click").on("click", function () {
+            let voiceSpeedMultiply = parseFloat(
+              $(this).children("span").attr("speed")
+            );
+            if (voiceSpeedMultiply !== 2) {
+              voiceSpeedMultiply = voiceSpeedMultiply + 0.5;
+              $(this).children("span").attr("speed", voiceSpeedMultiply);
+              $(this)
+                .children("span")
+                .text(voiceSpeedMultiply + "x");
+            } else {
+              voiceSpeedMultiply = 0.5;
+              $(this).children("span").attr("speed", voiceSpeedMultiply);
+              $(this)
+                .children("span")
+                .text(voiceSpeedMultiply + "x");
+            }
+            const audio = $("#jp_audio_0")[0];
+
+            if (audio) {
+                audio.playbackRate = voiceSpeedMultiply;
+            }
+          });
+
+          $voiceArray.on("click", function (e) {
+            const childrenInterval = setInterval(function () {
+              const voiceSpeedMultiply = parseFloat(
+                $(e.currentTarget)
+                  .parent()
+                  .parent()
+                  .parent()
+                  .children(".feed-note__header")
+                  .find(".f5_platform-voice-speed-container span")
+                  .attr("speed")
+              );
+              const audio = $("#jp_audio_0")[0];
+
+              if (audio) {
+                  audio.playbackRate = voiceSpeedMultiply;
+              }
+              clearInterval(childrenInterval);
+            }, 10);
+          });
+        })
+        .catch(function (error) {
+          App.Library.showErrorModal(error);
+        });
+    }
+  };
+  return VoiceSpeed;
+});
