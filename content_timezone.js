@@ -103,12 +103,19 @@
       .trim();
   }
 
-  function getCityTz() {
-    let dd = null;
+  function getCityDd() {
     for (const dt of document.querySelectorAll('dt')) {
-      if (dt.textContent.trim() === 'Город') { dd = dt.nextElementSibling; break; }
+      if (dt.textContent.trim() === 'Город') {
+        const dd = dt.nextElementSibling;
+        return dd && dd.tagName === 'DD' ? dd : null;
+      }
     }
-    if (!dd || dd.tagName !== 'DD') return null;
+    return null;
+  }
+
+  function getCityTz() {
+    const dd = getCityDd();
+    if (!dd) return null;
 
     let cityText = '';
     for (const n of dd.childNodes) {
@@ -152,17 +159,87 @@
       timeEl.className = 'suna-loyalty-time';
       loyaltyBlock.appendChild(timeEl);
     }
-    timeEl.textContent = formatTime(tz);
-    timeEl.title = `Местное время (${tz})`;
+    const nextText = formatTime(tz);
+    if (timeEl.textContent !== nextText) timeEl.textContent = nextText;
+
+    const nextTitle = `Местное время (${tz})`;
+    if (timeEl.title !== nextTitle) timeEl.title = nextTitle;
   }
 
+  // Первичная проверка и несколько попыток на случай поздней загрузки интерфейса.
   injectTimeUnderLoyalty();
   [500, 1000, 2000, 4000].forEach(ms => setTimeout(injectTimeUnderLoyalty, ms));
-  setInterval(injectTimeUnderLoyalty, 20000);
 
-  // Перерисовка при изменениях DOM (кнопка Лояльности может пересоздаваться)
+  // Обновляем время один раз на границе следующей минуты.
+  let minuteTimer = null;
+  function scheduleMinuteUpdate() {
+    clearTimeout(minuteTimer);
+    const delay = 60000 - (Date.now() % 60000) + 25;
+    minuteTimer = setTimeout(() => {
+      injectTimeUnderLoyalty();
+      scheduleMinuteUpdate();
+    }, delay);
+  }
+  scheduleMinuteUpdate();
+
+  // Проверяем только изменения, затрагивающие поле «Город» или блок «Лояльность».
+  // Сам элемент времени исключён, чтобы обновление текста не запускало новый цикл.
   let _debounce = null;
-  const obs = new MutationObserver(() => {
+
+  function isCityFieldNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+
+    if (node.matches('dt') && node.textContent.trim() === 'Город') return true;
+    if (
+      node.matches('dd') &&
+      node.previousElementSibling &&
+      node.previousElementSibling.tagName === 'DT' &&
+      node.previousElementSibling.textContent.trim() === 'Город'
+    ) return true;
+
+    for (const dt of node.querySelectorAll('dt')) {
+      if (dt.textContent.trim() === 'Город') return true;
+    }
+    for (const dd of node.querySelectorAll('dd')) {
+      const dt = dd.previousElementSibling;
+      if (dt && dt.tagName === 'DT' && dt.textContent.trim() === 'Город') return true;
+    }
+    return false;
+  }
+
+  function isRelevantMutation(record) {
+    const target = record.target;
+    const loyaltyBlock = document.querySelector('.suna-loyalty-block');
+    const cityDd = getCityDd();
+
+    // Не реагируем на изменения внутри собственного элемента времени.
+    if (
+      target.nodeType === 1 &&
+      target.closest &&
+      target.closest('.suna-loyalty-time')
+    ) return false;
+
+    if (cityDd && (target === cityDd || cityDd.contains(target))) return true;
+    if (
+      loyaltyBlock &&
+      (target === loyaltyBlock || loyaltyBlock.contains(target)) &&
+      !Array.from(record.addedNodes).every(node =>
+        node.nodeType === 1 && node.matches('.suna-loyalty-time')
+      )
+    ) return true;
+
+    for (const node of [...record.addedNodes, ...record.removedNodes]) {
+      if (node.nodeType !== 1) continue;
+      if (node.matches('.suna-loyalty-block') || node.querySelector('.suna-loyalty-block')) return true;
+      if (isCityFieldNode(node)) return true;
+    }
+
+    return false;
+  }
+
+  const obs = new MutationObserver(records => {
+    if (!records.some(isRelevantMutation)) return;
+
     clearTimeout(_debounce);
     _debounce = setTimeout(injectTimeUnderLoyalty, 150);
   });
