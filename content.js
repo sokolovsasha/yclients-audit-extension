@@ -195,7 +195,7 @@
         a.classList.add('suna-panel-link-btn');
       }
 
-      if (href.includes('/group_settings/')) {
+      if (href.includes('/group_settings/') && a.textContent.trim() !== 'Сеть филиала') {
         a.textContent = 'Сеть филиала';
       }
 
@@ -206,8 +206,6 @@
   }
 
   function injectButton(panel) {
-    stylePanelLinks();
-
     if (panel.querySelector('.' + BLOCK_CLASS)) return;
     if (!isVisible(panel)) return;
 
@@ -530,21 +528,42 @@
     location.replace(targetUrl.href);
   }
 
+  let scanScheduled = false;
+  let isScanning = false;
+
   function scan() {
-    document.querySelectorAll('.super-panel').forEach(injectButton);
-    stylePanelLinks();
-    injectClientsWithRecordsButton();
-    injectPromoCodeButtons();
-    injectTariffPageActions();
-    followLicenseEditorLink();
+    if (isScanning) return;
+    isScanning = true;
+    try {
+      document.querySelectorAll('.super-panel').forEach(injectButton);
+      stylePanelLinks();
+      injectClientsWithRecordsButton();
+      injectPromoCodeButtons();
+      injectTariffPageActions();
+      followLicenseEditorLink();
+    } finally {
+      isScanning = false;
+    }
   }
 
-  const observer = new MutationObserver(() => scan());
+  // Объединяем пачку DOM-изменений в одну проверку.
+  // Собственные вставки расширения могут вызвать ещё один callback,
+  // но повторный scan теперь идемпотентен и не создаёт бесконечный цикл.
+  function scheduleScan() {
+    if (scanScheduled) return;
+    scanScheduled = true;
+    queueMicrotask(() => {
+      scanScheduled = false;
+      scan();
+    });
+  }
+
+  const observer = new MutationObserver(() => scheduleScan());
   observer.observe(document.body, { childList: true, subtree: true });
 
-  setInterval(scan, 800);
+  // Резервная проверка на случай SPA-состояний, которые не сопровождаются
+  // заметным изменением DOM. Частота снижена с 800 мс до 5 секунд.
+  setInterval(scheduleScan, 5000);
 
   scan();
-  setTimeout(scan, 1000);
-  setTimeout(scan, 3000);
 })();
