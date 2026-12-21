@@ -99,6 +99,8 @@
   chrome.storage.local.get({ sunaDisableEddy: false }, (r) => {
     if (chrome.runtime?.lastError) return;
     window.__sunaEddyDisabled = !!r.sunaDisableEddy;
+    // Shared DOM state lets MAIN-world scripts read the setting even if they start later.
+    document.documentElement?.setAttribute('data-suna-eddy-disabled', String(window.__sunaEddyDisabled));
 
     if (window.__sunaEddyDisabled) {
       // Сообщаем всем, включая MAIN world, что Эдди отключён
