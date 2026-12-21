@@ -1,0 +1,10 @@
+/*Прячем попап с темой тикета в списке тикетов*/
+#ticket-app:has(.ticket-list) ~ .el-tooltip__popper {
+ display: none !important;
+}
+
+/*Расширяем поля контактов в тикете*/
+.ticket-user__custom-fields .ticket-user__field-value-text {
+white-space: unset !important;
+ word-wrap: break-word !important;
+}

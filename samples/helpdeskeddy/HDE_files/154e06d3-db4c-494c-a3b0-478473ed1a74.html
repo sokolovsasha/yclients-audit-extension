@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/154e06d3-db4c-494c-a3b0-478473ed1a74.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 29;
+                HDE.vars = JSON.parse('{"Ticket_name":""}');
+            </script>
+</head>
+<body>
+<script>
+  HDE.on("ready", () => {
+    const defaultTitle =
+      window.parent.document.head.querySelector("title").textContent;
+
+    function setTitle(title) {
+      window.parent.document.head.querySelector("title").textContent = title;
+    }
+
+    function extractTicketId(url) {
+      if (url.includes("/ticket/data/init/id/")) {
+        const match = url.match(/\/ticket\/data\/init\/id\/(\d+)(?=\/|$|\?)/);
+        if (match) return match[1];
+      }
+
+      const regex = /\/ticket\/(\d+)(?=\/|$|\?)/g;
+      let lastMatch = null;
+      let match;
+
+      while ((match = regex.exec(url)) !== null) {
+        lastMatch = match[1];
+      }
+
+      return lastMatch;
+    }
+
+    setInterval(() => {
+      const ticketName = window.parent.document.querySelector(
+        ".ticket-detail__title"
+      )?.__vue__?.ticketValues.title;
+
+      if (ticketName) {
+        const title =
+          HDE.vars.Ticket_name === 1
+            ? ticketName
+            : extractTicketId(window.parent.location.href);
+        setTitle(title);
+      } else {
+        setTitle(defaultTitle);
+      }
+    }, 1000);
+  });
+</script>
+
+</body></html>

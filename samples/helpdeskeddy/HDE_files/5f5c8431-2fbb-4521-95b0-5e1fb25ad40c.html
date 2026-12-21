@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/5f5c8431-2fbb-4521-95b0-5e1fb25ad40c.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 6;
+                HDE.vars = JSON.parse('{"statusId":"v-processe"}');
+            </script>
+</head>
+<body>
+<script>
+HDE.on('ready', function () {
+	const state = HDE.getState()
+    if(state.formType!=="detail") return false
+    const body = window.parent.document
+    const statusId = "v-processe".trim()
+    let defaultButton = window.parent.document.querySelector(
+      "#ticket-app .ticket .ticket-detail .ticket-editor button.el-button.el-button--primary.el-button--mini"
+    )
+    const input = body.querySelector(".ck.ck-editor__editable_inline>:last-child")
+    
+    const initPlugin = () =>{
+  	defaultButton = body.querySelector(
+      "#ticket-app .ticket .ticket-detail .ticket-editor button.el-button.el-button--primary.el-button--mini"
+    )
+    defaultButton.addEventListener("click",changeStatus)
+    }
+    
+  initPlugin()
+  
+  function changeStatus(){
+  	if(HDE.getState().ticketValues.statusId!==statusId && input.textContent.trim()!==""){
+    window.parent.postMessage({
+      module: "vue-tickets",
+      type: "action",
+      action: "Ticket/updateTicketStatus",
+      data: { ticketId: state.ticketId, statusId: statusId },
+    })
+    }
+  }
+  
+  HDE.watch("ticketValues",(to,from)=>{
+  const id = setInterval(()=>{
+    	if(!!body.querySelector("#ticket-app .ticket .ticket-detail .ticket-editor button.el-button.el-button--primary")){
+        	initPlugin()
+          clearInterval(id)
+        }
+    },1000)
+  })
+})
+</script>
+</body></html>

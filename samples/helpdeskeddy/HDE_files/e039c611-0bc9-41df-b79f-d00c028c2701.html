@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/e039c611-0bc9-41df-b79f-d00c028c2701.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 3;
+            </script>
+</head>
+<body>
+<script>
+  HDE.on("ready", function () {
+    HDE.on("event", async (event) => {
+      if (event.event === "post-added") {
+        const currentUser = JSON.parse(
+          window.parent.document.getElementById("menuAppInitialState").innerHTML
+        ).currentUser.userId;
+
+        let userData = await getUser(currentUser);
+        let newTag = userData?.name?.replace(/ /g, "_") || currentUser;
+        addTicketTag(newTag);
+      }
+    });
+  });
+
+  const addTicketTag = (tag) => {
+    if (!tag) return;
+    tag = tag.toString().toLowerCase();
+
+    let tags = [...HDE.getState().ticketValues.tags];
+    let existTag = tags.find((item) => item.toString().toLowerCase() === tag);
+    if (existTag) return;
+
+    tags.push(tag);
+
+    let options = {
+      ticketId: HDE.getState().ticketId,
+      tag: tag,
+    };
+
+    if (HDE.getState().formType !== "create") {
+      window.parent.postMessage({
+        module: "vue-tickets",
+        type: "action",
+        action: "Ticket/addTicketTag",
+        data: options,
+      });
+    }
+
+    HDE.emit("setTicketValue", { field: "tags", value: tags });
+  };
+
+  const getUser = async (userId) => {
+    let url = `/${
+      window.parent.location.pathname.split("/")[1]
+    }/ticket/form/user/id/${userId}`;
+    let response = await fetch(url);
+    return response.json();
+  };
+</script>
+
+</body></html>

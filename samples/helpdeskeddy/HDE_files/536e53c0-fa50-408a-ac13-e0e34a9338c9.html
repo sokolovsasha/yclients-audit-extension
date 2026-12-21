@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/536e53c0-fa50-408a-ac13-e0e34a9338c9.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 36;
+            </script>
+</head>
+<body>
+<script>HDE.on("ready",function(){init()});const init=()=>{addEventListeners()},addEventListeners=()=>{const e=window.parent.document.querySelector(".ticket-detail");e?.addEventListener("click",handleTicketDetailClick)},handleTicketDetailClick=async e=>{const t=e.target.closest(".ticket-conversation__message-file"),n=e.target.closest(".ticket-conversation__message-files");if(!t)return;const i=t.querySelector(".ticket-conversation__message-file-name");if(!i)return;const a=i?.innerText?.toString()?.toLowerCase()?.includes(".webp");if(!a)return;e.preventDefault();const o=t.querySelector(".ticket-conversation__message-file-btn-preview")?.href;if(!o)return;const c=window.parent.document.querySelector(".ticket"),r=c?.__vue__?.loading;r.ticketDetailUpdate=!0;const s=await convertImageUrlToJpg(o);URL.createObjectURL(s);r.ticketDetailUpdate=!1;const l=await blobToBase64(s);openImage({imageBase64:l,imagePreviewLink:o,filesElement:n})},openImage=({imageBase64:e,imagePreviewLink:t,filesElement:n})=>{const i=n?.__vue__,a=i?.files?.find(e=>t.includes(e.download));a&&(a.previewType="image",a.previewLink=e,i.file=a,i.iframeLink="test")},blobToBase64=e=>new Promise(t=>{const n=new FileReader;n.onload=function(){const e=n.result;t(e)},n.readAsDataURL(e)});async function convertImageUrlToJpg(e){const t=await fetch(e),n=await t.blob(),i=URL.createObjectURL(n),a=await loadImage(i),o=document.createElement("canvas");o.width=a.width,o.height=a.height,o.getContext("2d").drawImage(a,0,0);const c=await canvasToBlob(o,"image/jpeg",.95);return URL.revokeObjectURL(i),c}function loadImage(e){return new Promise((t,n)=>{const i=new Image;i.onload=()=>t(i),i.onerror=n,i.src=e})}function canvasToBlob(e,t,n){return new Promise(i=>{e.toBlob(i,t,n)})}</script>
+</body></html>

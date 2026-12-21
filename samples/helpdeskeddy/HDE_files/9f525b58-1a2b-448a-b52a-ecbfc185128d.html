@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/9f525b58-1a2b-448a-b52a-ecbfc185128d.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 18;
+                HDE.vars = JSON.parse('{"COLLAPSE":""}');
+            </script>
+</head>
+<body>
+<div class="ticket-block contact-fields" style="
+    color: #606266;
+    font-size: 12px;
+    font-family: 'Segoe UI_', 'Open Sans', Verdana, Arial, Helvetica, sans-serif !important;
+    letter-spacing: 0.02rem;
+    padding: 5px 0 0;
+  "></div>
+
+<div class="contact-fields-groups"></div>
+
+<div class="contact-fields-group" style="margin-bottom: 10px"></div>
+
+<div class="contact-field-group__heading" style="
+    font-size: 14px;
+    font-weight: 700;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #e4e7ed;
+    font-family: 'Segoe UI Light_', 'Open Sans Light', Verdana, Arial, Helvetica,
+      sans-serif;
+  ">
+  <span class="hde-setting" style="margin-right: 5px"></span>
+</div>
+
+<div class="contact-field-group__item" style="
+    border-bottom: 1px dotted #e4e7ed;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+  ">
+  <div class="contact-field-group__item-name" style="font-weight: bold; line-height: 18px"></div>
+  <div class="contact-field-group__item-value" style="line-height: 18px"></div>
+</div>
+
+
+<script>
+ // Получить данные пользователя
+async function getUserData(userId) {
+  let url =
+    "/" +
+    window.parent.location.pathname.split("/")[1] +
+    "/ticket/form/user/id/" +
+    userId;
+  let result = await fetch(url);
+  return result.json();
+}
+
+function toggle(groups, span) {
+  if (groups.style.display === "none") {
+    groups.style.display = "block";
+    span.className = "toggle-custom-fields el-icon-arrow-up";
+  } else {
+    groups.style.display = "none";
+    span.className = "toggle-custom-fields el-icon-arrow-down";
+  }
+}
+
+HDE.on("ready", function () {
+  HDE.watch("chatData", async (to, from) => {
+    const COLLAPSE = +"";
+
+    let userId = to.user.userId;
+
+    let divContactFieldsOld =
+      window.parent.document.querySelectorAll(".contact-fields");
+    if (divContactFieldsOld.length) {
+      divContactFieldsOld.forEach((e) => e.remove());
+    }
+
+    let divMain = window.parent.document.querySelector(".sidebar-user-info");
+
+    let userData = await getUserData(userId);
+    let userCustomFields = userData.customFields;
+
+    if (!userCustomFields.length) {
+      return;
+    }
+
+    let divContactFields = document
+      .querySelector(".contact-fields")
+      .cloneNode(true);
+    let divContactFieldMainHeading = document
+      .querySelector(".contact-field-group__heading")
+      .cloneNode(true);
+    divContactFieldMainHeading.innerHTML = `<button id="toggleCustomFields" style="border: 0; background: transparent; padding: 0; margin: 0; font-size: 14px !important; font-weight: bold">Дополнительные поля контакта <span class="toggle-custom-fields ${
+      COLLAPSE ? "el-icon-arrow-down" : "el-icon-arrow-up"
+    }"></span></button>`;
+    divContactFields.append(divContactFieldMainHeading);
+    let divContactFieldGroups = document
+      .querySelector(".contact-fields-groups")
+      .cloneNode(true);
+    divContactFieldGroups.style.display = COLLAPSE ? "none" : "block";
+    divContactFields.append(divContactFieldGroups);
+
+    userCustomFields.forEach(function (item, i, array) {
+      let divContactFieldGroup = document
+        .querySelector(".contact-fields-group")
+        .cloneNode(true);
+      let divContactFieldGroupHeading = document
+        .querySelector(".contact-field-group__heading")
+        .cloneNode(true);
+
+      divContactFieldGroupHeading.innerHTML = item.name;
+      divContactFieldGroup.append(divContactFieldGroupHeading);
+
+      item.fields.forEach(function (f_item, f_i, f_array) {
+        let divContactFieldGroupItem = document
+          .querySelector(".contact-field-group__item")
+          .cloneNode(true);
+        let divContactFieldGroupItemName =
+          divContactFieldGroupItem.querySelector(
+            ".contact-field-group__item-name"
+          );
+        let divContactFieldGroupItemValue =
+          divContactFieldGroupItem.querySelector(
+            ".contact-field-group__item-value"
+          );
+        divContactFieldGroupItemName.innerHTML = f_item.name;
+
+        if (
+          f_item.value.toString().includes("https://") ||
+          f_item.value.toString().includes("http://")
+        ) {
+          divContactFieldGroupItemValue.innerHTML = `<a href="${f_item.value}" target="_blank">${f_item.value}</a>`;
+        } else {
+          divContactFieldGroupItemValue.innerHTML = f_item.value;
+        }
+
+        divContactFieldGroup.append(divContactFieldGroupItem);
+      });
+      divContactFieldGroups.append(divContactFieldGroup);
+    });
+    divMain.append(divContactFields);
+    let buttonToggle = window.parent.document.querySelector(
+      "#toggleCustomFields"
+    );
+    let buttonToggleSpan = window.parent.document.querySelector(
+      ".toggle-custom-fields"
+    );
+
+    buttonToggle.addEventListener("click", function () {
+      toggle(divContactFieldGroups, buttonToggleSpan);
+    });
+  });
+});
+
+</script>
+</body></html>

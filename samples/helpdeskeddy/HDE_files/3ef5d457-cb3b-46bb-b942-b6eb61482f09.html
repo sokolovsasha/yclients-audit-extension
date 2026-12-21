@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- saved from url=(0082)https://yclients.helpdeskeddy.com/custom/3ef5d457-cb3b-46bb-b942-b6eb61482f09.html -->
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>YCLIENTS | HelpDeskEddy</title>
+    <meta name="description" content="HelpDeskEddy">
+    <meta name="author" content="HelpDeskEddy">
+    <link href="https://cdn6.helpdeskeddy.com//favicon.ico" rel="icon" type="image/x-icon">
+            <script src="./sdk.js.download"></script>
+        <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <script>
+        HDE.pluginId = 2;
+            </script>
+</head>
+<body>
+<div class="button-container">
+    <div class="el-icon-arrow-up" id="buttonCollapse" style="font-family: 'element-icons' !important; cursor: pointer;">
+    </div>
+</div>
+<script>
+    HDE.on('ready', function () {
+        let buttonCollapse = document.getElementById('buttonCollapse');
+        let ticketUserFieldsState = [];
+        if (localStorage.getItem('ticketUserFieldsState')) {
+            ticketUserFieldsState = JSON.parse(localStorage.getItem('ticketUserFieldsState'));
+        }
+        
+        window.parent.document.querySelectorAll('.ticket-user__fields').forEach((element, index) => {
+            if (index !== 0)  {
+                let curBut = buttonCollapse.cloneNode(true);
+                curBut.id = index;
+                curBut.addEventListener('click', (e) => {
+                    if(e.currentTarget.classList.contains('el-icon-arrow-up')) {
+                        e.currentTarget.classList.add('el-icon-arrow-down');
+                        e.currentTarget.classList.remove('el-icon-arrow-up');
+                        window.parent.document.querySelectorAll('.ticket-user__fields')[e.currentTarget.id].querySelectorAll('.ticket-user__field').forEach((element) => {
+                            element.style.display = 'none';
+                        })
+                        ticketUserFieldsState[index] = true;
+                        localStorage.setItem('ticketUserFieldsState', JSON.stringify(ticketUserFieldsState));
+                    } else {
+                        e.currentTarget.classList.add('el-icon-arrow-up');
+                        e.currentTarget.classList.remove('el-icon-arrow-down');
+                        window.parent.document.querySelectorAll('.ticket-user__fields')[e.currentTarget.id].querySelectorAll('.ticket-user__field').forEach((element) => {
+                            element.style.display = 'block';
+                        })
+                        ticketUserFieldsState[index] = false;
+                        localStorage.setItem('ticketUserFieldsState', JSON.stringify(ticketUserFieldsState));
+                    }
+                })
+                element.querySelector('.ticket-user__fields-heading').append(curBut);
+                if (ticketUserFieldsState[index] === true) {
+                    curBut.click();
+                }
+            }
+        })
+    })
+</script>
+</body></html>
