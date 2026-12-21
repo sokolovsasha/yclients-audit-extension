@@ -10,21 +10,65 @@
   const STYLE_ID    = 'suna-tags-style';
   const OVERLAY_ID  = 'suna-tags-test-overlay';
 
-  // Проверка настройки "не трогать Эдди"
-  if (window.__sunaEddyDisabled === undefined) {
-    chrome.storage.local.get({ sunaDisableEddy: false }, (r) => {
-      if (chrome.runtime?.lastError) return;
-      window.__sunaEddyDisabled = !!r.sunaDisableEddy;
-      if (window.__sunaEddyDisabled) {
-        window.dispatchEvent(new CustomEvent('suna-eddy-disabled', { detail: true }));
-      }
+  let observer = null;
+  let scanInterval = null;
+  let mutationTimer = null;
+  let monitoringStarted = false;
+
+  function stopMonitoring() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (scanInterval !== null) {
+      clearInterval(scanInterval);
+      scanInterval = null;
+    }
+    if (mutationTimer !== null) {
+      clearTimeout(mutationTimer);
+      mutationTimer = null;
+    }
+    document.querySelectorAll('#' + BTN_ID).forEach(b => b.remove());
+  }
+
+  function startMonitoring() {
+    if (monitoringStarted || window.__sunaEddyDisabled) return;
+    if (!document.body) return;
+
+    monitoringStarted = true;
+    observer = new MutationObserver(() => {
+      if (mutationTimer !== null) clearTimeout(mutationTimer);
+      mutationTimer = setTimeout(() => {
+        mutationTimer = null;
+        injectButton();
+      }, 150);
     });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Резервная проверка нужна для элементов, которые могут появиться
+    // без подходящего childList-события в наблюдаемой части DOM.
+    scanInterval = setInterval(injectButton, 1200);
+    injectButton();
   }
 
   window.addEventListener('suna-eddy-disabled', (e) => {
     if (e.detail) {
-      document.querySelectorAll('#' + BTN_ID).forEach(b => b.remove());
+      window.__sunaEddyDisabled = true;
+      stopMonitoring();
     }
+  });
+
+  // Не запускаем наблюдение и интервал, пока не узнаем настройку.
+  chrome.storage.local.get({ sunaDisableEddy: false }, (r) => {
+    if (chrome.runtime?.lastError) return;
+    window.__sunaEddyDisabled = !!r.sunaDisableEddy;
+
+    if (window.__sunaEddyDisabled) {
+      window.dispatchEvent(new CustomEvent('suna-eddy-disabled', { detail: true }));
+      return;
+    }
+
+    startMonitoring();
   });
 
   function ensureStyles() {
@@ -238,8 +282,4 @@
     }
   }
 
-  const observer = new MutationObserver(() => injectButton());
-  observer.observe(document.body, { childList: true, subtree: true });
-  setInterval(injectButton, 1200);
-  injectButton();
 })();
