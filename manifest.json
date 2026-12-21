@@ -52,9 +52,9 @@
     },
     {
       "matches": [
-        "https://yclients.com/*",
-        "https://yclients.ru/*",
-        "https://*.yclients.ru/*"
+        "https://yclients.com/settings/salon/*",
+        "https://yclients.ru/settings/salon/*",
+        "https://*.yclients.ru/settings/salon/*"
       ],
       "js": [
         "content_requisites_copy.js"
