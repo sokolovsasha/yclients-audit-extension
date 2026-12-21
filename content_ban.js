@@ -1,10 +1,8 @@
 // content_ban.js — подсветка банвордов в MAIN world
 
 (function() {
-  if (window._sunaBanEnabled === undefined) {
-    const eddyDisabled = document.documentElement?.getAttribute('data-suna-eddy-disabled') === 'true';
-    window._sunaBanEnabled = !eddyDisabled;
-  }
+  const eddyDisabled = document.documentElement?.getAttribute('data-suna-eddy-disabled') === 'true';
+  if (window._sunaBanEnabled === undefined) window._sunaBanEnabled = eddyDisabled ? false : null;
   if (window._sunaBanShowReplace === undefined) {
     window._sunaBanShowReplace = false;
   }
@@ -629,11 +627,17 @@ const watchedEditors = new Set();
 let pageObs = null;
 let pageObserverActive = false;
 
+let redrawTimer = null;
+let redrawEditor = null;
+
 function scheduleRedraw(editor) {
-  clearTimeout(editor._sunaRedrawTimer);
-  editor._sunaRedrawTimer = setTimeout(() => {
-    editor._sunaRedrawTimer = null;
-    if (window._sunaBanEnabled !== false && editor.isConnected) redraw(editor);
+  redrawEditor = editor;
+  clearTimeout(redrawTimer);
+  redrawTimer = setTimeout(() => {
+    const target = redrawEditor;
+    redrawTimer = null;
+    redrawEditor = null;
+    if (window._sunaBanEnabled === true && target && target.isConnected) redraw(target);
   }, 400);
 }
 
@@ -665,12 +669,14 @@ function setBanEnabled(enabled) {
     if (pageObs) pageObs.disconnect();
     pageObserverActive = false;
 
+    clearTimeout(redrawTimer);
+    redrawTimer = null;
+    redrawEditor = null;
+
     watchedEditors.forEach(editor => {
       editor._sunaEditorObserver?.disconnect();
-      clearTimeout(editor._sunaRedrawTimer);
       clearTimeout(editor._sunaInitialRedrawTimer);
       editor._sunaEditorObserver = null;
-      editor._sunaRedrawTimer = null;
       editor._sunaInitialRedrawTimer = null;
       editor._sunaWatching = false;
     });
@@ -724,9 +730,18 @@ window.addEventListener('suna-custom-words', e => {
   window._sunaCustomWords = localWords;
 });
 
-window.addEventListener('suna-toggle-ban', e => {
-  setBanEnabled(e.detail);
-});
+let banInitialized = false;
+
+function initializeBan(enabled) {
+  if (banInitialized) return;
+  banInitialized = true;
+  setBanEnabled(enabled);
+}
+
+window.addEventListener('suna-ban-init', e => initializeBan(e.detail));
+
+const initialBanSetting = document.documentElement?.getAttribute('data-suna-ban-enabled');
+if (initialBanSetting !== null) initializeBan(initialBanSetting === 'true');
 
 pageObs = new MutationObserver(() => {
   if (window._sunaBanEnabled === false) return;
@@ -738,6 +753,7 @@ pageObs = new MutationObserver(() => {
   }
 });
 
-if (window._sunaBanEnabled !== false) setBanEnabled(true);
+// Подсветка запускается один раз после получения настройки при загрузке вкладки.
+if (!banInitialized && eddyDisabled) initializeBan(false);
 
 })();
