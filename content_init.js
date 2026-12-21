@@ -50,14 +50,21 @@
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
     const HL_DEFAULTS = { none: 0, solid: 2, double: 1.5, wavy: 1, dashed: 1.5, dotted: 1 };
     chrome.storage.local.get({
-      banHlStyle: 'wavy', banHlColor: '#ff9400', banHlThickness: {},
+      banHlStyle: 'wavy', banHlColor: '#ff9400', banHlThickness: 1.5,
       banHlOffset: 2, banHlGlow: 0, banHlBg: 0, banHlTextColor: 'inherit',
       banShowReplace: false,
       themePref: 'auto',
     }, r => {
       if (chrome.runtime?.lastError) return;
       const style = r.banHlStyle || 'wavy';
-      const thickness = (r.banHlThickness || {})[style] ?? HL_DEFAULTS[style] ?? 1;
+      const savedThickness = r.banHlThickness;
+      // Current options store one numeric thickness for every underline style.
+      // Keep support for legacy per-style objects already present in storage.
+      const thickness = (typeof savedThickness === 'number' && Number.isFinite(savedThickness))
+        ? savedThickness
+        : (savedThickness && typeof savedThickness === 'object'
+            ? savedThickness[style] ?? HL_DEFAULTS[style] ?? 1
+            : HL_DEFAULTS[style] ?? 1);
       window.dispatchEvent(new CustomEvent('suna-hl-settings', {
         detail: {
           style, color: r.banHlColor || '#ff9400', thickness,
