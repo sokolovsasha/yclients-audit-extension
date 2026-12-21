@@ -1,0 +1,257 @@
+define(['backbone', 'underscore', './../base_view.js'],
+  /**
+   * @param {Backbone} Backbone
+   * @param {UnderscoreStatic} _
+   * @param {WidgetBaseView} BaseView
+   * @return {WidgetComommonList}
+   */
+  function (Backbone, _, BaseView) {
+    return BaseView.extend(
+      /**
+       * @class WidgetComommonList
+       * @extends WidgetBaseView
+       * @this WidgetComommonList
+       */
+      {
+        event_bus: null,
+
+        options: {},
+
+        items: {},
+
+        _selectors: function () {
+          return {
+            'list': '.js-list',
+            'head-sortable': '.js-cell-head_sortable',
+            'checkbox-all': '.list-row-head .list-row__cell-id .control-checkbox, .multiple-actions__top-checkbox',
+            'checkbox-item': '.js-list-row:not(.list-row_adding) .list-row__cell-id .control-checkbox input:not([id="list_all_checker"])',
+            'checkbox-item:not-checked': '.js-list-row:not(.list-row_adding, .js-list-row-head) .list-row__cell-id .control-checkbox:not(is-checked)',
+            'pagination': '#list_pagination',
+            'pagination:current': '.pagination-link__wrapper-active a',
+            'paginate:next': '.js-pagination-next',
+            'paginate:prev': '.js-pagination-prev',
+            'paginate:link': '.js-pagination-link',
+            'item:name_link': '.list-row__template-name__table-wrapper__name-link',
+            'actions': '.list-multiple-actions',
+            'action': '.js-list-multiple-actions__item',
+            'add:new': '.js-list-add',
+          };
+        },
+
+        events: function () {
+          var events = {};
+          events['click ' + this._selector('head-sortable')] = this.changeSort;
+          events['click ' + this._selector('checkbox-all')] = this.checkAll;
+          events['click ' + this._selector('checkbox-item')] = this.checkItem;
+          events['click ' + this._selector('paginate:prev')] = this.paginatePrev;
+          events['click ' + this._selector('paginate:next')] = this.paginateNext;
+          events['click ' + this._selector('paginate:link')] = this.paginateTo;
+          events['click ' + this._selector('item:name_link')] = this.clickItemName;
+          events['click ' + this._selector('action')] = this.clickAction;
+          events['click ' + this._selector('add:new')] = this.clickCreate;
+          return events;
+        },
+
+        initialize: function (params) {
+          BaseView.prototype.initialize.apply(this, arguments);
+          this._ns += ':common:list';
+          this.options = params.options;
+          this.multiply_click = false;
+          this.selected = new Backbone.Collection();
+          this.event_bus = params.event_bus;
+
+          this.on('change:selected', _.bind(this.renderActions, this));
+          this.event_bus.on('filter', _.bind(this.filterList, this));
+          this.event_bus.on('filter:reset', _.bind(this.filterReset, this));
+          this._$document.on('keydown.' + this._ns, _.bind(this.paginateKeyPress, this));
+          if (_.isUndefined(this.options.reset_filter) || this.options.reset_filter == true) this.filterReset(this.options.items);
+        },
+
+        render(callback = null) {
+          this.selected.reset(this.options.items.filter((item) => item.has('selected') && item.get('selected')), { silent: true });
+          this._render.render('common/list/list', (template, params) => {
+            if (this.options.limit == undefined) this.options.limit = 25;
+            this.$el.html(template.render(_.extend({}, this.options, params)));
+            if (_.isFunction(callback)) callback();
+            if (this.selected.length > 0) this.renderActions();
+          });
+        },
+
+        filterList: function (items) {
+          this.options.items.reset(items);
+          this.options.page = 1;
+          this.render();
+        },
+
+        filterReset: function (items) {
+          this.options.items = items;
+          this.options.page = 1;
+          this.render();
+        },
+
+        clickItemName: function (event) {
+          var id = $(event.currentTarget).parents('.js-list-row').attr('data-id');
+          this.event_bus.trigger('item:name:link', event, id);
+        },
+
+        clickCreate: function () {
+          this.event_bus.trigger('item:create');
+        },
+
+        clickAction: function (event) {
+          let selected = this.selected.clone();
+          this._findElem('checkbox-item').each(function () {
+            if ($(this).prop('checked')) $(this).trigger('click');
+          });
+          this.event_bus.trigger('click:action', selected, $(event.currentTarget).data('type'));
+        },
+
+        paginatePrev: function () {
+          var current = this._getCurrentPage();
+          this.options.page = current != 1 ? current - 1 : current;
+          if (current != 1) {
+            this.render();
+          }
+        },
+
+        paginateNext: function () {
+          var current = this._getCurrentPage();
+          var maxPages = this._getMaxPages();
+          this.options.page = maxPages != current && maxPages != undefined ? current + 1 : current;
+          if (maxPages != current && maxPages != undefined) {
+            this.render();
+          }
+        },
+
+        paginateTo: function (event) {
+          this.options.page = $(event.currentTarget).data('page');
+          this.render();
+        },
+
+        paginateKeyPress: function (event) {
+          if (event.altKey || event.ctrlKey) {
+            if (event.keyCode == '37' && this._getMaxPages() !== undefined) {
+              this.paginatePrev();
+            } else if (event.keyCode == '39' && this._getMaxPages() !== undefined) {
+              this.paginateNext();
+            }
+          }
+        },
+
+        _getCurrentPage: function () {
+          var $current = this._findElem('pagination:current');
+          return $current.length ? $current.data('page') : 1;
+        },
+
+        _getMaxPages: function () {
+          return this._findElem('pagination').data('max-page');
+        },
+
+        checkAll: function (event) {
+          var $input = $(event.currentTarget).find('input');
+          this._findElem('checkbox-all').removeClass('control-checkbox-dash');
+          this._findElem('checkbox-item').each((i, e) => {
+            var data = $(e).data();
+            if ($input.prop('checked') && !$(e).prop('checked')) {
+              this.selected.push(this.options.items.get(data.value));
+              $(e).prop('checked', true).trigger('controls:change');
+            } else if (!$input.prop('checked') && $(e).prop('checked')) {
+              this.selected.remove(this.selected.get(data.value), { silent: true });
+              $(e).prop('checked', false).trigger('controls:change');
+            }
+          });
+          if ($input.prop('checked')) {
+            $input.prop('checked', false).trigger('controls:change')
+          }
+          this.trigger('change:selected');
+          this.trigger('list:selected', this.selected);
+        },
+
+        checkItem: function (event) {
+          var $input = $(event.currentTarget);
+          var data = $input.data();
+          if ($input.prop('checked')) {
+            this.selected.push(this.options.items.get(data.value));
+          } else {
+            this.selected.remove(this.selected.get(data.value), { silent: true });
+          }
+          var selected_count = this.selected.length;
+          var page_limit = this.options.paginate == true ? this.options.limit ?? 25 : this.options.items.length;
+          if (selected_count === page_limit) {
+            this.$el.find(this._selector('checkbox-all')).removeClass('control-checkbox-dash');
+            this.$el.find(this._selector('checkbox-all') + ' input').prop('checked', true).trigger('controls:change');
+          } else if (selected_count < page_limit && selected_count !== 0) {
+            this.$el.find(this._selector('checkbox-all') + ' input').prop('checked', false).trigger('controls:change');
+            this.$el.find(this._selector('checkbox-all')).addClass('control-checkbox-dash');
+          } else if (selected_count == 0) {
+            this.$el.find(this._selector('checkbox-all')).removeClass('control-checkbox-dash');
+          }
+          this.trigger('change:selected');
+          this.trigger('list:selected', this.selected);
+        },
+
+        changeSort: function (event) {
+          let column_sort = $(event.currentTarget).attr('data-field-code');
+          if (this.options.sort_column == column_sort) {
+            this.options.sort_order = this.options.sort_order == 'ASC' ? 'DESC' : 'ASC';
+          } else {
+            this.options.sort_column = column_sort;
+            this.options.sort_order = 'DESC';
+          }
+          this.options.items.comparator = column_sort;
+          this.options.items.sort();
+          if (this.options.sort_order == 'DESC') {
+            this.options.items.models = this.options.items.models.reverse()
+          }
+          this.render();
+        },
+
+        renderActions: function () {
+          this.event_bus.trigger('list:selected', this.selected);
+          if (!this.options.actions) this.options.actions = new Backbone.Collection();
+          this._render.render('common/list/actions', _.bind(this._renderActions, this));
+        },
+
+        _renderActions: function (template, params) {
+          this._findElem('actions').remove();
+          var selected_count = this.selected.length;
+          var page_limit = this.options.paginate == true ? this.options.limit ?? 25 : this.options.items.length;
+          var multiply = selected_count > 1;
+          var output = template.render(_.extend({}, {
+            'multiply': multiply,
+            'selected_count': selected_count,
+            'items_count': this.options.items.length < page_limit ? this.options.items.length : page_limit,
+            'actions': this.options.actions.filter((action) => {
+              let show = true;
+              if (action.has('show') && _.isFunction(action.attributes.show)) {
+                show = this.selected.filter(action.attributes.show).length > 0;
+              } else if (action.has('show') && _.isBoolean(action.attributes.show)) {
+                show = action.attributes.show;
+              }
+              if (show && multiply) {
+                return multiply == action.attributes.multiply;
+              }
+              return show;
+            })
+          }, params));
+          if (!multiply) {
+            this.$el.find('.list-row__cell-id .control-checkbox input:checked').parents('.control-checkbox').after(output);
+          } else {
+            this.$el.find('#list_table').append(output);
+          }
+        },
+
+        appendStyles: function (file, head) {
+          return BaseView.prototype.appendStyles.call(this, 'common/' + file, head);
+        },
+
+        remove: function () {
+          this.event_bus.off('filter');
+          this.event_bus.off('filter:reset');
+          this._$document.off('keydown.' + this._ns);
+          return BaseView.prototype.remove.apply(this, arguments);
+        }
+      }
+    );
+  }
+);

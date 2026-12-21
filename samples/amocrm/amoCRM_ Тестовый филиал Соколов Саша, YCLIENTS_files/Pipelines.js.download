@@ -1,0 +1,37 @@
+define(['jquery'], function ($) {
+
+    let $this,
+        App,
+        Api;
+
+    function Pipelines(AppObj, data = {}) {
+        $this = this;
+        App = AppObj;
+
+        Api = App.Api;
+
+        Object.defineProperties(this, {
+            load: { enumerable: false, writable: false, configurable: false, value: load }
+        });
+    };
+
+    const load = function () {
+        return new Promise((resolve, reject) => {
+            $.ajax({
+                type: "get",
+                url: "/api/v2/account?with=pipelines",
+            })
+                .done((response) => {
+                    Object.assign($this, response._embedded.pipelines);
+                    resolve();
+                })
+                .fail((error) => {
+                    Library.showErrorModal(Lang("errors.fetch.pipelines"));
+                    reject(error);
+                });
+        });
+    };
+
+    return Pipelines;
+
+});

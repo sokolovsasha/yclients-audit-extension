@@ -1,0 +1,302 @@
+define([
+  'underscore',
+  '../../plugins/router.js',
+], function(_, router) {
+  return () => {
+    const searchCall = (calls, call) => {
+      return calls.find(c => {
+        if (c.call_api_id && call.call_api_id && c.call_api_id === call.call_api_id ) return c;
+        if (c.session_id && call.session_id && c.session_id === call.session_id ) return c;
+        if (c.uri && call.uri && c.uri === call.uri ) return c;
+        return null;
+      });
+    };
+    const modifyCall = call => {
+      call.mute === undefined ? call.mute = false : null;
+      call.hold === undefined ? call.hold = false : null;
+      return call;
+    };
+
+    const ringAudio = new Audio(`${window.TelphinWidget.CONSTANTS.API_URI}/assets/audio/ring.mp3`);
+    ringAudio.loop = true;
+    Audio.prototype.stop = function() {
+      this.pause();
+      this.volume = 1;
+      this.currentTime = 0;
+    };
+
+    return {
+      namespaced: true,
+      state: () => ({
+        calls: []
+      }),
+
+      getters: {
+        calls: state => state.calls.filter(c => c.show)
+      },
+
+      mutations: {
+        SET_CALLS: (state, payload) => (state.calls = payload.map(c => modifyCall(c))),
+        ADD_OR_UPDATE_CALL: (state, payload) => {
+          const call = searchCall(state.calls, payload);
+          if (call) {
+            state.calls = [...state.calls.map(c => {
+              if (c.uri !== payload.uri) {
+                return c;
+              }
+              // т.к. звонок уже есть - скрывать не нужно
+              payload.show = true;
+              return Object.assign(call, payload);
+            })];
+          } else {
+            // для локальных вызовов интеграция сущности не ищет и не возвращает
+            const search = payload.uri.length >= 7  && !(/\d{2,5}\*\d{2,5}$/.test(payload.uri));
+            payload.entities = { company_loading: search, contact_loading: search };
+            const call = window.TlpVue.toRaw(modifyCall(payload))
+            state.calls.push(call);
+          }
+        },
+        UPDATE_CALL: (state, payload) => {
+          const call = searchCall(state.calls, payload);
+          if (call) {
+            state.calls = [...state.calls.map(c => {
+              if (c.uri !== call.uri) {
+                return c;
+              }
+
+              return Object.assign(c, payload);
+            })];
+          }
+        },
+        DEL_CALL: (state, payload) => {
+          const c = searchCall(state.calls, payload);
+          if (c) {
+            state.calls = [...state.calls.filter(c => c.uri !== payload.uri)];
+          }
+        }
+      },
+
+      actions: {
+        call: async ({}, {destination, options}) => {
+          await window.TelphinWidget.phoneApp.phone.call(destination, options);
+        },
+
+        answer: ({}, call) => {
+          window.TelphinWidget.phoneApp.phone.answer(call);
+        },
+
+        hangup: async ({}, call) => {
+          await window.TelphinWidget.phoneApp.phone.hangup(call);
+        },
+
+        dtmf: ({}, {call, tone}) => {
+          window.TelphinWidget.phoneApp.phone.dtmf(call, tone);
+        },
+
+        transfer: ({}, {call, to}) => {
+          window.TelphinWidget.phoneApp.phone.transfer(call, to);
+        },
+
+        toggleMute: async ({ commit }, call) => {
+          if (window.TelphinWidget.isMaster.value) {
+            const phone = window.TelphinWidget.phoneApp.phone;
+            !call.mute ===  true ? await phone.mute(call) : await phone.unmute(call);;
+            commit('ADD_OR_UPDATE_CALL', {...call, mute: !call.mute});
+            return;
+          }
+
+          window.TelphinWidget.broadcast.postMessage({
+            to: 'master',
+            type: 'dispatch',
+            action: 'phone/toggleMute',
+            data: window.TlpVue.toRaw(call)
+          });
+        },
+
+        toggleHold: async ({ commit }, call) => {
+          if (window.TelphinWidget.isMaster.value) {
+            const phone = window.TelphinWidget.phoneApp.phone;
+            !call.hold ===  true ? await phone.hold(call) : await phone.unhold(call);;
+            commit('ADD_OR_UPDATE_CALL', {...call, hold: !call.hold, mute: !call.hold});
+            return;
+          }
+
+          window.TelphinWidget.broadcast.postMessage({
+            to: 'master',
+            type: 'dispatch',
+            action: 'phone/toggleHold',
+            data: window.TlpVue.toRaw(call)
+          });
+        },
+
+        // проверяем наличие вызовов при иницилизации
+        checkApiCalls: async ({ commit }) => {
+          try {
+            const response = await window.TelphinWidget.axios.get("/crm/calls/current_calls");
+            commit('SET_CALLS', response.data);
+          } catch(e) {}
+        },
+
+        // обработка апи события dial-out
+        handleDialOutEvent: async ({ dispatch }, payload) => {
+          await dispatch('handleApiEvents', {...payload, show: true});
+          await dispatch('handleOpenOnCall');
+        },
+
+        // обработка апи события dial-in
+        handleDialInEvent: async ({ rootState, getters, dispatch }, payload) => {
+          const isSip = window.TelphinWidget.enabled_phone_webrtc.value;
+          if (isSip) {
+            dispatch('handleApiEvents', {...payload, show: !isSip});
+            return;
+          }
+
+          await dispatch('handleApiEvents', {...payload, show: !isSip});
+          await dispatch('handleOpenOnCall');
+          if (rootState.settings.isMusicOnIncCall) {
+            if(getters.calls.length > 1) {
+              ringAudio.volume = 0.5;
+            }
+            ringAudio.play();
+          }
+        },
+
+        // обработка апи события answer
+        handleAnswerEvent: async ({ dispatch }, payload) => {
+          await dispatch('handleApiEvents', {...payload});
+          ringAudio.stop();
+        },
+
+        // обработка апи события hangup
+        handleHangupEvent: async ({ rootState, getters, commit, dispatch }, payload) => {
+          commit('DEL_CALL', payload);
+          const endCalling = rootState.outCalling.init && rootState.outCalling.total === rootState.outCalling.processedTotal;
+          if (rootState.outCalling.run || endCalling) {
+            await router.push({ name: 'calling' });
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'calling' } });
+            }  
+          } else if (getters.calls.length == 0) {
+            await router.push({ name: 'home' });
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'home' } });
+            }  
+          }
+
+          _.debounce(async () => {
+            await dispatch('outCalling/onHangup', payload, { root: true });
+          }, 500)();
+          ringAudio.stop();
+        },
+
+        // ивент результата поиска сущностей по звонку из интеграции
+        onGetCallEntityEvent: async ({ commit }, payload) => {
+          commit('UPDATE_CALL', { call_api_id: payload.call_api_id, entities: payload.entities });
+        },
+
+        handleDialoutSipCall: async ({ getters, dispatch, commit }, payload) => {
+          // ставим текущие вызовы на удержание
+          for (const call of getters.calls) {
+            if (!call.hold && call.uri != payload.uri && call.answer_time_gmt) {
+              window.TelphinWidget.phoneApp.phone.hold(call);
+              commit('ADD_OR_UPDATE_CALL', {...call, show: true, hold: true, mute: true});
+            }
+          }
+          commit('ADD_OR_UPDATE_CALL', payload);
+          await dispatch('handleOpenOnCall');
+          await router.push({ name: 'currentCalls' });
+          if (window.TelphinWidget.isMaster.value) {
+            window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'currentCalls' } });
+          }
+        },
+
+        handleInviteSipCall: async ({ rootState, getters, dispatch, commit }, payload) => {
+          commit('ADD_OR_UPDATE_CALL', {...payload, show: true});
+          await dispatch('handleOpenOnCall');
+
+          await router.push({ name: 'currentCalls' });
+          if (window.TelphinWidget.isMaster.value) {
+            window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'currentCalls' } });
+          }
+
+          if (rootState.settings.isMusicOnIncCall) {
+            if(getters.calls.length > 1) {
+              ringAudio.volume = 0.5;
+            }
+            ringAudio.play();
+          }
+        },
+
+        handleAnswerSipCall: async ({ getters, commit }, payload) => {
+          if (getters.calls.length > 1) {
+            // ставим текущие вызовы на удержание
+            for (const call of getters.calls) {
+              if (!call.hold && call.uri != payload.uri && call.answer_time_gmt) {
+                window.TelphinWidget.phoneApp.phone.hold(call);
+                commit('ADD_OR_UPDATE_CALL', {...call, hold: true, mute: true});
+              }
+            }
+          }
+
+          const call = searchCall(getters.calls, payload);
+          if (call && call.pre_dtmf) {
+            // таймаут нужен, потому что не успевает смениться состояние RTCDTMFSender 
+            setTimeout(() => {
+              window.TelphinWidget.phoneApp.phone.dtmf(call, call.pre_dtmf);
+            }, 850);
+          }
+
+          commit('ADD_OR_UPDATE_CALL', payload);
+          ringAudio.stop();
+        },
+
+        handleEndSipCall: async ({ rootState, rootGetters, getters, commit, dispatch }, payload) => {
+          commit('DEL_CALL', payload);
+          if (!rootState.outCalling.run && getters.calls.length == 0 && rootGetters['settings/closeOnCallHangup']) {
+            const flow = payload.flow;
+            const needClose = flow == 'in'
+              ? rootGetters['settings/closeOnInCallHangup']
+              : rootGetters['settings/closeOnOutCallHangup'];
+            if (needClose) {
+              window.TelphinWidget.phoneApp.vue.close();
+              window.TelphinWidget.broadcast.postMessage({ to: 'all', type: 'phone.vue', action: 'close' });
+            }
+          }
+          const endCalling = rootState.outCalling.init && rootState.outCalling.total === rootState.outCalling.processedTotal;
+          if (rootState.outCalling.run || endCalling) {
+            await router.push({ name: 'calling' });
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'calling' } });
+            }
+          } else if (getters.calls.length == 0) {
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'home' } });
+            }
+            await router.push({ name: 'home' });
+          }
+          await dispatch('outCalling/onHangup', payload, { root: true });
+          ringAudio.stop();
+        },
+
+        handleOpenOnCall: ({ rootState }) => {
+          if (rootState.settings.isOpenCardOnCall) {
+            window.TelphinWidget.phoneApp.vue.open();
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'all', type: 'phone.vue', action: 'open' });
+            }
+          }
+        },
+
+        handleApiEvents: async ({ getters, commit }, payload) => {
+          commit('ADD_OR_UPDATE_CALL', payload);
+          if (getters.calls.length == 1) {
+            await router.push({ name: 'currentCalls' });
+            if (window.TelphinWidget.isMaster.value) {
+              window.TelphinWidget.broadcast.postMessage({ to: 'slave', type: 'route', data: { name: 'currentCalls' } });
+            }
+          }
+        },
+      }
+    };
+  };
+});

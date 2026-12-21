@@ -1,0 +1,449 @@
+define([
+  'underscore',
+  'moment',
+  'twigjs',
+  'lib/components/base/modal',
+  'lib/components/base/confirm',
+  'lib/interface/users_select',
+  'lib/common/fn',
+], function (underscore, moment, Twig, Modal, ConfirmModal, users_select, fn) {
+  'use strict';
+
+  let $this,
+      App,
+      Widget,
+      Lang,
+      _tpls = {};
+
+  function Library(AppJS) {
+    $this = this;
+    App = AppJS;
+    Widget = App.Widget;
+
+    this._checkElems = {};
+    this.tpl_format = '.twig';
+    this.w_code = Widget.get_settings().widget_code;
+    this.w_version = Widget.get_version();
+  }
+
+  Library.prototype.setLangPack = function (LangPack) {
+    Lang = LangPack;
+  };
+
+  Library.prototype.linkCSS = function (file_name) {
+    let id = this.w_code + '_' + file_name.replace('/', '_') + '_style';
+    let href = Widget.script_url + `/style/${file_name}.css?v=${this.w_version}&cache=${Date.now()}`;
+
+    if ($(`link#${id}`).length < 1) {
+      $('head').append(_.template('<link id="<%=id%>" href="<%=href%>" type="text/css" rel="stylesheet">')({
+        id: id,
+        href: href,
+      }));
+    }
+  };
+
+  Library.prototype.getAccount = function () {
+    return APP.constant('account');
+  };
+
+  Library.prototype.getUser = function () {
+    return APP.constant('user');
+  };
+
+  Library.prototype.pageOverlayShow = function () {
+    $(document).trigger('page:overlay:show');
+  };
+
+  Library.prototype.pageOverlayHide = function () {
+    $(document).trigger('page:overlay:hide');
+  };
+
+  Library.prototype.findInObject = function (records, idQuery) {
+    const regex = new RegExp(idQuery, 'i');
+
+    for (let recordId in records) {
+      if (regex.test(recordId)) {
+        return records[recordId];
+      }
+    }
+    return null;
+  };
+
+  Library.prototype.form = function ($form) {
+    var formData = {};
+    $form.find('input, select, textarea').each(function () {
+      var value = $(this).val();
+      if ($(this).attr('type') === 'checkbox') {
+        if ($(this).is(':checked')) {
+          value = $(this).val();
+        } else {
+          return;
+        }
+      }
+      if ($(this).attr('type') === 'radio') {
+        if ($(this).is(':checked')) {
+          value = $(this).val();
+        } else {
+          return;
+        }
+      }
+      var name = $(this).attr('name');
+      if (!name) {
+        return;
+      }
+      var keys = name.split('[');
+      var obj = formData;
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i].replace(']', '');
+        if (!key.length) {
+          key = value;
+        }
+        if (i === keys.length - 1) {
+          if (Array.isArray(obj)) {
+            obj.push(value);
+          } else {
+            obj[key] = value;
+          }
+        } else {
+          if (!obj[key]) {
+            obj[key] = {};
+          }
+          obj = obj[key];
+        }
+      }
+    });
+    return formData;
+  };
+
+  Library.prototype.merge = function () {
+    let merged = {};
+    $.each(arguments, function (i, arg) {
+      $.each(arg, function (key, val) {
+        merged[key] = val;
+      });
+    });
+    return merged;
+  };
+
+  Library.prototype.notify = function (header, message) {
+    APP.inbox.showNotification({
+      body: {
+        icon: {
+          value: `${Widget.params.path}/images/logo_small.png`,
+        },
+        title: header || Lang('widget'),
+        rows: [{
+          style: `${this.w_code}-notification`,
+          text: message,
+        }],
+      },
+      updated_at: Math.ceil(+new Date() / 1e3),
+    });
+  };
+
+  Library.prototype.error = function (header, message) {
+    APP.inbox.showNotification({
+      body: {
+        icon: {
+          value: `${Widget.params.path}/images/logo_small.png`,
+        },
+        title: header || Lang('errors.error'),
+        rows: [{
+          style: `${this.w_code}-notification`,
+          text: message,
+        }],
+      },
+      updated_at: Math.ceil(+new Date() / 1e3),
+    });
+  };
+
+  Library.prototype.getAmoTemplate = (template, params = {}) => {
+    return Twig({ ref: `/tmpl/${template}${$this.tpl_format}` }).render(params);
+  };
+
+  Library.prototype.getTemplate = function (template, params, callback) {
+    params = (typeof params == 'object') ? params : {};
+    template = template || '';
+
+    return Widget.render({
+          href: template + '.twig',
+          base_path: Widget.script_url + '/templates/',
+          load: callback,
+        },
+        params,
+    );
+  };
+
+  Library.prototype.preloadTemplate = function (template, callback) {
+    let key_tpl = template.replace('/', '_');
+    return new Promise(function (resolve, reject) {
+      try {
+        if (_tpls[key_tpl] === undefined) {
+          $this.getTemplate(template, {}, function (tpl) {
+            _tpls[key_tpl] = tpl;
+            resolve();
+          });
+        } else {
+          resolve();
+        }
+      } catch (e) {
+        reject(e);
+      }
+    });
+  };
+
+  Library.prototype.renderTemplate = function (template, params = {}) {
+    let key_tpl = template.replace('/', '_');
+
+    params = Object.assign(params, $this.getTemplateHelpers());
+    return new Promise(function (resolve, reject) {
+      try {
+        if (_tpls[key_tpl] === undefined) {
+          $this.getTemplate(template, {}, function (tpl) {
+            _tpls[key_tpl] = tpl;
+            resolve(tpl.render(params));
+          });
+        } else {
+          resolve(_tpls[key_tpl].render(params));
+        }
+      } catch (e) {
+        reject(e);
+      }
+    });
+  };
+
+  Library.prototype.showErrorModal = function (string) {
+    return new Modal()._showError(string.toString(), false);
+  };
+
+  Library.prototype.showSuccessModal = function (string, time = 1000) {
+    return new Modal()._showSuccess(string.toString(), time);
+  };
+
+  Library.prototype.showConfirmModal = function (arg) {
+    return new ConfirmModal({
+      disable_overlay_click: false,
+      accept_text: arg.accept_text ?? '',
+      decline_text: arg.decline_text ?? '',
+      text: arg.text ?? '',
+      message: [
+        {
+          text: arg.message_text ?? '',
+        },
+      ],
+    });
+  };
+
+  Library.prototype.convertElementType = function (element_type, output_format) {
+    return fn.convertElementType(element_type, output_format);
+  };
+
+  Library.prototype.translate = function (key, replace = {}) {
+    let text = Lang(key);
+    if (text !== false) {
+      text = text.replace(/{{([^}]+)}}/g, function (s, key) {
+        if (replace.hasOwnProperty(key)) {
+          return '' + replace[key];
+        } else {
+          if (Lang(key) !== false) {
+            return $this.translate(Lang(key), replace);
+          }
+          return s;
+        }
+      });
+    }
+    return text;
+  };
+
+  Library.prototype.pluralize = function (num, text_forms) {
+    text_forms = typeof text_forms == 'string' ? text_forms.split(',') : text_forms;
+    let n = Math.abs(num) % 100;
+    var n1 = n % 10;
+    if (n > 10 && n < 20) {
+      return num + ' ' + text_forms[2];
+    }
+    if (n1 > 1 && n1 < 5) {
+      return num + ' ' + text_forms[1];
+    }
+    if (n1 == 1) {
+      return num + ' ' + text_forms[0];
+    }
+    return num + ' ' + text_forms[2];
+  };
+
+  Library.prototype.includeTmpl = function (name, params) {
+    return Widget.render({
+      ref: '/tmpl/' + name + '.twig',
+    }, params);
+  };
+
+  Library.prototype.getTemplateHelpers = function () {
+    return {
+      _env: App.env,
+      translate: $this.translate,
+      getAmoTemplate: $this.getAmoTemplate,
+      pluralize: $this.pluralize,
+      currency_symbol: APP.system.locale.currency_symbol,
+      include_tmpl: $this.includeTmpl,
+      convertElementType: $this.convertElementType,
+    };
+  };
+
+  Library.prototype.clearWidgetStorage = function () {
+    for (var key in localStorage) {
+      if (key.indexOf('widgets_') === 0) {
+        localStorage.removeItem(key);
+      }
+    }
+  };
+
+  Library.prototype.tryParse = function (raw) {
+    try {
+      return JSON.parse(raw);
+    } catch (err) {
+      return false;
+    }
+  };
+
+  Library.prototype.loaderShow = () => {
+    $('body').toggleClass('page-loading', true);
+  };
+
+  Library.prototype.loaderHide = () => {
+    $('body').toggleClass('page-loading', false);
+  };
+
+  Library.prototype.loader = (show = true) => {
+    $('body').toggleClass('page-loading', show);
+  };
+  Library.prototype.users_select = function (arg) {
+    require(['lib/interface/users_select'], function (Modal) {
+
+    });
+  };
+
+  Library.prototype.modal = function (arg) {
+    var $Modal,
+        arg = arg || {},
+        load_cheker_id = 'f5_modal_load_cheker_' + (arg.id || 'f5_' + Date.now()),
+        param = {
+          id: arg.id || 'f5',
+          classname: arg.classname || '',
+          width: arg.width || 500,
+          minheight: arg.minheight || false,
+          header: arg.header || '',
+          html: (arg.html || '') + '<div id="' + load_cheker_id + '"></div>',
+          noclose: arg.noclose || false,
+          close_confirm: arg.close_confirm || false,
+          close_confirm_text: arg.close_confirm_text || Lang('close.confirm'),
+          callback: arg.callback || false,
+          hide: arg.hide || false,
+          destroy: arg.destroy || false,
+        };
+    require(['lib/components/base/modal'], function (Modal) {
+      new Modal({
+        custom_id: param.id,
+        class_name: 'f5_respool_modal ' + param.classname,
+        close_confirm: param.close_confirm,
+        disable_overlay_click: true,
+        init: function (modal_window) {
+          $Modal = modal_window.parents('.f5_respool_modal');
+          modal_window.attr({ id: 'modal_' + param.id }).css('width', param.width + 'px').html(param.html).trigger('modal:centrify');
+
+          if (arg.hide) {
+            modal_window.css('display', 'none');
+          }
+          if (param.minheight) {
+            modal_window.css('min-height', param.minheight + 'px');
+          }
+          if (!param.noclose) {
+            modal_window.append('<span id="modal_closer_' + param.id + '" class="modal-body__close"><span class="icon icon-modal-close"></span></span>');
+          }
+          if (param.header) {
+            modal_window.prepend('<div class="f5-modal-header">' + param.header + '</div>');
+          }
+        },
+        destroy: function () {
+
+        },
+      });
+      var modal_rendered = setInterval(function () {
+        if ($('#' + load_cheker_id).get(0)) {
+          clearInterval(modal_rendered);
+          $('#' + load_cheker_id).remove();
+          if (!arg.hide) {
+            $Modal.find('.f5-modal-loader').hide();
+          }
+        }
+      }, 101);
+    });
+  };
+
+  Library.prototype.side = function (arg, callback) {
+    var param = {
+          code: arg.code || 'superbuttons',
+          side_bg: arg.side_bg || '#ECA140',
+          body_bg: arg.body_bg || '#fff',
+          contents: arg.contents || '',
+          opened: arg.opened || false,
+        },
+        id = param.code + '_widget_side';
+
+    callback = callback || function () {
+    };
+
+    if ($('#' + id).get(0)) {
+      $('#' + id).remove();
+    }
+    if ($('#card_holder').hasClass('js-widgets-hidden')) {
+      $('#card_holder').removeClass('js-widgets-hidden');
+    }
+    Widget.render_template({
+      body: '',
+      render: param.contents,
+      caption: {
+        class_name: 'js-aci-caption-superbuttons',
+        html: '',
+      },
+    });
+    this.onElementReady('.card-widgets__widget.card-widgets__widget-' + Widget.params.widget_code, function ($Side) {
+      let $Body = $Side.find('.card-widgets__widget__body');
+
+      $Side.attr({
+        id: id,
+      });
+
+      if (param.opened && !$Body.hasClass('js-body-hide') && $('#card_holder').hasClass('js-widgets-active')) {
+        $Body.addClass('js-body-hide').show();
+      }
+      $Body.css('padding', 0);
+      return callback($Side);
+    });
+  };
+
+  Library.prototype.onElementReady = function (selector, callback, arg, delay, id) {
+    var $this = this,
+        callback = callback || false,
+        arg = arg || false,
+        delay = parseInt(delay) || 100,
+        id = id || selector + '_' + Date.now();
+
+    if ($this._checkElems[id]) {
+      clearInterval($this._checkElems[id]);
+    }
+    $this._checkElems[id] = setInterval(function (selector, id, callback, arg) {
+      if ($(selector).length > 0) {
+        clearInterval($this._checkElems[id]);
+        $this._checkElems[id] = false;
+        if (callback) {
+          if (typeof callback == 'object') {
+            return callback.object[callback.method](arg || $(selector));
+          }
+          return callback(arg || $(selector));
+        }
+      }
+    }, delay, selector, id, callback, arg);
+    return $this._checkElems[id];
+  };
+  return Library;
+});

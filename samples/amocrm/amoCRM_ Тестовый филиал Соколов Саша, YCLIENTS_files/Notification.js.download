@@ -1,0 +1,168 @@
+define([
+	'moment',
+	'underscore',
+	Notifier().Widget.script_url+'/support/Collection.js'
+], function(moment, _, Collection) {
+	"use strict";
+	
+	let Notifier,
+		Widget,
+		F5,
+		Lang;
+	
+	function Notification(data, NotifierObj, CustomWidget, F5js, LangPack)
+	{
+		Notifier = NotifierObj;
+		Widget = CustomWidget;
+		F5 = F5js;
+		Lang = LangPack;
+		
+		let $this = this;
+		
+		$.each(data, function(key, val) {
+			$this[key] = val;
+		});
+	};
+
+	Notification.prototype.getParams = function()
+	{	
+		return {
+			notification_id: this.id,
+			type: this.type,
+			title: this.getTitle(),
+			actions: this.getActions(),
+			content: this.getText(),
+			url_text: Lang('open'),
+			entity_link: this.showEntityLink(),
+			url: this.getUrl(),
+			color: this.getColor(),
+			manual_close: this.manualClose(),
+			manual_close_seconds: this.manualCloseSeconds(),
+			element_id: this.elem_id,
+			element_type: this.elemType(),
+			event_group: this.event_group,
+			fill_fields: this.getFillFields(),
+			nonempty_close: this.nonemptyClose(),
+			entity_fill: this.entityFill(),
+			entity_fill_started: this.entityFillStarted(),
+			once_fill_fields: this.onceFillFields(),
+			triggeron_rule: parseInt(this.data.dp_notification_fill_fields_triggeron_rule) || 0
+		};
+	};
+
+	Notification.prototype.isModal = function()
+	{
+		return this.type === 'modal';
+	}
+
+	Notification.prototype.getTitle = function()
+	{	
+		return F5.escapeHtml(this.data.dp_notification_title);
+	};
+
+	Notification.prototype.getText = function()
+	{	let text = F5.escapeHtml(this.data.dp_notification_text);
+		return F5.bbcodeParse(text);
+	};
+
+	Notification.prototype.getColor = function()
+	{	
+		return this.data.dp_notification_color || '#ffffff';
+	};
+
+	Notification.prototype.getSound = function()
+	{	
+		return {
+			url: this.data.dp_notification_sound === 'custom' ? this.data.dp_notification_sound_custom : `${Widget.url}/widget/${Widget.name}/v${Widget.version}/sound/${this.data.dp_notification_sound}.mp3`,
+			volume: this.data.dp_notification_sound_volume || 0.5
+		};
+	};
+
+	Notification.prototype.getUrl = function()
+	{	
+		let entity = F5.getEntityByType(this.elem_type);
+		return `/${entity}/detail/${this.elem_id}`;
+		
+	};
+
+	Notification.prototype.getFillFields = function()
+	{
+		try {
+            return this.data.fill_fields || JSON.parse(this.data.dp_notification_entity_fill_fields);
+        } catch (e) {
+            return [];
+        }
+	}
+
+	Notification.prototype.getActions = function()
+	{
+		try {
+			let actions = [];
+			if (this.data.actions) {
+				actions = this.data.actions;
+			} else {
+				actions = JSON.parse(this.data.dp_notification_actions); 
+				actions = Object.assign(...actions.map(({rule_id, name, once, close}) => ({[rule_id]: {name, once, close}})))
+			}
+			const sortedActions = Object.entries(actions).sort(([, objA], [, objB]) => {
+				return objA.sort - objB.sort; 
+			});
+			return Object.fromEntries(sortedActions);;
+        } catch (e) {
+            return [];
+        }
+	}
+
+	Notification.prototype.elemType = function()
+	{	
+		let element_types = {1: 'contact', 2: 'lead', 3: 'company', 12: 'customer'};
+		return element_types[parseInt(this.elem_type)];
+	};
+
+	Notification.prototype.showEntityLink = function()
+	{	
+		return this.data.dp_notification_entity_link === 'Y';
+	};
+
+	Notification.prototype.entityFill = function()
+	{	
+		return Object.values(this.getFillFields()).length;
+	};
+
+	Notification.prototype.entityFillStarted = function()
+	{	
+		return this.data.dp_notification_entity_fill_started === 'Y';
+	};
+
+	Notification.prototype.manualClose = function()
+	{
+		return this.data.dp_notification_manual_close === 'N';
+	};
+
+	Notification.prototype.manualCloseSeconds = function()
+	{
+		return !isNaN(Number(this.data.dp_notification_manual_close_seconds)) ? Number(this.data.dp_notification_manual_close_seconds) : 30;
+	};
+
+	Notification.prototype.nonemptyClose = function()
+	{
+		return this.data.dp_notification_nonempty_close === 'Y';
+	};
+
+	Notification.prototype.onceFillFields = function()
+	{
+		return this.data.dp_notification_once_fill_fields === 'Y';
+	};
+
+	Notification.prototype.getPosition = function()
+	{	
+		return this.data.dp_notification_position || 'left_bottom';
+	};
+
+	Notification.prototype.createdAt = function()
+	{
+		return moment(this.date, 'YYYY-MM-DD HH:mm:ss');
+	};
+	
+	return Notification;
+});

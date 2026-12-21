@@ -1,0 +1,295 @@
+define(['backbone', 'underscore', 'moment', './../advanced_settings.js', './../../../collections/UploaderCollection.js', './../../common/list.js', './export_modal.js'],
+    /**
+     * @param {Backbone} Backbone
+     * @param {UnderscoreStatic} _
+     * @param {MomentJS} moment
+     * @param {AdvancedSettingsView} AdvancedSettingsView
+     * @param {UploaderCollection} UploaderCollection
+     * @param {CommonListView} ListView
+     * @param {ExportModalView} ExportModal
+     * @return {WidgetAdvancedSettingsUploaders}
+     */
+    function (Backbone, _, moment, AdvancedSettingsView, UploaderCollection, ListView, ExportModal) {
+        return AdvancedSettingsView.extend(
+            /**
+             * @class WidgetAdvancedSettingsForms
+             * @extends WidgetBaseView
+             * @this WidgetAdvancedSettingsForms
+             */
+            {
+                items: null,
+
+                _event_bus: null,
+
+                _classes: function () {
+                    return _.extend({}, AdvancedSettingsView.prototype._classes.call(this), {
+                        'activator': 'js-switch-activator',
+                    });
+                },
+
+                events: function () {
+                    var events = {};
+                    events['change '+ this._selector('activator')] = this.changeSwitcher;
+                    return events;
+                },
+
+                initialize: function (params) {
+                    AdvancedSettingsView.prototype.initialize.apply(this, arguments);
+                    this.active_tab = 'uploaders';
+                    this._ns += 'uploaders';
+                    this.items = null;
+
+                    this._event_bus = _.extend({}, Backbone.Events);
+                    this._event_bus.on('render', _.bind(this.render, this));
+                    this._event_bus.on('item:create', _.bind(this.clickCreate, this));
+                    this._event_bus.on('item:name:link', _.bind(this.clickName, this));
+                    this._event_bus.on('list:selected', _.bind(_.noop, this));
+                    this._event_bus.on('click:action', _.bind(this.handleClickAction, this));
+
+                    this.columns = new Backbone.Collection([
+                        { 'code': 'id', 'title': this._i18n.get('advanced_settings.list.id'), 'template': 'id', 'sortable': false },
+                        { 'code': 'name', 'title': this._i18n.get('advanced_settings.list.name'), 'template': 'name', 'sortable': true },
+                        { 'code': 'status', 'title': this._i18n.get('advanced_settings.list.status'), 'template': 'text', 'sortable': true },
+                        { 'code': 'sync_type', 'title': this._i18n.get('advanced_settings.list.sync_type'), 'template': 'sync_type', 'sortable': true },
+                        { 'code': 'sync_at', 'title': this._i18n.get('advanced_settings.list.sync_at'), 'template': 'text', 'sortable': true },
+                        { 'code': 'сreated_by', 'title': this._i18n.get('advanced_settings.list.created_by'), 'template': 'text', 'sortable': true },
+                        { 'code': 'created_at', 'title': this._i18n.get('advanced_settings.list.сreated_at'), 'template': 'text', 'sortable': true },
+                    ]);
+
+                    this.actions = new Backbone.Collection([
+                        { 'code': 'edit', 'title': 'Редактировать', 'icon': 'icon-pencil-light-gray', 'multiply': false },
+                        { 'code': 'export', 'title': 'Выгрузить', 'icon': 'icon-note-download', 'multiply': false, },
+                        { 'code': 'queue', 'title': 'Добавить в очередь', 'icon': 'icon-call-link-download', 'multiply': false, },
+                        { 'code': 'open', 'title': 'Открыть таблицу', 'icon': 'icon-chain', 'multiply': false },
+                        { 'code': 'disable', 'title': 'Отключить', 'icon': 'icon-amoform-checkbox-hide', 'multiply': true, 'show': (item) => item.attributes.active },
+                        { 'code': 'unable', 'title': 'Включить', 'icon': 'icon-amoform-checkbox-inform', 'multiply': true, 'show': (item) => !item.attributes.active },
+                        { 'code': 'delete', 'title': 'Удалить', 'icon': 'icon-delete-trash', 'multiply': true },
+                    ]);
+                },
+
+                load: async function () {
+                    try {
+                        this._data = _.object(['tmpl', 'response'], await Promise.all([
+                            this._render.renderPromise('advanced_settings/uploaders/list'),
+                            this._requester.requestPromise({ url: this._config.actionUrl('/uploaders'), cache_name: 'uploaders' })
+                        ]));
+                        return new UploaderCollection(this._data.response);
+                    } catch (error) {
+                        this._notify.showErrorModal(error);
+                        return new UploaderCollection([]);
+                    }
+                },
+
+                render: async function ( refresh = false )
+                {
+                    this.items = ( refresh === true ) || !( this.items instanceof UploaderCollection ) ? await this.load() : this.items;
+                
+                    AdvancedSettingsView.prototype.render.apply( this );
+                
+                    if ( !_.isUndefined( this._data.tmpl ) )
+                    {
+                        const render = this._data.tmpl;
+
+                        const additRenderParams =
+                            {
+                                tabs       : this._tabs.models,
+                                active_tab : this.active_tab,
+                            };
+
+                        const itemsFilteredData = this.items?.models.map( ( itemModel ) =>
+                            {
+                                return { 
+                                    id        : itemModel.get( 'id' ),
+                                    name      : itemModel.get( 'name' ),
+                                    sync_mode : itemModel.get( 'sync_mode' )
+                                }
+                            }
+                        );
+                        
+                        if ( itemsFilteredData )
+                        {
+                            itemsFilteredData.counts =
+                                {
+                                    webhook  : itemsFilteredData.filter( item => item.sync_mode == 'webhook' ).length,
+                                    interval : itemsFilteredData.filter( item => item.sync_mode == 'interval' ).length
+                                };
+
+                            const quotaUsed     = itemsFilteredData.length;
+                            const quotaLimits   = this._config.get( 'uploaders_limits' );
+
+                            const quotaRemain   = quotaLimits.max - quotaUsed;
+                            const quotaMax      = quotaLimits.max;
+
+                            additRenderParams.quota_percents = ( Math.ceil( ( ( quotaRemain ) / quotaMax ) * 100 ) );
+                            additRenderParams.quota_limits =
+                                {
+                                    all      : quotaMax,
+                                    webhook  : quotaLimits.by_type.webhook ?? 0,
+                                    interval : quotaLimits.max - itemsFilteredData.counts.webhook,
+                                };
+                            additRenderParams.quota_used =
+                                {
+                                    all      : quotaUsed,
+                                    webhook  : itemsFilteredData.counts.webhook,
+                                    interval : itemsFilteredData.counts.interval,
+                                };
+                            additRenderParams.quota_remain = quotaRemain;
+                        }
+
+                        this.$el.html( render.template.render( _.extend( render.params, additRenderParams ) ) );
+                        
+                        this.renderList();
+                    }
+                },
+
+                renderList: function () {
+                    const options =
+                    {
+                        'wrapper_class_name'  : 'wrapper-forms-list',
+                        'empty_text'          : this._i18n.get( 'errors.nothing-display' ),
+                        'text_add'            : this._i18n.get( 'advanced_settings.list.create.new' ),
+                        'class_name'          : 'uploaders-list',
+                        'add_row'             : ( this.items.length < this._config.get( 'uploaders_limits' ).max ),
+                        'columns'             : this.columns.models,
+                        'actions'             : this.actions,
+                        'items'               : this.items.clone()
+                    }
+
+                    this.list instanceof ListView ? this.list.remove() : _.noop;
+                    
+                    this.list = new ListView( { event_bus: this._event_bus, el: this.$el.find( '.js-content-list' ), options } );
+
+                    this.list.render();
+                },
+
+                clickCreate: function () {
+                    this.trigger('uploader:create');
+                },
+
+                clickName: function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const id = parseInt($(event.currentTarget).parents('.js-list-row').attr('data-id'));
+                    return _.isNumber(id) ? this.edit(this.items.findWhere({ id: id })) : _.noop;
+                },
+
+                handleClickAction: function (collection, action) {
+                    if (!_.isString(action) && collection.length == 0) return false;
+                    else if (action == 'export') this.export(collection);
+                    else if (action == 'queue') this.queue(collection);
+                    else if (action == 'open') this.open(collection.first());
+                    else if (action == 'disable') this.changeStatus(collection, 0);
+                    else if (action == 'unable') this.changeStatus(collection, 1);
+                    else if (action == 'delete') this.delete(collection);
+                    else if (action == 'edit') this.edit(collection.first());
+                    else return false;
+                },
+
+                changeSwitcher: function(event) {
+                    var val = $(event.currentTarget).prop('checked') == true ? 1 : 0;
+                    var id = $(event.currentTarget).parents('.list-row.js-list-row').data('id');
+                    var collection = new Backbone.Collection(this.items.filter((uploader) => uploader.id == id));
+                    if(collection.length) this.changeStatus(collection, val);
+                },
+
+                edit: function (collection) {
+                    this.trigger('uploader:edit', collection.get('id'));
+                },
+
+                open: function (collection) {
+                    if(collection.get("spreadsheet") == null || collection.get("spreadsheet").toString().length == 1) {
+                        return this._notify.showErrorModal(this._i18n.get('errors.not_created_spreadsheet'));
+                    }
+                    let url = "https://docs.google.com/spreadsheets/d/" + collection.get("spreadsheet");
+                    window.open(url, '_blank').focus();
+                    return true;
+                },
+
+                changeStatus: function (collection, status) {
+                    this._requester.requestPromise({
+                        url: this._config.actionUrl('/uploaders/status'),
+                        method: 'POST',
+                        data: { id: collection.pluck('id'), active: status }
+                    }).then(() => {
+                        collection.each((model) => {
+                            model.set({
+                                active      : status,
+                                updated_by  : APP.constant( 'user' ).id,
+                                modified_at : moment().format( "YYYY-MM-DD HH:mm:ss" )
+                            });
+                        });
+                        this._requester.clearCacheByKey('uploaders');
+                        this._event_bus.trigger('render', true);
+                    }).catch(error => {
+                        this._notify.showErrorModal(error);
+                    });
+                },
+
+                delete: function (collection) {
+                    let self = this;
+                    this._notify.confirmModal({
+                        text: this._i18n.get('uploader.confirm.delete', {
+                            plural_noun: this._i18n.pluralize(collection.length, this._i18n.get('pluralize.uploaders.accusative'))
+                        }),
+                        accept: function () {
+                            this.requestStart();
+                            self._requester.requestPromise({
+                                url: self._config.actionUrl('/uploaders/remove'),
+                                data: { id: collection.pluck('id')}
+                            }).then(() => {
+                                collection.each((model) => self.items.remove(model));
+                                this.requestSuccess(self._i18n.get('success.removed'))
+                                self._event_bus.trigger('render', false);
+                            }).catch(error => {
+                                this.requestFail(self._i18n.get(error) || error, false)
+                            });
+                        },
+                        destroy: _.noop,
+                    })
+                },
+
+                queue: function (collection) {
+                    let self = this;
+                    let uploader = collection.first();
+                    if (!uploader) return false;
+                    this._requester.requestPromise({
+                        url: this._config.actionUrl('/uploaders/'+uploader.id+'/queue'),
+                    }).then((response) => {
+                        collection.each((model) => self.items.remove(model));
+                        this.items.push(response);
+                        this._requester.clearCacheByKey('uploaders');
+                        this._event_bus.trigger('render', true);
+                    }).catch(error => {
+                        this._container.get('notify').showErrorModal(error);
+                    });
+                },
+
+                export: function (collection) {
+                    let self = this;
+                    this._container.get('modal', {
+                        id: 'uploader-export',
+                        disable_overlay_click: true,
+                        init: function ($modal_body) {
+                            self.exportModal = new ExportModal({ model: collection.first(), el: $modal_body, modal: this, event_bus: self._event_bus});
+                            self.exportModal.render();
+                        },
+                        destroy: function () {
+                            if (self.fieldModalView instanceof ExportModal) {
+                                self.fieldModalView.remove();
+                            }
+                        },
+                    });
+                },
+
+                appendStyles: function (file, head) {
+                    return AdvancedSettingsView.prototype.appendStyles.call(this, file, head);
+                },
+
+                remove: function () {
+                    if(this.list instanceof ListView) this.list.remove();
+                    return AdvancedSettingsView.prototype.remove.apply(this, arguments);
+                }
+            }
+        );
+    }
+);

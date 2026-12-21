@@ -1,0 +1,104 @@
+define([
+  '../assets/icons.js'
+], function(DialPad, icons) {
+  const template = `
+    <div
+      class="v-progress-linear"
+      :class="[
+        {
+          absolute,
+          bottom,
+          fixed,
+          indeterminate,
+          rounded,
+          top,
+          colorful,
+        },
+        color,
+      ]"
+    >
+      <div
+        class="inner"
+        :style="{
+          width: value + '%',
+        }"
+      />
+      <slot :value="value" />
+    </div>
+  `;
+
+  return {
+    name: "ProgressLinear",
+    props: {
+      absolute: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      bottom: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      fixed: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      indeterminate: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      rounded: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      top: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      colorful: {
+        type: Boolean,
+        required: false,
+        default: false
+      },
+      value: {
+        type: Number,
+        required: false,
+        default: 0
+      }
+    },
+    setup(props, context) {
+      const absolute = window.TlpVue.computed(() => props.absolute);
+      const bottom = window.TlpVue.computed(() => props.bottom);
+      const fixed = window.TlpVue.computed(() => props.fixed);
+      const indeterminate = window.TlpVue.computed(() => props.indeterminate);
+      const rounded = window.TlpVue.computed(() => props.rounded);
+      const top = window.TlpVue.computed(() => props.top);
+      const colorful = window.TlpVue.computed(() => props.colorful);
+      const value = window.TlpVue.computed(() => props.value);
+
+      const color = window.TlpVue.computed(() => {
+        if (value.value <= 33) return 'danger';
+        if (value.value <= 66) return 'warning';
+        return 'success';
+      });
+
+      return {
+        absolute,
+        bottom,
+        fixed,
+        indeterminate,
+        rounded,
+        top,
+        color,
+        colorful,
+        value,
+      };
+    },
+    template: template
+  };
+});

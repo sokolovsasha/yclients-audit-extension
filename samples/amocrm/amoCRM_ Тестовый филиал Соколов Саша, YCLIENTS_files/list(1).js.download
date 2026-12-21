@@ -1,0 +1,154 @@
+define(['backbone', 'underscore', 'moment', './../advanced_settings.js', './../../../collections/FilterCollection.js', './../../common/list.js'],
+  /**
+   * @param {Backbone} Backbone
+   * @param {UnderscoreStatic} _
+   * @param {MomentJS} moment
+   * @param {AdvancedSettingsView} AdvancedSettingsView
+   * @param {FilterCollection} FilterCollection
+   * @param {CommonListView} CommonListView
+   * @return {AdvancedSettingsFilters}
+   */
+  function (Backbone, _, moment, AdvancedSettingsView, FilterCollection, ListView, FunctionDocs) {
+    return AdvancedSettingsView.extend(
+      /**
+       * @class AdvancedSettingsFunctions
+       * @extends WidgetBaseView
+       * @this AdvancedSettingsFunctions
+       */
+      {
+        items: null,
+
+        _event_bus: null,
+
+        _classes: function () {
+          return _.extend({}, AdvancedSettingsView.prototype._classes.call(this), {});
+        },
+
+        events: function () {
+          var events = {};
+          return events;
+        },
+
+        initialize: function (params) {
+          AdvancedSettingsView.prototype.initialize.apply(this, arguments);
+          this.active_tab = 'filters';
+          this._ns += 'filters';
+          this.items = null;
+
+          this._event_bus = _.extend({}, Backbone.Events);
+          this._event_bus.on('render', _.bind(this.render, this));
+          this._event_bus.on('item:name:link', _.bind(this.clickName, this));
+          this._event_bus.on('list:selected', _.bind(_.noop, this));
+          this._event_bus.on('click:action', _.bind(this.handleClickAction, this));
+
+          this.columns = new Backbone.Collection([
+            { 'code': 'id', 'title': this._i18n.get('advanced_settings.list.id'), 'template': 'id', 'sortable': false },
+            { 'code': 'name', 'title': this._i18n.get('advanced_settings.list.name'), 'template': 'name', 'sortable': true, 'width': '320px' },
+            { 'code': 'comment', 'title': this._i18n.get('advanced_settings.list.comment'), 'template': 'text', 'sortable': true },
+            { 'code': 'entity', 'title': this._i18n.get('advanced_settings.list.entity'), 'template': 'text', 'sortable': true, 'width': '130px' },
+            { 'code': 'used', 'title': this._i18n.get('advanced_settings.list.status'), 'template': 'text', 'sortable': true, 'width': '160px' },
+            { 'code': 'created_by', 'title': this._i18n.get('advanced_settings.list.created_by'), 'template': 'text', 'sortable': true, 'width': '200px' },
+            { 'code': 'created_at', 'title': this._i18n.get('advanced_settings.list.сreated_at'), 'template': 'text', 'sortable': true, 'width': '160px' },
+          ]);
+
+          this.actions = new Backbone.Collection([
+            { 'code': 'delete', 'title': this._i18n.get('action.remove'), 'icon': 'icon-delete-trash', 'multiply': true },
+          ]);
+        },
+
+        load: async function () {
+          try {
+            this._data = _.object(['tmpl', 'response'], await Promise.all([
+              this._render.renderPromise('advanced_settings/filters/list'),
+              this._requester.requestPromise({ url: this._config.actionUrl('/filters'), cache_name: 'filters' })
+            ]));
+            return new FilterCollection(this._data.response);
+          } catch (error) {
+            this._notify.showErrorModal(error);
+            return new FilterCollection([]);
+          }
+        },
+
+        render: async function (refresh = false) {
+          this.items = refresh === true || !(this.items instanceof FilterCollection) ? await this.load() : this.items;
+          if (!_.isUndefined(this._data.tmpl)) {
+            const render = this._data.tmpl;
+            this.$el.html(render.template.render(_.extend(render.params, {
+              tabs: this._tabs.models, active_tab: this.active_tab,
+              categories: this._data.response.categories
+            })));
+            this.renderList();
+          }
+        },
+
+        renderList: function () {
+          let options = {
+            'wrapper_class_name': 'wrapper-functions-list',
+            'empty_text': this._i18n.get('errors.nothing-display'),
+            'class_name': 'filters-list',
+            'columns': this.columns.models,
+            'actions': this.actions,
+            'items': this.items.clone()
+          }
+
+          if (this.list instanceof ListView) this.list.remove();
+          this.list = new ListView({ event_bus: this._event_bus, el: this.$el.find('.js-content-list'), options });
+          this.list.render();
+        },
+
+        handleClickAction: function (collection, action) {
+          if (!_.isString(action) && collection.length == 0) return false;
+          if (action == 'delete') this.deleteFilter(collection);
+          else return false;
+        },
+
+        clickName: function (event, id) {
+          event.preventDefault();
+          event.stopPropagation();
+          var model = this.items.findWhere({ id: parseInt(id) });
+          if (model.get('url') != null) {
+            window.open(window.location.origin + model.get('url'));
+          }
+          return false;
+        },
+
+
+        deleteFilter: function (collection) {
+          let self = this;
+          if (collection.filter((model) => !model.get('used')).length != collection.length) {
+            return this._notify.showErrorModal(this._i18n.get('errors.filter.used.remove'));
+          }
+          collection = new Backbone.Collection(collection.filter((model) => !model.get('used')));
+          this._notify.confirmModal({
+            text: this._i18n.get('filter.confirm.delete', {
+              plural_noun: this._i18n.pluralize(collection.length, this._i18n.get('pluralize.filters'))
+            }),
+            accept: function () {
+              this.requestStart();
+              self._requester.requestPromise({
+                url: self._config.actionUrl('/filters/remove'),
+                data: { id: collection.pluck('id') }
+              }).then(() => {
+                collection.each((model) => self.items.remove(model));
+                this.requestSuccess(APP.lang.multiple_delete_success_msg)
+                self._event_bus.trigger('render', false);
+              }).catch(error => {
+                this.requestFail(self._i18n.get(error) || error, false)
+              });
+            },
+            destroy: _.noop,
+          })
+        },
+
+        appendStyles: function (file, head) {
+          return AdvancedSettingsView.prototype.appendStyles.call(this, file, head);
+        },
+
+        remove: function () {
+          this.list.remove();
+          return AdvancedSettingsView.prototype.remove.apply(this, arguments);
+        }
+      }
+    );
+  }
+);

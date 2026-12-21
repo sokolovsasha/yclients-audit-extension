@@ -1,0 +1,253 @@
+define([
+    'underscore',
+    './../Subwidget.js'
+], function (_, Subwidget) {
+
+    let App, $Body, $this, contactsPositionFieldsIds;
+
+    function JobTitle(data, AppObj) {
+        Subwidget.apply(this, arguments);
+
+        App = AppObj;
+        $this = this;
+
+        contactsPositionFieldsIds = {};
+
+        this.areas = ["leads.card", "companies.card"];
+
+        App.Library.linkCSS("subwidgets/job_title");
+
+        $.each(data, function (key, val) {
+            $this[key] = val;
+        });
+    }
+
+    JobTitle.prototype = Object.create(Subwidget.prototype);
+    JobTitle.prototype.constructor = JobTitle;
+
+    JobTitle.prototype.setup = function () {
+        let groups = $this.getGroupsUsers();
+
+        Subwidget.prototype.setup("advanced_settings/subwidgets/job_title/setup", {
+            subwidget: $this,
+            groups: groups
+        })
+            .then(function () {
+                $Body = Subwidget.prototype._ModalBody;
+            })
+            .then(function () {
+                $this.bind_actions();
+            })
+            .catch(function (error) {
+                console.trace("JobTitle model setup", error);
+            });
+    }
+
+    JobTitle.prototype.init = function () {
+        let $this = this;
+        if (!$this.inArea()) {
+            return false;
+        }
+
+        if (!$this.isActive()) {
+            return false;
+        }
+
+        if (!$this.userIsActive()) {
+            return false;
+        }
+
+        if ($this.areas.includes(APP.getV3WidgetsArea())) {
+            const type = APP.getV3WidgetsArea().split('.')[0];
+            
+
+            fetchLinksToEntity(APP.data.current_card.id, type)
+                .then(function (link) {
+                    let linkedEntities = [];
+
+                    link
+                    .filter((val) => val.to_entity_type === 'contacts')
+                    .forEach(function (link) {
+                        linkedEntities.push(link.to_entity_id);
+                    });
+
+                    fetchContactsData(linkedEntities)
+                    .then(function (contacts) {
+                        contacts.forEach(function (contact) {
+                            const jobTitleObj = contact.custom_fields_values?.find(function (field) {
+                                return field.field_code === 'POSITION'
+                            });
+
+                            const jobTitle = jobTitleObj?.values[0]?.value;
+
+                            contactsPositionFieldsIds[contact.id] = jobTitleObj?.field_id;
+
+                            if (jobTitle) {
+                                $contactCardTitle = $(`.linked-form__field.linked-form__field-name [data-href="/contacts/detail/${contact.id}"]`)
+                                    .parents('.linked-form__field.linked-form__field-name');
+                                $contactCardTitle.append(`
+                                <div class="f5-platform__job-title__text">
+                                    <span>${jobTitle}</span>
+                                </div>    
+                            `)
+                            }
+
+                            $.ajaxPrefilter('json', function (options, originalOptions, jqXHR) {
+                                if (!options.url.includes('/detail')) {
+                                    return;
+                                }
+
+                                const sentData = options.data.split('&');
+                                let job = '';
+
+                                options.success = function (data, textStatus, jqXHR) {
+                                    const id = data.id;
+                                    const contactFieldId = contactsPositionFieldsIds[id];
+                                    let contactFieldValue;
+
+                                    sentData.forEach(function (param) {
+                                        if (param.includes(`CFV%5B${contactFieldId}%5D`)) {
+                                            contactFieldValue = decodeURIComponent(param).split('=')[1];
+                                            
+                                            contactFieldValue = contactFieldValue.replaceAll('+',' ');
+                                        }
+                                    });
+
+                                    if (contactFieldValue) {
+                                        let $contactCardTitle = $(`.linked-form__field.linked-form__field-name [data-href="/contacts/detail/${id}"]`)
+                                            .parents('.linked-form__field.linked-form__field-name');
+                                            
+                                            if($contactCardTitle.find('.f5-platform__job-title__text').length !== 0) {
+                                                $contactCardTitle
+                                                .find('.f5-platform__job-title__text')
+                                                .html(`<span>${contactFieldValue}</span>`);
+                                            } else {
+                                                $contactCardTitle.append(`
+                                                    <div class="f5-platform__job-title__text">
+                                                        <span>${contactFieldValue}</span>
+                                                    </div>    
+                                                `);
+                                            }
+
+                                    } else {
+                                        $(`.linked-form__field.linked-form__field-name [data-href="/contacts/detail/${id}"]`)
+                                            .parents('.linked-form__field.linked-form__field-name')
+                                            .find('.f5-platform__job-title__text').remove()
+                                    }
+                                }
+                            });
+                        });
+                    });
+                }); 
+        }
+
+        return false;
+
+    }
+
+    JobTitle.prototype.bind_actions = function () {
+        let $this = this;
+
+        /** save */
+        $Body.on(
+            "click",
+            `.js-${App.env.widget.class_name}-subwidget-setup-save`,
+            function (e) {
+                $this.save($this.parseParams());
+            }
+        );
+    };
+
+    JobTitle.prototype.parseParams = function () {
+        let groups = [];
+        let managers = [];
+
+        $.each(
+            $Body.find(`.${App.env.widget.class_name}-managers-group_checkbox`),
+            function (index, val) {
+                let $input = $(this).find("input");
+                if (
+                    $input.is(":checked") &&
+                    !$input
+                        .siblings(".control-checkbox__helper")
+                        .hasClass("control-checkbox__helper_minus")
+                ) {
+                    groups.push($input.val());
+                }
+            }
+        );
+
+        $.each(
+            $Body.find(
+                `input.js-${App.env.widget.class_name}-manager-checkbox:checked`
+            ),
+            function (index, val) {
+                managers.push(+$(this).val());
+            }
+        );
+
+        return {
+            groups: groups,
+            managers: managers,
+        };
+    }
+
+    function generateApiString(idsArray, endPoint) {
+        if (!Array.isArray(idsArray) || idsArray.length === 0) {
+            return "";
+        }
+
+        const filterParams = idsArray
+            .map((id, index) => `filter[id][${index}]=${id}`)
+            .join("&");
+
+        return `/api/v4/${endPoint}?${filterParams}`;
+    }
+
+    async function fetchData(ids, type) {
+        const apiUrl = generateApiString(ids, type);
+        
+        try {
+            const request = await $.ajax({
+                type: "GET",
+                cache: true,
+                headers: {
+                    "X-Requested-with": "XMLHttpRequest",
+                },
+                url: apiUrl,
+                crossDomain: true,
+            });
+
+            
+            return request._embedded[type];
+        } catch (error) {
+            console.trace(`An error occurred: ${error}`);
+            return false;
+        }
+    }
+
+    async function fetchContactsData(contactsIds) {
+        return await fetchData(contactsIds, 'contacts');
+    }
+
+    async function fetchLinksToEntity(id, type) {
+        try {
+            const request = await $.ajax({
+                type: "GET",
+                cache: true,
+                headers: {
+                    "X-Requested-with": "XMLHttpRequest",
+                },
+                url: `/api/v4/${type}/${id}/links`,
+                crossDomain: true,
+            });
+
+            return request._embedded['links'];
+        } catch (error) {
+            console.trace(`An error occurred: ${error}`);
+            return false;
+        }
+    }
+
+    return JobTitle;
+})

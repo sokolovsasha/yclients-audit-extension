@@ -1,0 +1,6 @@
+.f5-platform__job-title__text {
+    position: relative;
+    width: 80%;
+    text-align: end;
+    color: var(--palette-text-secondary-light);
+}

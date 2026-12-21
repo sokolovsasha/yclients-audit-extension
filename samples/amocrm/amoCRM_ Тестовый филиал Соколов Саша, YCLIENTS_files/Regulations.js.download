@@ -1,0 +1,125 @@
+define(['underscore'], function (_) {
+    let $this,
+        App,
+        Api,
+        Lang,
+        Library;
+
+    function Regulations(AppObj, data = {}) {
+        $this = this;
+        App = AppObj;
+        Api = App.Api;
+        Lang = App.Lang;
+        Library = App.Library;
+
+        Object.defineProperties(this, {
+            isLoadSettings: { enumerable: false, value: true },
+            save: { enumerable: false, writable: false, configurable: true, value: save },
+        });
+
+        Object.assign(this, data);
+    }
+
+    const save = function () {
+        return new Promise((resolve, reject) => {
+            Api.post('settings/save', { ...$this })
+                .then(function (data) {
+                    if (data.status !== true) {
+                        reject(data);
+                    }
+                    resolve(data);
+                })
+                .catch(function (error) {
+                    console.trace(error);
+                    reject(error);
+                });
+        });
+    };
+
+    Regulations.load = function (AppObj, pipelineData) {
+        Api = AppObj.Api;
+        return Api.get("settings", {})
+            .then(function (response) {
+                if (response.status !== true) {
+                    throw response;
+                }
+                const data = formatRegulationsData(response.response, pipelineData);
+                return new Regulations(AppObj, data);
+            })
+            .catch(function (error) {
+                if (!Api.isInactiveUserResponse(error)) {
+                    AppObj.Library.showErrorModal(AppObj.Lang("errors.fetch.regulations"));
+                }
+                console.trace(error);
+                throw error;
+            });
+    };
+
+    /** Дополняет настройки всех этапов воронок значениями регламентов, графика и связанных полей. */
+    const formatRegulationsData = function (RegulationsData, PipelinesData) {
+        return _.mapObject(
+            PipelinesData,
+            function (pipeline, pipelineId) {
+                return {
+                    'id': pipelineId,
+                    'name': pipeline.name,
+                    'statuses': _.chain(pipeline.statuses)
+                        .pick((status) => status.is_editable)
+                        .mapObject(function (status, statusId) {
+                            return {
+                                'id': parseInt(statusId),
+                                'time': RegulationsData[pipelineId]?.statuses[statusId]?.time
+                                    ? RegulationsData[pipelineId].statuses[statusId].time
+                                    : null,
+                            };
+                        })
+                        .value(),
+                    'trigger': {
+                        'active':
+                            RegulationsData[pipelineId]?.trigger?.active !== undefined
+                                ? RegulationsData[pipelineId].trigger.active
+                                : false,
+                        'id':
+                            RegulationsData[pipelineId]?.trigger?.id !== undefined
+                                ? RegulationsData[pipelineId].trigger.id
+                                : null,
+                    },
+                    'worktime': {
+                        'active':
+                            RegulationsData[pipelineId]?.worktime?.active !== undefined
+                                ? !!RegulationsData[pipelineId].worktime.active
+                                : false,
+                        'to_worktime_fmt':
+                            RegulationsData[pipelineId]?.worktime?.to_worktime_fmt !== undefined
+                                ? !!RegulationsData[pipelineId].worktime.to_worktime_fmt
+                                : false,
+                        'week_days':
+                            RegulationsData[pipelineId]?.worktime?.week_days !== undefined
+                                ? RegulationsData[pipelineId].worktime.week_days
+                                : null,
+                        'time_from':
+                            RegulationsData[pipelineId]?.worktime?.time_from !== undefined
+                                ? RegulationsData[pipelineId].worktime.time_from
+                                : null,
+                        'time_to':
+                            RegulationsData[pipelineId]?.worktime?.time_to !== undefined
+                                ? RegulationsData[pipelineId].worktime.time_to
+                                : null,
+                    },
+                    'cf_stage_map': {
+                        'active':
+                            RegulationsData[pipelineId]?.cf_stage_map?.active !== undefined
+                                ? !!RegulationsData[pipelineId].cf_stage_map.active
+                                : false,
+                        'custom_fields':
+                            RegulationsData[pipelineId]?.cf_stage_map?.custom_fields !== undefined
+                                ? RegulationsData[pipelineId].cf_stage_map.custom_fields
+                                : null,
+                    }
+                };
+            },
+        );
+    };
+
+    return Regulations;
+})

@@ -1,0 +1,47 @@
+define([], function () {
+  return class Loader {
+    constructor (templates, langs, icons) {
+      this.templates = templates
+      this.langs = langs
+      this.icons = icons
+      this.html = {}
+      this.roots = []
+    }
+
+    prepend (root, isSmall = false) {
+      if (!this.roots.includes(root)) this.roots.push(root)
+      root.prepend(this.getHtml(isSmall))
+      return this
+    }
+
+    append (root, isSmall = false) {
+      if (!this.roots.includes(root)) this.roots.push(root)
+      root.append(this.getHtml(isSmall))
+      return this
+    }
+
+    getHtml (isSmall = false) {
+      let lang = typeof APP !== 'undefined' ? APP.lang_id : 'ru'
+      let key = String(lang) + ':' + !!isSmall
+      if (!this.html[key]) this.html[key] = this.templates.render('loader', {
+        is_small: isSmall, widget: this.langs.widget.name, lang, icons: this.icons,
+      })
+      return this.html[key]
+    }
+
+    each (action) {
+      this.roots = this.roots.filter(root => root && root.length)
+      this.roots.forEach(root => root.find('.roydis-loader, .rd-loader, .spellit-loader')[action]())
+      return this
+    }
+
+    hide () { return this.each('hide') }
+    show () { return this.each('show') }
+    remove () { this.each('remove'); this.roots = []; return this }
+
+    displaySaveBtn (code) {
+      $('.modal.' + code).find('.widget_settings_block__controls').show()
+      return this
+    }
+  }
+})

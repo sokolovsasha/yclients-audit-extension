@@ -1,0 +1,108 @@
+
+define([
+  'moment',
+  '../../node_modules/vue.js',
+  '../../node_modules/vue-i18n.js',
+  '../../node_modules/element-plus.js',
+  './store/index.js',
+  './plugins/router.js',
+  './plugins/i18n.js',
+  './App.js'
+], function(moment, Vue, VueI18n, ElementPlus, createStore, router, i18n, vApp) {
+  const APP_ID = 'tlph_phone_app';
+
+  const isExistElementById = id => {
+    if (document.getElementById(id)) {
+      return true;
+    }
+
+    let container = document.createElement('div');
+    container.id = id;
+    container.style.display = 'none';
+    document.body.appendChild(container);
+    return true;
+  };
+
+  const createI18n = () => {
+    return VueI18n.createI18n({
+      legacy: false,
+      locale: AMOCRM.lang_id,
+      fallbackLocale: 'en',
+      messages: {
+        en: i18n.en,
+        ru: i18n.ru
+      }
+    });
+  };
+
+  const numWord = (value, words) => {
+    value = Math.abs(value) % 100;
+    var num = value % 10;
+    if(value > 10 && value < 20) return words[2];
+    if(num > 1 && num < 5) return words[1];
+    if(num == 1) return words[0];
+    return words[2];
+  };
+
+  const createApp = () => {
+    if (isExistElementById(APP_ID)) {
+      moment.locale(AMOCRM.lang_id);
+
+      const widget = window.TelphinWidget;
+      const position = JSON.parse(localStorage.getItem('tlph_phone_position'));
+      const store = createStore(APP_ID, position);
+      const vI18n = createI18n();
+      const app = Vue.createApp(vApp ? vApp : {});
+
+      app.provide('moment', moment);
+      app.provide('numWord', numWord);
+      app.provide('axios', widget.axios);
+      app.provide('phone', widget.phoneApp.phone);
+      app.provide('appElem', document.getElementById(APP_ID));
+
+      app.use(vI18n);
+      app.use(store);
+      app.use(router);
+      app.use(ElementPlus);
+
+      app.mount(`#${APP_ID}`);
+      // скрыть/показать телефон по нажатию на иконку
+      const toggleView = () => store.dispatch('app/toggleView');
+      AMOCRM.widgets.notificationsPhone({ ns: widget.ns, click: toggleView });
+
+      // событие начала исходящего вызова
+      widget.pubsub.p.subscribe(widget.pubsub.types.sip.session.init, (_, data) => store.dispatch('phone/handleDialoutSipCall', data));
+      // событие входящего вызове
+      widget.pubsub.p.subscribe(widget.pubsub.types.sip.ua.invite, (_, data) => store.dispatch('phone/handleInviteSipCall', data));
+      // событие ответа на вызов
+      widget.pubsub.p.subscribe(widget.pubsub.types.sip.session.accepted, (_, data) => store.dispatch('phone/handleAnswerSipCall', data));
+      // событие окончания вызова
+      widget.pubsub.p.subscribe(widget.pubsub.types.sip.session.ended, (_, data) => store.dispatch('phone/handleEndSipCall', data));
+
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.init, (_, data) => store.dispatch('phone/handleApiEvents', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.dialout, (_, data) => store.dispatch('phone/handleDialOutEvent', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.dialin, (_, data) => store.dispatch('phone/handleDialInEvent', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.answer, (_, data) => store.dispatch('phone/handleAnswerEvent', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.hangup, (_, data) => store.dispatch('phone/handleHangupEvent', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.call.get_call_entity, (_, data) => store.dispatch('phone/onGetCallEntityEvent', data));
+      widget.pubsub.p.subscribe(widget.pubsub.types.extensionCallStatus, (_, data) => store.dispatch('extStatuses/handleChangeEvent', data));
+
+      return {
+        APP_ID,
+        view: app,
+        store: store,
+        router,
+        isOpen: Vue.ref(false),
+        open: () => store.dispatch('app/open'),
+        close: () => store.dispatch('app/close'),
+        dispose: () => {
+          store.dispatch('app/close');
+          app.unmount();
+          AMOCRM.widgets.destroyNotificationsPhone({ ns: widget.ns });
+        }
+      };
+    }
+  };
+
+  return createApp;
+});

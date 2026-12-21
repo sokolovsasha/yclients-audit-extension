@@ -1,0 +1,150 @@
+define(['underscore', 'moment', 'twigjs-core'],
+  /**
+   * @param {UnderscoreStatic} _
+   * @param {Moment} moment
+   * @param {TwigCore} Twig
+   * @return {Render}
+   */
+  function (_, moment, Twig) {
+    var Render;
+    var TemplatesCache = {};
+
+    /**
+     * @class RenderClass
+     * @param {WidgetController} widget
+     * @return {RenderClass}
+     * @constructor
+     */
+    Render = function (widget, i18n) {
+      this._widget = widget;
+      this._i18n = i18n;
+      return this;
+    };
+
+    _.extend(Render.prototype,
+      /**
+       * @lends {RenderClass.prototype}
+       * @this {RenderClass}
+       */
+      {
+        get: function (param) {
+          var result = null;
+          if (!param) {
+            return result;
+          }
+
+          switch (param) {
+            case 'base_path':
+              result = this._widget.get_settings().path;
+              break;
+            case 'tpl_format':
+              result = '.twig';
+              break;
+            case 'styles_path':
+              result = this.get('base_path') + '/vendor/css';
+              break;
+            case 'views_path':
+              result = this.get('base_path') + '/vendor/views';
+              break;
+            case 'widget_code':
+              result = this._widget.get_settings().widget_code;
+              break;
+            case 'widget_version':
+              result = this._widget.version;
+              break;
+            case 'debug':
+              break;
+          }
+
+          return result;
+        },
+
+        render: function (template_name, callback, params, ctx) {
+          if (!template_name) {
+            return false;
+          }
+          if (!(callback && _.isFunction(callback))) {
+            return false;
+          }
+          params || (params = {});
+          ctx || (ctx = null);
+
+          this._getTemplate(template_name, {}, function (template, base_params) {
+            callback.call(ctx, template, _.extend({}, base_params, params));
+          })
+        },
+
+        renderPromise: function (template_name, params) {
+          return new Promise(_.bind(function (resolve) {
+            this.render(template_name, function (template, params) {
+              resolve({ template: template, params: params });
+            }, params);
+          }, this));
+        },
+
+        _getTemplate: function (template_name, params, callback) {
+          (typeof params === 'object') || (params = {});
+          template_name = template_name || '';
+
+          var onLoadTemplate = _.bind(function (template) {
+            TemplatesCache[template_name] = template;
+            this.initCallBack(template, callback);
+          }, this);
+
+          if (TemplatesCache[template_name]) {
+            onLoadTemplate(TemplatesCache[template_name]);
+            return;
+          }
+
+          this._widget.render({
+            href: template_name + this.get('tpl_format'),
+            base_path: this.get('base_path') + '/vendor/templates/',
+            v: +new Date,
+            load: onLoadTemplate
+          }, params);
+        },
+
+        renderCore: function (template_name, callback, params) {
+          var mockTemplate = {
+            render: _.bind(function (render_params) {
+              return this._widget.render(_.extend({ ref: template_name }, params), render_params);
+            }, this)
+          };
+
+          this.initCallBack(mockTemplate, callback);
+        },
+
+        renderCoreControl: function (control_name, callback, params) {
+          return this.renderCore('/tmpl/controls/' + control_name + '.twig', callback, params);
+        },
+
+        include_temp: function (template_name, params = {}) {
+          return Twig.twig({ ref: template_name + ".twig" }).render(params);
+        },
+
+        initCallBack: function (template, callback) {
+          if (callback && _.isFunction(callback)) {
+            callback(template, {
+              render: _.bind(this._widget.render, this._widget),
+              location: location.protocol + "//" + location.hostname,
+              widget_code: this.get('widget_code'),
+              current_date: (+new Date),
+              widget_version: this.get('widget_version'),
+              base_path: this.get('base_path'),
+              styles_path: this.get('styles_path'),
+              widget_class: this._widget.widget_class,
+              tpl_format: this.get('tpl_format'),
+              translate: this._i18n.get,
+              pluralize: this._i18n.pluralize,
+              include_temp: this.include_temp,
+              moment: moment,
+              debug: this.get('debug'),
+            });
+          }
+        }
+      }
+    );
+
+    return Render;
+  }
+);

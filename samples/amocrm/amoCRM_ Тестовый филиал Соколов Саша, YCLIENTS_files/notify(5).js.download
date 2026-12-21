@@ -1,0 +1,52 @@
+define(['lib/components/base/modal', 'lib/components/base/confirm'], function(Modal, Confirm) {
+	"use strict";
+
+	let App;
+
+	function Notify(AppJS) {
+		App = AppJS;
+	}
+
+	Notify.prototype.showSuccessModal = function(message) {
+		return new Modal()._showSuccess(message);
+	};
+
+	Notify.prototype.showErrorModal = function(error) {
+		return new Modal()._showError(error, false);
+	};
+
+	Notify.prototype.notify = function(header, message) {
+		if (arguments.length === 1) {
+			this._showNotification(App.Lang('widget.name'), header);
+		} else {
+			this._showNotification(App.Lang('widget.name') + ' - ' + header, message);
+		}
+	};
+
+	Notify.prototype.error = function(header, message) {
+		if (arguments.length === 1) {
+			this._showNotification(App.Lang('widget.name'), header);
+		} else {
+			this._showNotification(App.Lang('widget.name') + ' - ' + header, message);
+		}
+		return false;
+	};
+
+	Notify.prototype._showNotification = function(header, text) {
+		APP.inbox.showNotification({
+			body: {
+				icon: {
+					value: `${ App.Widget.params.path }/images/logo_small.png`
+				},
+				title: header,
+				rows: [{
+					style: `${App.env.widget.class_name}-notification`,
+					text: text
+				}]
+			},
+			updated_at: Math.ceil(+new Date() / 1e3)
+		});
+	};
+
+	return Notify;
+});

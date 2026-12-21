@@ -1,0 +1,129 @@
+define(['underscore', 'jquery', './../utils/container.js'], function (_, $, Container) {
+  'use strict';
+
+  var Requester;
+
+  /**
+   * @class RequesterClass
+   * @param widget
+   * @return {RequesterClass}
+   * @constructor
+   */
+  Requester = function (widget) {
+    this._widget = widget;
+    this.cache = {};
+
+    return this;
+  };
+
+  _.extend(Requester.prototype,
+    /**
+     * @lends {RequesterClass.prototype}
+     * @this {RequesterClass}
+     */
+    {
+      default_params: {
+        method: 'GET',
+        dataType: 'json',
+        contentType: 'application/x-www-form-urlencoded; charset=utf-8',
+        async: true,
+        accepts: {
+          json: 'application/json'
+        }
+      },
+      
+      /**
+       * @param {String} url
+       * @param {Object} args
+       * @param {Object} custom_options
+       * @return {ajax}
+       */
+      get: function (url, args = {}, custom_options = {}) {
+        return this.request('GET', url, args, custom_options);
+      },
+
+      /**
+       * @param {String} url
+       * @param {Object} args
+       * @param {Object} custom_options
+       * @return {ajax}
+       */
+      post: function (url, args = {}, custom_options = {}) {
+          return $this.request('POST', url, args, custom_options);
+      },
+
+      /**
+       * @param {String} method 
+       * @param {String} url
+       * @param {Object} args
+       * @param {Object} custom_options
+       * @return {ajax}
+       */
+      request: function(method, url, args = {}, custom_options = {}) {
+        var options = { method, url, data: args };
+        return $.ajax(_.extend({}, this.default_params, options, custom_options));
+      },
+
+      /**
+       * @param {Object}   params
+       * @param {String}   [params.url]
+       * @param {Object}   [params.data]
+       * @param {Function} [params.success]
+       * @param {String}   [contentType='text'] 
+       * @return {*}
+       */
+      crmPost: function (params, contentType) {
+        contentType = contentType || 'text';
+        this._widget.crm_post(params.url, params.data, params.success, contentType);
+        return null;
+      },
+      
+      /**
+       * @param {Object} params
+       * @param {String} [params.url]
+       * @param {Object} [params.data]
+       * @param {String} [params.method]
+       * @return {*}
+       */
+      requestPromise: function(params) {
+        return new Promise(_.bind(function (resolve, reject) {
+          if(_.has(params, 'cache_name')) {
+            if( _.has(params, 'global_cache') && Container.has('req_'+params.cache_name) )
+            {
+              return resolve(Container.get('req_'+params.cache_name));
+            }
+            if( _.has(this.cache, params.cache_name) && this.cache[params.cache_name] != undefined ) {
+              return resolve(this.cache[params.cache_name]);
+            }  
+          }
+            $.ajax(_.extend({}, this.default_params, params))
+            .done((response) => {
+              if(!_.has(response, 'status')) {
+                if(_.has(params, 'cache_name')) this.cache[params.cache_name] = response.response;
+                if(_.has(params, 'global_cache')) Container.set('req_'+params.cache_name, response.response);
+                resolve(response);
+              } else {
+                if (response.status !== true && response.error) reject(response);
+                if(_.has(params, 'cache_name')) this.cache[params.cache_name] = response.response;
+                if(_.has(params, 'global_cache')) Container.set('req_'+params.cache_name, response.response);
+                resolve(response.response);
+              }
+            }).fail((xhr, status, error) => {
+              reject(xhr.status == 200 ? 'errors.get.error' : 'errors.response.error');
+            })
+          
+        }, this));
+      },
+      
+      clearCacheByKey: function(key) {
+        if(_.has(this.cache, key)) {
+          delete this.cache[key];
+        }
+        Container.remove('req_'+key);
+        return true;
+      }
+    }
+  );
+
+  return Requester;
+});

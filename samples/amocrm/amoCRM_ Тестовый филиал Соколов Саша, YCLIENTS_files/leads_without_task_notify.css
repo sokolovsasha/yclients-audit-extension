@@ -1,0 +1,67 @@
+#leads_without_task_notify {
+	display: none;
+	position: fixed;
+	top: 7px;
+	left: 7px;
+	right: 7px;
+	bottom: 7px;
+	background: var(--palette-background-default, #F5F5F5);
+	text-align: center;
+	z-index: 99998;
+	border-radius: 2px;
+	opacity: .95;
+}
+
+#leads_without_task_notify table {
+	width: 100%;
+}
+
+#leads_without_task_notify_header {
+	margin: 0px auto;
+	max-width: 1000px;
+	width: 98%;
+	font-size: 16px;
+	color: var(--palette-text-secondary-light, #92989B);
+}
+
+#leads_without_task_notify_header h2 {
+	margin: 70px auto 20px;
+	font-size: 32px;
+	color: #222222;
+}
+
+#leads_without_task_notify_inner {
+	margin: 30px auto 0;
+	width: 98%;
+	max-width: 1000px;
+}
+
+#leads_without_task_notify_close {
+	position: absolute;
+	right: 18px;
+	top: -1px;
+	cursor: pointer;
+	z-index: 99999;
+	font-size: 37px;
+	color: var(--palette-left-menu-text-primary, #9DA8AE);
+}
+
+#leads_without_task_notify .leads_without_task_notify_row {
+	text-align: left;
+	border-bottom: 1px solid var(--palette-border-default, #C5C5C5);
+	line-height: 40px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#leads_without_task_notify .leads_without_task_notify_row a {
+	color: #0057A9;
+	font-size: 18px;
+	padding: 0 5px;
+	text-decoration: none;
+}
+
+#leads_without_task_notify .leads_without_task_notify_row a:hover {
+	text-decoration: underline;
+}

@@ -1,0 +1,151 @@
+define(['lib/components/base/modal', 'lib/components/base/confirm', './container.js'],
+    /**
+     * @param {Modal} Modal
+     * @param {Confirm} Confirm
+     * @param {Object} Container
+     * @return {NotifyClass}
+     */
+    function (Modal, Confirm, Container) {
+        var Notify;
+        /**
+         * @class NotifyClass
+         * @param {WidgetController} widget
+         * @return {NotifyClass}
+         * @constructor
+         */
+        Notify = function (widget) {
+            this._widget = widget;
+            this.lang = Container.get('i18n');
+            return this;
+        };
+
+        _.extend(Notify.prototype,
+            /**
+             * @lends {NotifyClass.prototype}
+             * @this {NotifyClass}
+             */
+            {   
+                /**
+                 * @param  {String} error
+                 * @return {Boolean}
+                 */
+                showErrorModal: function(error) {
+                    let message = error?.error?.message || error?.message || error;
+
+                    message = Container.get('i18n').get( message ) || message;
+
+                    if( typeof message != 'string' )
+                    {
+                        message = JSON.stringify(error);
+                    }
+
+                    return new Modal()._showError(message, false);
+                },
+
+                /**
+                 * @param  {String} message
+                 * @return {Boolean}
+                 */
+                showSuccessModal: function (message) {
+                    return new Modal()._showSuccess(message);
+                },
+
+                /**
+                 * @param {String}   [options.text] 
+                 * @param {String}   [options.classname]
+                 * @param {Boolean}  [options.disable_overlay_click=false]
+                 * @param {String}   [options.decline_text]
+                 * @param {String}   [options.accept_text]
+                 * @param {String}   [options.button_class]
+                 * @param {String}   [options.button_class] 
+                 * @param {Boolean}  [options.no_cancel] 
+                 * @param {Function} [options.init] 
+                 * @param {Function} [options.accept] 
+                 * @param {Function} [options.destroy] 
+                 * @return {*}
+                 */
+                confirmModal: function (options) {
+                    options || (options = {});
+                    
+                    if(!options.text) {
+                        throw new Error("Confirm text is not passed options");
+                    }
+                    if(!options.classname) {
+                        options.classname = this._widget.widget_class + '_confirm-modal';
+                    }
+                    
+
+                    return new Confirm(options);
+                },
+
+                /**
+                 * Show notification
+                 * @param {any} header
+                 * @param {any} message
+                 * @returns {any}
+                 */
+                notify: function(header, message) {
+                    if (arguments.length === 1) {
+                        this._showNotification(this.lang.get('widget.name'), header);
+                    } else {
+                        this._showNotification(this.lang.get('widget.name') + ' - ' + header, message);
+                    }
+                },
+                /**
+                 * Show error notification
+                 * @param {String} header
+                 * @param {String} message
+                 * @returns {Boolean}
+                 */
+                error: function(header, message) {
+                    let options = {
+                        icon: "error",
+                        image: "/frontend/images/interface/inbox/error_mesage_bot_avatar.png",
+                    };
+                    if (arguments.length === 1) {
+                        this._showNotification(this.lang.get('widget.name') + ' - ' + this.lang.get('errors.error'), header, options);
+                    } else {
+                        this._showNotification(this.lang.get('widget.name') + ' - ' + header, message?.error?.message || message, options);
+                    }
+                },
+
+                /**
+                 * Show notification
+                 * @param {String} header
+                 * @param {String} text
+                 * @param {String} [options.icon='info']
+                 * @param {String} [options.image]
+                 * @param {String} [options.classname]
+                 * @returns {Boolean}
+                 */
+                _showNotification: function(header, text, options = {}) {
+                    var options = Object.assign({}, {
+                        body: {
+                            icon: {
+                                robot: options.icon || "info",
+                                value: options.image || "/frontend/images/interface/inbox/mesage_bot_avatar.png"
+                            },
+                            title: header,
+                            rows: [{
+                                style: options.classname  || this._widget.widget_class + "-notification",
+                                text: text
+                            }]
+                        },
+                        updated_at: options.date || Math.ceil(+new Date / 1e3)
+                    }, options);
+                    if (options.link) {
+                        options.actions = {
+                            click: {
+                                url: options.link
+                            }
+                        }
+                    }
+
+                    return APP.inbox.showNotification( options )
+                }
+            }
+        );
+
+        return Notify;
+    }
+);
