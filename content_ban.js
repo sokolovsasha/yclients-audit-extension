@@ -2,7 +2,8 @@
 
 (function() {
   if (window._sunaBanEnabled === undefined) {
-    window._sunaBanEnabled = true;
+    const eddyDisabled = document.documentElement?.getAttribute('data-suna-eddy-disabled') === 'true';
+    window._sunaBanEnabled = !eddyDisabled;
   }
   if (window._sunaBanShowReplace === undefined) {
     window._sunaBanShowReplace = false;
@@ -13,14 +14,7 @@
 
   // На случай, если отключение пришло до загрузки скрипта
   window.addEventListener('suna-eddy-disabled', (e) => {
-    if (e && e.detail) {
-      window._sunaBanEnabled = false;
-      if (window.CSS && CSS.highlights) CSS.highlights.delete('suna-ban');
-      const btn = document.getElementById('suna-ban-btn');
-      if (btn) btn.style.display = 'none';
-      const tip = document.getElementById('suna-ban-tooltip');
-      if (tip) tip.remove();
-    }
+    if (e && e.detail) setBanEnabled(false);
   });
 
 const BAN_WORDS = [
@@ -631,23 +625,71 @@ function handleEditorClick(e, editor) {
   }
 }
 
-let debounce = null;
+const watchedEditors = new Set();
+let pageObs = null;
+let pageObserverActive = false;
+
 function scheduleRedraw(editor) {
-  clearTimeout(debounce);
-  debounce = setTimeout(() => redraw(editor), 400);
+  clearTimeout(editor._sunaRedrawTimer);
+  editor._sunaRedrawTimer = setTimeout(() => {
+    editor._sunaRedrawTimer = null;
+    if (window._sunaBanEnabled !== false && editor.isConnected) redraw(editor);
+  }, 400);
 }
 
 function watch(editor) {
-  if (editor._sunaWatching) return;
+  if (editor._sunaWatching || window._sunaBanEnabled === false) return;
   editor._sunaWatching = true;
+  watchedEditors.add(editor);
 
   const obs = new MutationObserver(() => scheduleRedraw(editor));
+  editor._sunaEditorObserver = obs;
   obs.observe(editor, { childList: true, subtree: true, characterData: true });
 
-  editor.addEventListener('click', e => handleEditorClick(e, editor));
+  if (!editor._sunaClickHandler) {
+    editor._sunaClickHandler = e => handleEditorClick(e, editor);
+    editor.addEventListener('click', editor._sunaClickHandler);
+  }
 
   redraw(editor);
-  setTimeout(() => redraw(editor), 500);
+  editor._sunaInitialRedrawTimer = setTimeout(() => {
+    editor._sunaInitialRedrawTimer = null;
+    if (window._sunaBanEnabled !== false && editor.isConnected) redraw(editor);
+  }, 500);
+}
+
+function setBanEnabled(enabled) {
+  window._sunaBanEnabled = enabled !== false;
+
+  if (!window._sunaBanEnabled) {
+    if (pageObs) pageObs.disconnect();
+    pageObserverActive = false;
+
+    watchedEditors.forEach(editor => {
+      editor._sunaEditorObserver?.disconnect();
+      clearTimeout(editor._sunaRedrawTimer);
+      clearTimeout(editor._sunaInitialRedrawTimer);
+      editor._sunaEditorObserver = null;
+      editor._sunaRedrawTimer = null;
+      editor._sunaInitialRedrawTimer = null;
+      editor._sunaWatching = false;
+    });
+    watchedEditors.clear();
+
+    if (CSS.highlights) CSS.highlights.delete('suna-ban');
+    _hlMatches = [];
+    if (btn) btn.style.display = 'none';
+    _btnEditor = null;
+    if (_btnRO) _btnRO.disconnect();
+    hideTooltip();
+    return;
+  }
+
+  if (pageObs && !pageObserverActive) {
+    pageObs.observe(document.body, { childList: true, subtree: true });
+    pageObserverActive = true;
+  }
+  document.querySelectorAll('[contenteditable="true"]').forEach(watch);
 }
 
 window._sunaCustomWords = [];
@@ -683,11 +725,10 @@ window.addEventListener('suna-custom-words', e => {
 });
 
 window.addEventListener('suna-toggle-ban', e => {
-  window._sunaBanEnabled = e.detail;
-  document.querySelectorAll('[contenteditable="true"]').forEach(editor => redraw(editor));
+  setBanEnabled(e.detail);
 });
 
-const pageObs = new MutationObserver(() => {
+pageObs = new MutationObserver(() => {
   if (window._sunaBanEnabled === false) return;
   document.querySelectorAll('[contenteditable="true"]').forEach(el => { if (!el._sunaWatching) watch(el); });
   if (btn && btn.style.display !== 'none' && (!_btnEditor || !_btnEditor.isConnected)) {
@@ -696,7 +737,7 @@ const pageObs = new MutationObserver(() => {
     hideTooltip();
   }
 });
-pageObs.observe(document.body, { childList: true, subtree: true });
-document.querySelectorAll('[contenteditable="true"]').forEach(el => watch(el));
+
+if (window._sunaBanEnabled !== false) setBanEnabled(true);
 
 })();
