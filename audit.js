@@ -1591,33 +1591,44 @@
 
     function copyPricingToClipboard(text, btn) {
       copyToClipboard(text).then(() => {
-        const originalText = btn.innerHTML;
-        btn.innerHTML = '✓ Скопировано';
-        btn.style.color = '#047857'; btn.style.borderColor = '#10b981'; btn.style.background = '#ecfdf5';
+        const originalHtml = btn.innerHTML;
+        const isIconButton = btn.classList.contains('pricing-copy-icon');
+        btn.classList.add('is-copied');
+        if (isIconButton) {
+          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+          btn.setAttribute('aria-label', 'Скопировано');
+          btn.title = 'Скопировано';
+        } else {
+          btn.innerHTML = '✓ Скопировано';
+        }
         setTimeout(() => {
-          btn.innerHTML = originalText;
-          btn.style.color = ''; btn.style.borderColor = ''; btn.style.background = '';
-        }, 2000);
+          btn.innerHTML = originalHtml;
+          btn.classList.remove('is-copied');
+          if (isIconButton) {
+            btn.setAttribute('aria-label', 'Копировать тариф');
+            btn.title = 'Копировать тариф';
+          }
+        }, 1600);
       });
     }
 
-    function buildCopyText(tier, duration, calc, base) {
-      const licenseStr = formatNumber(calc.final) + ' руб.';
-      const totalStr = formatNumber(calc.total) + ' руб.';
-      const monthlyStr = formatNumber(calc.monthly) + ' руб./мес.';
-      const baseStr = formatNumber(base) + ' руб.';
-      let text = `Тариф ${tier.name} на ${duration} мес. Стоимость лицензии: ${licenseStr}`;
+    function buildCopyText(tier, duration, calc, base, promoName) {
+      const licenseStr = formatNumber(calc.final) + ' ₽';
+      const totalStr = formatNumber(calc.total) + ' ₽';
+      const monthlyLicenseStr = formatNumber(calc.final / duration) + ' ₽/мес';
+      const monthlyTotalStr = formatNumber(calc.monthly) + ' ₽/мес';
+      const baseStr = formatNumber(base) + ' ₽';
+
+      let text = `Тариф ${tier.name} на ${duration} мес. `;
       if (calc.savings > 0) {
-        text += ` вместо ${baseStr}. Скидка: ${formatNumber(calc.savings)} руб. (${calc.discountPercent}%).`;
+        text += `Стоимость по промокоду ${promoName}: ${licenseStr} (${monthlyLicenseStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽!`;
       } else {
-        text += '.';
+        text += `Стоимость: ${licenseStr} (${monthlyLicenseStr}).`;
       }
+
       if (calc.kkm > 0) {
-        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr}.`;
-      } else {
-        text += `\nИтого: ${totalStr}.`;
+        text += `\\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
       }
-      text += ` Цена в месяц: ${monthlyStr}`;
       return text;
     }
 
@@ -1640,7 +1651,7 @@
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
           const calc = calculateDiscount(base, d, tier.key);
-          tierCopyText += buildCopyText(tier, d, calc, base) + '\n';
+          tierCopyText += buildCopyText(tier, d, calc, base, displayPromoName) + '\n';
         });
 
         let html = `
@@ -1677,7 +1688,7 @@
             colLicensePrice = `<span class="pricing-new">${licenseStr}</span>`;
           }
 
-          const copyText = buildCopyText(tier, d, calc, base);
+          const copyText = buildCopyText(tier, d, calc, base, displayPromoName);
           html += `
             <tr>
               <td><strong>${d} мес.</strong></td>
@@ -1686,7 +1697,7 @@
               ${paidKkmCheckbox?.checked ? `<td><span class="pricing-new">${kkmStr}</span><span class="pricing-monthly">1 000 ₽/мес.</span></td><td><span class="pricing-new">${totalStr}</span></td>` : `<td><span class="pricing-new">${totalStr}</span></td>`}
               <td><span class="pricing-monthly">${monthlyStr}</span></td>
               <td>${calc.savings > 0 ? `<span class="pricing-savings">${savingsStr}</span>` : '<span style="color:#cbd5e1">—</span>'}</td>
-              <td><button class="copy-btn btn-copy-row" data-copy="${encodeURIComponent(copyText)}">Копировать</button></td>
+              <td><button type="button" class="copy-btn pricing-copy-icon btn-copy-row" data-copy="${encodeURIComponent(copyText)}" title="Копировать тариф" aria-label="Копировать тариф"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></td>
             </tr>
           `;
         });
