@@ -127,6 +127,20 @@ function buildAuditUrl(data) {
   return url;
 }
 
+async function openAuditTab(data) {
+  const tab = await chrome.tabs.create({ url: buildAuditUrl(data) });
+  if (!tab?.id) return tab;
+
+  try {
+    const groupId = await chrome.tabs.group({ tabIds: [tab.id] });
+    await chrome.tabGroups.update(groupId, { color: 'yellow' });
+  } catch (error) {
+    console.warn('[Audit] Не удалось оформить вкладку в жёлтую группу:', error);
+  }
+
+  return tab;
+}
+
 function setBadge(text, color) {
   try {
     chrome.action.setBadgeBackgroundColor({ color });
@@ -321,7 +335,7 @@ chrome.action.onClicked.addListener((tab) => {
     if (chrome.runtime.lastError) { setBadge('ERR', '#c0392b'); return; }
     const data = results?.[0]?.result;
     if (!data || !data.id) { setBadge('ID', '#c0392b'); return; }
-    chrome.tabs.create({ url: buildAuditUrl(data) });
+    openAuditTab(data);
   });
 });
 
@@ -421,7 +435,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: false, error: 'ID YCLIENTS не найден на странице' });
         return;
       }
-      chrome.tabs.create({ url: buildAuditUrl(data) });
+      openAuditTab(data);
       sendResponse({ ok: true });
     });
     return true;
