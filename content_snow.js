@@ -165,7 +165,7 @@
       removeSnowman();
       showGreeting(name, index);
       try {
-        chrome.runtime.sendMessage({ type: 'suna-new-year-snowman-clicked' });
+        chrome.runtime.sendMessage({ type: 'suna-new-year-snowman-clicked' }).catch(() => {});
       } catch (_) {}
     });
 
