@@ -128,6 +128,7 @@
   }
 
   function insertToggle() {
+    if (!isHolidayPeriod()) return;
     const toolbar = document.querySelector(PANEL_SELECTOR);
     if (!toolbar || toolbar.querySelector(SNOW_BUTTON_SELECTOR)) return;
 
@@ -186,7 +187,8 @@
   }
 
   // Панель может появляться после загрузки приложения или пересоздаваться в SPA.
-  insertToggle();
+  refreshSeasonalUI();
+  scheduleSeasonalRefresh();
   const toolbarObserver = new MutationObserver(records => {
     const toolbarChanged = records.some(record =>
       [...record.addedNodes, ...record.removedNodes].some(node => {
