@@ -4,6 +4,7 @@
 
   // NEW YEAR SNOWMAN EASTER EGG — START
   const ALARM_NAME = 'suna-new-year-snowman';
+  const SEASON_START_ALARM = 'suna-new-year-season-start';
   const SNOW_ENABLED_KEY = 'sunaSnowEnabled';
   const GREETING_INDEX_KEY = 'sunaSnowGreetingIndex';
   const MIN_DELAY_MINUTES = 5;
@@ -22,9 +23,24 @@
     chrome.alarms.create(ALARM_NAME, { delayInMinutes: delay });
   }
 
+  function scheduleNextSeasonStart() {
+    const now = new Date();
+    let year = now.getFullYear();
+    let nextStart = new Date(year, 11, 22, 0, 0, 5);
+    if (now >= nextStart) nextStart = new Date(year + 1, 11, 22, 0, 0, 5);
+    chrome.alarms.create(SEASON_START_ALARM, { when: nextStart.getTime() });
+  }
+
   async function refreshSnowmanSchedule() {
     const settings = await chrome.storage.local.get(SNOW_ENABLED_KEY);
-    if (settings[SNOW_ENABLED_KEY] === false || !isHolidayPeriod()) {
+    if (!isHolidayPeriod()) {
+      await chrome.alarms.clear(ALARM_NAME);
+      scheduleNextSeasonStart();
+      return;
+    }
+
+    await chrome.alarms.clear(SEASON_START_ALARM);
+    if (settings[SNOW_ENABLED_KEY] === false) {
       await chrome.alarms.clear(ALARM_NAME);
       return;
     }
@@ -34,6 +50,10 @@
   }
 
   chrome.alarms.onAlarm.addListener(async alarm => {
+    if (alarm.name === SEASON_START_ALARM) {
+      refreshSnowmanSchedule().catch(() => {});
+      return;
+    }
     if (alarm.name !== ALARM_NAME) return;
 
     const settings = await chrome.storage.local.get([
