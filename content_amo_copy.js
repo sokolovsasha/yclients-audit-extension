@@ -457,7 +457,7 @@
   function start() {
     syncRoute();
     // Лёгкая страховка на случай SPA-перехода без стандартного history event.
-    routeCheckTimer = setInterval(syncRoute, 1000);
+    routeCheckTimer = setInterval(syncRoute, 5000);
   }
 
   if (document.readyState === 'loading') {
