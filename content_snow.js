@@ -122,14 +122,12 @@
   }
 
   function getApprovedEmployeeName() {
-    const avatars = document.querySelectorAll('.y-core-avatar.y-core-avatar_type_photo .y-core-avatar__image[alt]');
-    for (const avatar of avatars) {
-      const fullName = (avatar.getAttribute('alt') || '').trim().replace(/\s+/g, ' ');
-      if (Object.prototype.hasOwnProperty.call(EMPLOYEES, fullName)) {
-        return EMPLOYEES[fullName];
-      }
-    }
-    return '';
+    // Берём только основной найденный аватар пользователя, не ищем совпадения среди аватаров клиентов.
+    const avatar = document.querySelector('.y-core-avatar.y-core-avatar_type_photo .y-core-avatar__image[alt]');
+    if (!avatar) return '';
+    const fullName = (avatar.getAttribute('alt') || '').trim().replace(/\s+/g, ' ');
+    return Object.prototype.hasOwnProperty.call(EMPLOYEES, fullName)
+      ? EMPLOYEES[fullName] : '';
   }
 
   function showSnowman(greetingIndex) {
