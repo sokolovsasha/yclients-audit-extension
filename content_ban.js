@@ -753,6 +753,13 @@ pageObs = new MutationObserver(() => {
   }
 });
 
+// Если настройка успела прийти до создания pageObs, подключаем Observer
+// сразу после его создания, иначе новые редакторы останутся без мониторинга.
+if (window._sunaBanEnabled === true && document.body) {
+  pageObs.observe(document.body, { childList: true, subtree: true });
+  pageObserverActive = true;
+}
+
 // Подсветка запускается один раз после получения настройки при загрузке вкладки.
 if (!banInitialized && eddyDisabled) initializeBan(false);
 
