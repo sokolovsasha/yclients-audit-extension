@@ -8,8 +8,7 @@
     "scripting",
     "storage",
     "clipboardRead",
-    "clipboardWrite",
-    "tabGroups"
+    "clipboardWrite"
   ],
   "host_permissions": [
     "https://yclients.amocrm.ru/*",
