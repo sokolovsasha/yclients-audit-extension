@@ -1619,7 +1619,7 @@
       const monthlyTotalStr = formatNumber(calc.monthly) + ' ₽/мес';
       const baseStr = formatNumber(base) + ' ₽';
 
-      let text = includeTierName ? `Тариф ${tier.name}:\\n` : '';
+      let text = includeTierName ? `Тариф ${tier.name}:\n` : '';
       text += `– ${duration} мес. `;
       if (calc.savings > 0) {
         text += `Стоимость по промокоду ${promoName}: ${licenseStr} (${monthlyLicenseStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽.`;
@@ -1628,7 +1628,7 @@
       }
 
       if (calc.kkm > 0) {
-        text += `\\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
+        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
       }
       return text;
     }
