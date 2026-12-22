@@ -49,7 +49,6 @@
   }
 
   let healthTimer = null;
-  let observer = null;
   let routeCheckQueued = false;
 
   function stopHealthTimer() {
@@ -243,25 +242,6 @@
     openOverlay();
   }, true);
 
-  function isRelevantMutation(record) {
-    if (record.type === 'attributes') {
-      return record.attributeName === 'aria-label' &&
-        record.target instanceof Element &&
-        (record.target.matches(BUTTON_SELECTOR) || record.target.closest('#aside.aside--amma'));
-    }
-
-    const button = record.target instanceof Element
-      ? record.target.closest(BUTTON_SELECTOR)
-      : record.target.parentElement?.closest(BUTTON_SELECTOR);
-    if (button) return true;
-
-    const containsButton = (node) => {
-      if (!(node instanceof Element)) return false;
-      return node.matches(BUTTON_SELECTOR) || Boolean(node.querySelector(BUTTON_SELECTOR));
-    };
-    return [...record.addedNodes, ...record.removedNodes].some(containsButton);
-  }
-
   function scan() {
     const id = dealId();
     if (!id) {
@@ -270,7 +250,6 @@
       healthLoaded = false;
       avatarNode = null;
       stopHealthTimer();
-      if (observer) observer.disconnect();
       return;
     }
 
@@ -279,27 +258,11 @@
     if (button) ensureAvatar(button);
   }
 
-  function startDealObserver() {
-    if (!document.documentElement) return;
-    if (!observer) {
-      observer = new MutationObserver((records) => {
-        if (records.some(isRelevantMutation)) scan();
-      });
-    }
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['aria-label']
-    });
-  }
-
   function handleRouteChange() {
     if (routeCheckQueued) return;
     routeCheckQueued = true;
     queueMicrotask(() => {
       routeCheckQueued = false;
-      if (dealId()) startDealObserver();
       scan();
     });
   }
