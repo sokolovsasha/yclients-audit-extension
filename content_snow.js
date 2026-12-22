@@ -125,6 +125,7 @@
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
     button.dataset.snowEnabled = String(snowEnabled);
+    button.toggleAttribute('disabled', !storageReady);
   }
 
   function insertToggle() {
