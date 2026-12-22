@@ -5,16 +5,14 @@
   // NEW YEAR SNOWMAN EASTER EGG — START
   const ALARM_NAME = 'suna-new-year-snowman';
   const SEASON_START_ALARM = 'suna-new-year-season-start';
-  const SNOW_ENABLED_KEY = 'sunaSnowEnabled';
   const GREETING_INDEX_KEY = 'sunaSnowGreetingIndex';
   const MIN_DELAY_MINUTES = 5;
   const MAX_DELAY_MINUTES = 15;
 
-  function isHolidayPeriod() {
+  // Временное расширение периода снеговика для проверки: 22–31 декабря.
+  function isSnowmanPeriod() {
     const now = new Date();
-    const month = now.getMonth();
-    const day = now.getDate();
-    return (month === 11 && day >= 22) || (month === 0 && day <= 15);
+    return now.getMonth() === 11 && now.getDate() >= 22 && now.getDate() <= 31;
   }
 
   function scheduleNextAppearance() {
@@ -32,20 +30,13 @@
   }
 
   async function refreshSnowmanSchedule() {
-    const settings = await chrome.storage.local.get(SNOW_ENABLED_KEY);
-    if (!isHolidayPeriod()) {
+    if (!isSnowmanPeriod()) {
       await chrome.alarms.clear(ALARM_NAME);
       scheduleNextSeasonStart();
       return;
     }
 
     await chrome.alarms.clear(SEASON_START_ALARM);
-    if (settings[SNOW_ENABLED_KEY] === false) {
-      await chrome.alarms.clear(ALARM_NAME);
-      scheduleNextSeasonStart();
-      return;
-    }
-
     const existingAlarm = await chrome.alarms.get(ALARM_NAME);
     if (!existingAlarm) scheduleNextAppearance();
   }
@@ -57,12 +48,9 @@
     }
     if (alarm.name !== ALARM_NAME) return;
 
-    const settings = await chrome.storage.local.get([
-      SNOW_ENABLED_KEY,
-      GREETING_INDEX_KEY
-    ]);
+    const settings = await chrome.storage.local.get(GREETING_INDEX_KEY);
 
-    if (settings[SNOW_ENABLED_KEY] === false || !isHolidayPeriod()) {
+    if (!isSnowmanPeriod()) {
       await chrome.alarms.clear(ALARM_NAME);
       return;
     }
@@ -104,17 +92,11 @@
       const index = Number.isInteger(current[GREETING_INDEX_KEY])
         ? current[GREETING_INDEX_KEY] : 0;
       await chrome.storage.local.set({
-        [GREETING_INDEX_KEY]: (index + 1) % 10
+        [GREETING_INDEX_KEY]: Math.min(index + 1, 10)
       });
       sendResponse({ ok: true });
     })().catch(() => sendResponse({ ok: false }));
     return true;
-  });
-
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local' && changes[SNOW_ENABLED_KEY]) {
-      refreshSnowmanSchedule().catch(() => {});
-    }
   });
 
   chrome.runtime.onStartup.addListener(() => {
