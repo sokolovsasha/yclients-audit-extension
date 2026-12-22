@@ -6,14 +6,14 @@
   const ALARM_NAME = 'suna-new-year-snowman';
   const SEASON_START_ALARM = 'suna-new-year-season-start';
   const GREETING_INDEX_KEY = 'sunaSnowGreetingIndex';
-  const MIN_DELAY_SECONDS = 5;
-  const MAX_DELAY_SECONDS = 15;
+  const MIN_DELAY_SECONDS = 5 * 60;
+  const MAX_DELAY_SECONDS = 15 * 60;
   let appearanceTimer = null;
 
-  // Временное расширение периода снеговика для проверки: 22–31 декабря.
+  // Сезон работы снеговика: 29–31 декабря включительно.
   function isSnowmanPeriod() {
     const now = new Date();
-    return now.getMonth() === 11 && now.getDate() >= 22 && now.getDate() <= 31;
+    return now.getMonth() === 11 && now.getDate() >= 29 && now.getDate() <= 31;
   }
 
   function scheduleNextAppearance() {
@@ -29,7 +29,7 @@
   function scheduleNextSeasonStart() {
     const now = new Date();
     let year = now.getFullYear();
-    let nextStart = new Date(year, 11, 22, 0, 0, 5);
+    let nextStart = new Date(year, 11, 29, 0, 0, 5);
     if (now >= nextStart) nextStart = new Date(year + 1, 11, 22, 0, 0, 5);
     chrome.alarms.create(SEASON_START_ALARM, { when: nextStart.getTime() });
   }
