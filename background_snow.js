@@ -42,6 +42,7 @@
     await chrome.alarms.clear(SEASON_START_ALARM);
     if (settings[SNOW_ENABLED_KEY] === false) {
       await chrome.alarms.clear(ALARM_NAME);
+      scheduleNextSeasonStart();
       return;
     }
 
