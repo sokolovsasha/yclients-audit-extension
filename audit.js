@@ -1626,7 +1626,7 @@
       return '';
     }
 
-    function buildCopyText(tier, duration, calc, base, includeTierName) {
+    function buildCopyText(tier, duration, calc, base, includeTierName, includeDiscountHeading = true) {
       const baseStr = formatNumber(base) + ' ₽';
       const finalStr = formatNumber(calc.final) + ' ₽';
       const totalStr = formatNumber(calc.total) + ' ₽';
@@ -1639,8 +1639,10 @@
       if (calc.savings > 0) line += ' (выгода ' + formatNumber(calc.savings) + ' ₽)';
       const parts = [];
       if (includeTierName) parts.push('Тариф ' + tier.name);
-      const heading = getDiscountHeading(tier);
-      if (heading) parts.push(heading);
+      if (includeDiscountHeading) {
+        const heading = getDiscountHeading(tier);
+        if (heading) parts.push(heading);
+      }
       parts.push(line);
       return parts.join('\n');
     }
@@ -1656,7 +1658,7 @@
         if (heading) copyLines.push(heading);
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
-          copyLines.push(buildCopyText(tier, d, calculateDiscount(base, d, tier.key), base, false));
+          copyLines.push(buildCopyText(tier, d, calculateDiscount(base, d, tier.key), base, false, false));
         });
         const tierCopyText = copyLines.join('\n');
 
