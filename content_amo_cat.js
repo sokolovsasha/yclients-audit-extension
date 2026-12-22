@@ -18,6 +18,7 @@
   let observer = null;
   let scanTimer = null;
   let active = false;
+  let outsideClickHandlerInstalled = false;
 
   const AMMA_SELECTOR = 'button[aria-label="Открыть чат с Аммой"]';
 
@@ -33,6 +34,7 @@
     if ('amoCatEnabled' in changes) {
       catEnabled = !!changes.amoCatEnabled.newValue;
       if (!catEnabled) {
+        stopMonitoring();
         removeCatElements();
         return;
       }
@@ -156,11 +158,14 @@
       chatBox.style.display = 'none';
     });
 
-    document.addEventListener('click', (e) => {
-      if (chatBox && chatBox.style.display === 'flex' && wrapper && !wrapper.contains(e.target)) {
-        chatBox.style.display = 'none';
-      }
-    });
+    if (!outsideClickHandlerInstalled) {
+      outsideClickHandlerInstalled = true;
+      document.addEventListener('click', (e) => {
+        if (chatBox && chatBox.style.display === 'flex' && wrapper && !wrapper.contains(e.target)) {
+          chatBox.style.display = 'none';
+        }
+      });
+    }
 
     // Таймер сохранения — согласованная задержка 600 мс
     let saveTimer;
@@ -227,8 +232,8 @@
       return;
     }
 
-    startMonitoring();
-    updatePosition();
+    if (active) updatePosition();
+    else startMonitoring();
   }
 
   function scheduleScan() {
@@ -250,7 +255,8 @@
     for (const record of records) {
       if (record.type === 'attributes') {
         const target = record.target;
-        if (target && target.matches && target.matches('button')) {
+        if (target && target.matches && target.matches('button') &&
+            (target.matches(AMMA_SELECTOR) || record.oldValue === 'Открыть чат с Аммой')) {
           scheduleScan();
           return;
         }
@@ -281,7 +287,8 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-label']
+      attributeFilter: ['aria-label'],
+      attributeOldValue: true
     });
 
     // Первичный поиск выполняется сразу; позднее появление кнопки ловит Observer.
