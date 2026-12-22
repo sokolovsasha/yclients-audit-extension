@@ -166,7 +166,28 @@
     storageReady = true;
     const button = document.getElementById(BUTTON_ID);
     if (button) updateButton(button);
-    renderSnow();
+    refreshSeasonalUI();
+  }
+
+  function refreshSeasonalUI() {
+    if (isHolidayPeriod()) {
+      insertToggle();
+      if (storageReady) renderSnow();
+    } else {
+      removeSnow();
+      document.getElementById(BUTTON_ID)?.remove();
+    }
+  }
+
+  function scheduleSeasonalRefresh() {
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1
+    );
+    window.setTimeout(() => {
+      refreshSeasonalUI();
+      scheduleSeasonalRefresh();
+    }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
   }
 
   try {
