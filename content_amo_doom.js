@@ -4,7 +4,7 @@
   window.__sunaAmoDoomLoaded = true;
 
   const SPRITE_URL = 'https://i.postimg.cc/RhR3hrW6/sprite.png';
-  const HEALTH_STEP_MS = 15000;
+  const HEALTH_STEP_MS = 60000;
   const DEAL_RE = /\/leads\/detail\/(\d+)/;
   const BUTTON_SELECTOR = '#aside.aside--amma button[aria-label="Открыть чат с Аммой"]';
 
@@ -75,7 +75,7 @@
     const now = Date.now();
     const elapsedSteps = Math.floor((now - lastTick) / HEALTH_STEP_MS);
     if (elapsedSteps > 0) {
-      health = Math.max(0, health - elapsedSteps);
+      health = Math.max(0, health - elapsedSteps * 5);
       lastTick += elapsedSteps * HEALTH_STEP_MS;
       updateHealth();
     }
