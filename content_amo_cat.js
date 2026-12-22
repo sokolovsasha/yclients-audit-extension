@@ -339,6 +339,7 @@
     }
   }
 
+  window.addEventListener('suna-amo-route-change', syncRoute);
   window.addEventListener('suna-amo-cat-route-change', syncRoute);
   window.addEventListener('popstate', syncRoute);
   window.addEventListener('hashchange', syncRoute);
