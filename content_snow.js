@@ -75,14 +75,14 @@
       '#' + LAYER_ID + ' { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:1002; contain:strict; }',
       '#' + LAYER_ID + ' .suna-snowflake { position:absolute; top:-12vh; left:var(--snow-left); color:#fff; font-family:Arial,sans-serif; font-size:var(--snow-size); line-height:1; opacity:var(--snow-opacity); text-shadow:0 0 4px rgba(90,130,170,.35); will-change:transform; animation:suna-snow-fall var(--snow-duration) linear var(--snow-delay) infinite; }',
       '@keyframes suna-snow-fall { from { transform:translate3d(0,-2vh,0) rotate(0deg); } to { transform:translate3d(var(--snow-drift),115vh,0) rotate(360deg); } }',
-      '#' + SNOWMAN_ID + ' { position:fixed; top:50%; right:24px; width:158px; height:190px; z-index:2147483646; padding:0; border:0; background:transparent; cursor:pointer; pointer-events:auto; transform:translateY(-50%); transform-origin:50% 100%; animation:suna-snowman-bob 3.8s ease-in-out infinite; filter:drop-shadow(0 5px 5px rgba(30,48,65,.18)); }',
+      '#' + SNOWMAN_ID + ' { position:fixed; left:var(--snowman-left); top:var(--snowman-top); width:158px; height:190px; z-index:2147483646; padding:0; border:0; background:transparent; cursor:pointer; pointer-events:auto; transform:translate(-50%,-50%); transform-origin:50% 100%; animation:suna-snowman-bob 3.8s ease-in-out infinite; filter:drop-shadow(0 5px 5px rgba(30,48,65,.18)); }',
       '#' + SNOWMAN_ID + ' svg { display:block; width:100%; height:100%; overflow:visible; }',
-      '@keyframes suna-snowman-bob { 0%,100% { transform:translateY(-50%) rotate(-1deg); } 50% { transform:translateY(calc(-50% - 5px)) rotate(1deg); } }',
+      '@keyframes suna-snowman-bob { 0%,100% { transform:translate(-50%,-50%) rotate(-1deg); } 50% { transform:translate(-50%,calc(-50% - 5px)) rotate(1deg); } }',
       '#' + GREETING_ID + ' { position:fixed; inset:0; z-index:2147483647; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(17,29,43,.48); font-family:Arial,sans-serif; }',
       '#' + GREETING_ID + ' .suna-greeting-card { width:min(520px,100%); box-sizing:border-box; padding:30px 26px 24px; border:1px solid rgba(255,255,255,.7); border-radius:20px; background:linear-gradient(145deg,#fff 0%,#edf7ff 100%); color:#24384b; text-align:center; box-shadow:0 18px 60px rgba(0,0,0,.28); }',
       '#' + GREETING_ID + ' .suna-greeting-text { margin:0 0 22px; font-size:20px; line-height:1.5; font-weight:600; }',
       '#' + GREETING_ID + ' button { border:0; border-radius:999px; padding:10px 24px; background:#2879d0; color:#fff; font-size:15px; font-weight:600; cursor:pointer; }',
-      '@media (max-width:768px) { #' + SNOWMAN_ID + ' { width:104px; height:128px; right:8px; } #' + GREETING_ID + ' .suna-greeting-card { padding:24px 18px 20px; } #' + GREETING_ID + ' .suna-greeting-text { font-size:18px; } }',
+      '@media (max-width:768px) { #' + SNOWMAN_ID + ' { width:104px; height:128px; } #' + GREETING_ID + ' .suna-greeting-card { padding:24px 18px 20px; } #' + GREETING_ID + ' .suna-greeting-text { font-size:18px; } }',
       '@media (prefers-reduced-motion:reduce) { #' + LAYER_ID + ' { display:none !important; } #' + SNOWMAN_ID + ' { animation:none; } }'
     ].join('\n');
     (document.head || document.documentElement).appendChild(style);
@@ -155,6 +155,16 @@
     snowman.id = SNOWMAN_ID;
     snowman.type = 'button';
     snowman.setAttribute('aria-label', 'Нажми на снеговика для новогоднего поздравления');
+    const snowmanWidth = window.innerWidth <= 768 ? 104 : 158;
+    const snowmanHeight = window.innerWidth <= 768 ? 128 : 190;
+    const safeMargin = 12;
+    const minX = safeMargin + snowmanWidth / 2;
+    const maxX = Math.max(minX, window.innerWidth - safeMargin - snowmanWidth / 2);
+    const minY = safeMargin + snowmanHeight / 2;
+    const maxY = Math.max(minY, window.innerHeight - safeMargin - snowmanHeight / 2);
+    snowman.style.setProperty('--snowman-left', (minX + Math.random() * (maxX - minX)) + 'px');
+    snowman.style.setProperty('--snowman-top', (minY + Math.random() * (maxY - minY)) + 'px');
+
     snowman.innerHTML = [
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="presentation">',
       '<defs><linearGradient id="suna-snow-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe5f4"/></linearGradient><linearGradient id="suna-snow-hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6262"/><stop offset="1" stop-color="#c92d46"/></linearGradient></defs>',
