@@ -169,8 +169,13 @@
       if (child.id === 'suna-audit-cta') return;
       const allow = widgetHasAllowedCode(child);
       if (!widgetsHidden || allow) {
-        child.style.removeProperty('display');
-      } else {
+        if (child.style.getPropertyValue('display')) {
+          child.style.removeProperty('display');
+        }
+      } else if (
+        child.style.getPropertyValue('display') !== 'none' ||
+        child.style.getPropertyPriority('display') !== 'important'
+      ) {
         child.style.setProperty('display', 'none', 'important');
       }
     });
@@ -286,31 +291,176 @@
     elements.appendChild(block);
   }
 
-  // ── Основной цикл ────────────────────────────────────────────────────────
-  function scan() {
-    if (!isDealPage()) return;
-    document.querySelectorAll('.js-card-name').forEach(injectCopy);
-    injectIdYclientsCopy();
-    injectWidgetsToggle();
-    injectAuditCta();
-    applyWidgetsVisibility();
+  // ── Мониторинг карточки сделки и SPA-навигации ────────────────────────────
+  let active = false;
+  let observer = null;
+  let fallbackTimer = null;
+  let taskTimer = null;
+  let pending = { name: false, id: false, widgets: false };
+  let routeCheckTimer = null;
+
+  function runTasks() {
+    taskTimer = null;
+    if (!active || !isDealPage()) return;
+
+    const tasks = pending;
+    pending = { name: false, id: false, widgets: false };
+
+    if (tasks.name) {
+      document.querySelectorAll('.js-card-name').forEach(injectCopy);
+    }
+    if (tasks.id) {
+      injectIdYclientsCopy();
+    }
+    if (tasks.widgets) {
+      injectWidgetsToggle();
+      injectAuditCta();
+      applyWidgetsVisibility();
+    }
   }
 
-  let timer = null;
-  const obs = new MutationObserver(() => {
-    clearTimeout(timer);
-    timer = setTimeout(scan, 250);
-  });
+  function scheduleTasks(tasks) {
+    if (!active) return;
+    if (tasks.name) pending.name = true;
+    if (tasks.id) pending.id = true;
+    if (tasks.widgets) pending.widgets = true;
+    if (taskTimer !== null) return;
+    taskTimer = setTimeout(runTasks, 180);
+  }
+
+  function nodeMatchesOrContains(node, selector) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    return node.matches(selector) || !!node.querySelector(selector);
+  }
+
+  function isOurMutation(record) {
+    const target = record.target.nodeType === Node.ELEMENT_NODE
+      ? record.target
+      : record.target.parentElement;
+    if (!target) return false;
+    if (target.closest('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta')) return true;
+    return Array.from(record.addedNodes || []).every(node =>
+      node.nodeType === Node.ELEMENT_NODE &&
+      (node.matches('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta') ||
+       node.closest('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta'))
+    );
+  }
+
+  function handleMutations(records) {
+    if (!active) return;
+    const tasks = { name: false, id: false, widgets: false };
+
+    for (const record of records) {
+      if (isOurMutation(record)) continue;
+      const target = record.target.nodeType === Node.ELEMENT_NODE
+        ? record.target
+        : record.target.parentElement;
+
+      if (target && target.closest('.js-card-name')) tasks.name = true;
+      if (target && target.closest('.linked-form__field')) tasks.id = true;
+      if (target && target.closest('#widgets_block')) tasks.widgets = true;
+
+      for (const node of record.addedNodes || []) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (nodeMatchesOrContains(node, '.js-card-name')) tasks.name = true;
+        if (nodeMatchesOrContains(node, '.linked-form__field')) tasks.id = true;
+        if (nodeMatchesOrContains(node, '#widgets_block')) tasks.widgets = true;
+      }
+    }
+
+    if (tasks.name || tasks.id || tasks.widgets) scheduleTasks(tasks);
+  }
+
+  function stopMonitoring() {
+    active = false;
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (fallbackTimer !== null) {
+      clearInterval(fallbackTimer);
+      fallbackTimer = null;
+    }
+    if (taskTimer !== null) {
+      clearTimeout(taskTimer);
+      taskTimer = null;
+    }
+    pending = { name: false, id: false, widgets: false };
+  }
+
+  function startMonitoring() {
+    if (active || !isDealPage() || !document.body) return;
+    active = true;
+
+    observer = new MutationObserver(handleMutations);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    scheduleTasks({ name: true, id: true, widgets: true });
+    [100, 300, 800, 1500, 3000].forEach(ms => {
+      setTimeout(() => {
+        if (active) scheduleTasks({ name: true, id: true, widgets: true });
+      }, ms);
+    });
+
+    // Резервная проверка только недостающих элементов, только внутри сделки.
+    fallbackTimer = setInterval(() => {
+      if (!active || !isDealPage()) {
+        syncRoute();
+        return;
+      }
+      const nameMissing = !!document.querySelector('.js-card-name #person_n') &&
+        !document.querySelector('.js-card-name .suna-amo-copy-name');
+      const idField = Array.from(document.querySelectorAll('.linked-form__field'))
+        .some(field => {
+          const label = field.querySelector('.linked-form__field__label');
+          return label && label.textContent.trim().toLowerCase() === 'id yclients' &&
+            field.querySelector('input.linked-form__cf') &&
+            !field.querySelector('.suna-amo-copy-id');
+        });
+      const widgets = document.querySelector('#widgets_block');
+      const widgetsMissing = !!widgets && (
+        !widgets.querySelector('.suna-widgets-toggle') ||
+        !widgets.querySelector('#suna-audit-cta')
+      );
+      if (nameMissing || idField || widgetsMissing) {
+        scheduleTasks({ name: nameMissing, id: idField, widgets: widgetsMissing });
+      }
+    }, 2000);
+  }
+
+  function syncRoute() {
+    if (isDealPage()) startMonitoring();
+    else if (active) stopMonitoring();
+  }
+
+  function notifyRouteChange() {
+    window.dispatchEvent(new Event('suna-amo-route-change'));
+  }
+
+  if (!history.__sunaAmoRouteHooked) {
+    history.__sunaAmoRouteHooked = true;
+    for (const method of ['pushState', 'replaceState']) {
+      const original = history[method];
+      history[method] = function (...args) {
+        const result = original.apply(this, args);
+        notifyRouteChange();
+        return result;
+      };
+    }
+  }
+
+  window.addEventListener('suna-amo-route-change', syncRoute);
+  window.addEventListener('popstate', syncRoute);
+  window.addEventListener('hashchange', syncRoute);
 
   function start() {
-    scan();
-    [100, 300, 800, 1500, 3000].forEach(ms => setTimeout(scan, ms));
-    obs.observe(document.body, { childList: true, subtree: true });
-    setInterval(scan, 1500);
+    syncRoute();
+    // Лёгкая страховка на случай SPA-перехода без стандартного history event.
+    routeCheckTimer = setInterval(syncRoute, 1000);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
     start();
   }
