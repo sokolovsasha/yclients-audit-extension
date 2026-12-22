@@ -1627,7 +1627,7 @@
       }
 
       if (calc.kkm > 0) {
-        text += `\\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
+        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
       }
       return text;
     }
