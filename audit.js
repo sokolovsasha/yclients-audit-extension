@@ -1638,10 +1638,9 @@
       if (calc.kkm > 0 || calc.discountPercent > 0) line += ' = ' + totalStr;
       if (calc.savings > 0) line += ' (выгода ' + formatNumber(calc.savings) + ' ₽)';
       const parts = [];
-      if (includeTierName) parts.push('Тариф ' + tier.name);
-      if (includeDiscountHeading) {
-        const heading = getDiscountHeading(tier);
-        if (heading) parts.push(heading);
+      if (includeTierName) {
+        const heading = includeDiscountHeading ? getDiscountHeading(tier) : '';
+        parts.push('Тариф ' + tier.name + (heading ? ' (' + heading + ')' : ''));
       }
       parts.push(line);
       return parts.join('\n');
@@ -1654,8 +1653,7 @@
 
       DATA.forEach(tier => {
         const heading = getDiscountHeading(tier);
-        const copyLines = ['Тариф ' + tier.name];
-        if (heading) copyLines.push(heading);
+        const copyLines = ['Тариф ' + tier.name + (heading ? ' (' + heading + ')' : '')];
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
           copyLines.push(buildCopyText(tier, d, calculateDiscount(base, d, tier.key), base, false, false));
