@@ -49,7 +49,33 @@
   }
 
   let healthTimer = null;
+  let avatarRetryTimers = [];
+  let avatarRetryRun = 0;
   let routeCheckQueued = false;
+
+  function stopAvatarRetries() {
+    avatarRetryRun++;
+    avatarRetryTimers.forEach(clearTimeout);
+    avatarRetryTimers = [];
+  }
+
+  function scheduleAvatarRetries() {
+    stopAvatarRetries();
+    if (showAmma || !currentDealId) return;
+
+    const run = avatarRetryRun;
+    [100, 300, 800, 1500, 3000, 5000].forEach((delay) => {
+      const timer = setTimeout(() => {
+        if (run !== avatarRetryRun || dealId() !== currentDealId) return;
+        const button = document.querySelector(BUTTON_SELECTOR);
+        if (button) {
+          stopAvatarRetries();
+          ensureAvatar(button);
+        }
+      }, delay);
+      avatarRetryTimers.push(timer);
+    });
+  }
 
   function stopHealthTimer() {
     if (healthTimer !== null) {
@@ -142,8 +168,16 @@
 
   function applyMode() {
     const button = document.querySelector(BUTTON_SELECTOR);
-    if (button && currentDealId) ensureAvatar(button);
-    if (showAmma) closeOverlay();
+    if (button && currentDealId) {
+      stopAvatarRetries();
+      ensureAvatar(button);
+    } else if (!showAmma && currentDealId) {
+      scheduleAvatarRetries();
+    }
+    if (showAmma) {
+      stopAvatarRetries();
+      closeOverlay();
+    }
   }
 
   function loadModeSetting() {
@@ -255,7 +289,12 @@
 
     if (id !== currentDealId) loadHealth(id);
     const button = document.querySelector(BUTTON_SELECTOR);
-    if (button) ensureAvatar(button);
+    if (button) {
+      stopAvatarRetries();
+      ensureAvatar(button);
+    } else if (!showAmma) {
+      scheduleAvatarRetries();
+    }
   }
 
   function handleRouteChange() {
