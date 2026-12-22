@@ -14,6 +14,7 @@
   const licenseParam = urlParams.get('license');
   const regdateParam = urlParams.get('regdate');
   const dealParam = urlParams.get('deal');
+  document.title = dealParam?.trim() || 'Чек-лист аудита';
   const ownerParam = urlParams.get('owner');
   const phoneParam = urlParams.get('phone');
   const cityParam = urlParams.get('city');
