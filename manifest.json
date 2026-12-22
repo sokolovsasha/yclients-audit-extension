@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YCLIENTS Audit Helper",
-  "version": "3.8.8",
+  "version": "3.8.9",
   "description": "Чек-лист аудита для AMO CRM + быстрые ссылки, банворды и хоткеи",
   "permissions": [
     "activeTab",
