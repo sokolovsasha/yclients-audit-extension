@@ -132,8 +132,9 @@
   }
 
   function getApprovedEmployeeName() {
-    // Берём только основной найденный аватар пользователя, не ищем совпадения среди аватаров клиентов.
-    const avatar = document.querySelector('.y-core-avatar.y-core-avatar_type_photo .y-core-avatar__image[alt]');
+    // Аватар текущего пользователя — Web Component; его изображение находится в открытом Shadow DOM.
+    const avatarHost = document.querySelector('y-core-avatar.user-button__avatar');
+    const avatar = avatarHost?.shadowRoot?.querySelector('.y-core-avatar__image[alt]');
     if (!avatar) return '';
     const fullName = (avatar.getAttribute('alt') || '').trim().replace(/\s+/g, ' ');
     return Object.prototype.hasOwnProperty.call(EMPLOYEES, fullName)
