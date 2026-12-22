@@ -57,7 +57,7 @@
     const now = new Date();
     const month = now.getMonth();
     const day = now.getDate();
-    return (month === 11 && day >= 22) || (month === 0 && day <= 15);
+    return (month === 11 && day >= 25) || (month === 0 && day <= 15);
   }
 
   // Сезон работы снеговика: 29–31 декабря включительно.
