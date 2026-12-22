@@ -9,10 +9,17 @@
   let catImageName = '1.png';
   let wrapper = null;
   let btn = null;
+  let catImg = null;
   let chatBox = null;
   let textarea = null;
   let currentDealId = null;
   let storageKey = null;
+
+  let observer = null;
+  let scanTimer = null;
+  let active = false;
+
+  const AMMA_SELECTOR = 'button[aria-label="Открыть чат с Аммой"]';
 
   // Загрузка настроек при старте
   chrome.storage.local.get({ amoCatEnabled: true, amoCatImage: '1.png' }, (r) => {
@@ -21,22 +28,44 @@
     scan();
   });
 
-  // Реакция на смену настроек в реальном времени (без перезагрузки)
+  // Реакция на смену настроек без полного пересканирования страницы
   chrome.storage.onChanged.addListener((changes) => {
-    if ('amoCatEnabled' in changes) catEnabled = !!changes.amoCatEnabled.newValue;
+    if ('amoCatEnabled' in changes) {
+      catEnabled = !!changes.amoCatEnabled.newValue;
+      if (!catEnabled) {
+        removeCatElements();
+        return;
+      }
+      scan();
+    }
+
     if ('amoCatImage' in changes) {
       catImageName = changes.amoCatImage.newValue || '1.png';
-      if (btn) btn.querySelector('img').src = chrome.runtime.getURL('cats/' + catImageName);
+      if (catImg) catImg.src = chrome.runtime.getURL('cats/' + catImageName);
     }
-    scan();
   });
 
   function isDealPage() {
     return /\/leads\/detail\/\d+/.test(location.pathname);
   }
 
+  function hideCat() {
+    if (wrapper) wrapper.style.display = 'none';
+  }
+
+  function removeCatElements() {
+    if (wrapper) wrapper.remove();
+    wrapper = null;
+    btn = null;
+    catImg = null;
+    chatBox = null;
+    textarea = null;
+  }
+
   // Создание элементов кота
   function createCatElements() {
+    if (wrapper || !document.body) return;
+
     wrapper = document.createElement('div');
     wrapper.className = 'suna-cat-chat-wrapper';
     // Скрыт по умолчанию, чтобы не прыгать в левый угол
@@ -44,7 +73,7 @@
       position: fixed;
       width: 56px; height: 56px;
       z-index: 2147483647;
-      display: none; /* Скрываем до появления Аммы */
+      display: none;
       align-items: center;
       justify-content: center;
     `;
@@ -75,7 +104,7 @@
       overflow: hidden;
     `;
 
-    const catImg = document.createElement('img');
+    catImg = document.createElement('img');
     catImg.src = chrome.runtime.getURL('cats/' + catImageName);
     catImg.style.cssText = `
       position: absolute;
@@ -84,8 +113,6 @@
       object-fit: cover;
       z-index: 1;
     `;
-
-    // Дополнительная SVG-лупа удалена: на кнопке остаётся только изображение кота.
     btn.appendChild(catImg);
 
     chatBox = document.createElement('div');
@@ -118,7 +145,6 @@
     wrapper.appendChild(chatBox);
     document.body.appendChild(wrapper);
 
-    // Обработчики кнопки и закрытия
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -131,12 +157,12 @@
     });
 
     document.addEventListener('click', (e) => {
-      if (chatBox.style.display === 'flex' && !wrapper.contains(e.target)) {
+      if (chatBox && chatBox.style.display === 'flex' && wrapper && !wrapper.contains(e.target)) {
         chatBox.style.display = 'none';
       }
     });
 
-    // Таймер сохранения
+    // Таймер сохранения — согласованная задержка 600 мс
     let saveTimer;
     textarea.addEventListener('input', () => {
       clearTimeout(saveTimer);
@@ -144,62 +170,179 @@
         if (storageKey) localStorage.setItem(storageKey, textarea.value);
       }, 600);
     });
+
+    if (storageKey) textarea.value = localStorage.getItem(storageKey) || '';
+  }
+
+  function updateDealStorageKey() {
+    const newId = location.pathname.match(/\/leads\/detail\/(\d+)/)?.[1] || 'unknown';
+    if (newId === currentDealId) return;
+
+    currentDealId = newId;
+    storageKey = CAT_STORAGE_KEY + currentDealId;
+    if (textarea) textarea.value = localStorage.getItem(storageKey) || '';
   }
 
   function updatePosition() {
-    const ammaBtn = document.querySelector('button[aria-label="Открыть чат с Аммой"]');
-    
-    if (!catEnabled || !ammaBtn) {
-      if (wrapper) wrapper.style.display = 'none';
+    if (!active || !catEnabled || !isDealPage()) {
+      hideCat();
       return;
     }
 
-    if (!wrapper) createCatElements();
+    const ammaBtn = document.querySelector(AMMA_SELECTOR);
+    if (!ammaBtn) {
+      hideCat();
+      return;
+    }
+
+    createCatElements();
+    if (!wrapper) return;
 
     const rect = ammaBtn.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
-      const bottomOffset = window.innerHeight - rect.bottom; 
-      const rightOffset = window.innerWidth - rect.left; 
+      const bottomOffset = window.innerHeight - rect.bottom;
+      const rightOffset = window.innerWidth - rect.left;
       const catSize = 56;
-      
+
       wrapper.style.bottom = (bottomOffset + (rect.height - catSize) / 2) + 'px';
       wrapper.style.right = (rightOffset + 12) + 'px';
-      wrapper.style.display = 'flex'; // Показываем, когда координаты вычислены
+      wrapper.style.display = 'flex';
+      updateDealStorageKey();
     } else {
-      wrapper.style.display = 'none';
-    }
-
-    // Проверка смены сделки для сброса текста
-    const newId = location.pathname.match(/\/leads\/detail\/(\d+)/)?.[1] || 'unknown';
-    if (newId !== currentDealId) {
-      currentDealId = newId;
-      storageKey = CAT_STORAGE_KEY + currentDealId;
-      if (textarea) textarea.value = localStorage.getItem(storageKey) || '';
+      hideCat();
     }
   }
 
   function scan() {
     if (!isDealPage()) {
-      if (wrapper) wrapper.style.display = 'none';
+      hideCat();
+      stopMonitoring();
       return;
     }
 
     if (!catEnabled) {
-      if (wrapper) wrapper.remove();
-      wrapper = null;
+      hideCat();
+      stopMonitoring();
+      removeCatElements();
       return;
     }
 
+    startMonitoring();
     updatePosition();
   }
 
-  // Постоянные проверки (на изменение DOM и ресайз)
-  setInterval(scan, 1000);
+  function scheduleScan() {
+    if (scanTimer !== null) return;
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      scan();
+    }, 80);
+  }
+
+  function nodeHasAmmaButton(node) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    return node.matches(AMMA_SELECTOR) || !!node.querySelector(AMMA_SELECTOR);
+  }
+
+  function handleMutations(records) {
+    if (!active) return;
+
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        const target = record.target;
+        if (target && target.matches && target.matches('button')) {
+          scheduleScan();
+          return;
+        }
+      }
+
+      for (const node of record.addedNodes) {
+        if (nodeHasAmmaButton(node)) {
+          scheduleScan();
+          return;
+        }
+      }
+
+      for (const node of record.removedNodes) {
+        if (nodeHasAmmaButton(node)) {
+          scheduleScan();
+          return;
+        }
+      }
+    }
+  }
+
+  function startMonitoring() {
+    if (active || !isDealPage() || !catEnabled || !document.body) return;
+
+    active = true;
+    observer = new MutationObserver(handleMutations);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-label']
+    });
+
+    // Первичный поиск выполняется сразу; позднее появление кнопки ловит Observer.
+    updatePosition();
+  }
+
+  function stopMonitoring() {
+    active = false;
+
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+
+    if (scanTimer !== null) {
+      clearTimeout(scanTimer);
+      scanTimer = null;
+    }
+
+    hideCat();
+  }
+
+  function syncRoute() {
+    if (isDealPage() && catEnabled) {
+      startMonitoring();
+      updatePosition();
+    } else {
+      stopMonitoring();
+      if (!isDealPage()) hideCat();
+      if (!catEnabled) removeCatElements();
+    }
+  }
+
+  // Отслеживание SPA-переходов без постоянного секундного polling.
+  function notifyRouteChange() {
+    window.dispatchEvent(new Event('suna-amo-cat-route-change'));
+  }
+
+  if (!history.__sunaAmoCatRouteHooked) {
+    history.__sunaAmoCatRouteHooked = true;
+    for (const method of ['pushState', 'replaceState']) {
+      const original = history[method];
+      history[method] = function (...args) {
+        const result = original.apply(this, args);
+        notifyRouteChange();
+        return result;
+      };
+    }
+  }
+
+  window.addEventListener('suna-amo-cat-route-change', syncRoute);
+  window.addEventListener('suna-amo-route-change', syncRoute);
+  window.addEventListener('popstate', syncRoute);
+  window.addEventListener('hashchange', syncRoute);
   window.addEventListener('resize', updatePosition);
-  const obs = new MutationObserver(() => scan());
-  
-  document.addEventListener('DOMContentLoaded', () => {
-    obs.observe(document.body, { childList: true, subtree: true });
-  });
+
+  // document_idle может наступить после DOMContentLoaded, поэтому запускаем сразу.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncRoute, { once: true });
+  } else {
+    syncRoute();
+  }
 
 })();
