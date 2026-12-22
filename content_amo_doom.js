@@ -82,7 +82,7 @@
   }
 
   function ensureAvatar(button) {
-    const image = button.querySelector('img.a95a9648e');
+    const image = button.querySelector('img');
     if (!image) return;
 
     let original = originalAvatarState.get(image);
@@ -232,6 +232,9 @@
   document.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
     if (showAmma || !button || !dealId()) return;
+    // Не перехватываем штатный клик, если аватар Думгая не был успешно установлен.
+    const image = button.querySelector('img.suna-doom-avatar');
+    if (!image) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
