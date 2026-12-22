@@ -35,7 +35,7 @@
         inset: 0;
         overflow: hidden;
         pointer-events: none;
-        z-index: 999;
+        z-index: 1002;
         contain: strict;
       }
 
