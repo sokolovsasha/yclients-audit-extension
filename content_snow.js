@@ -60,10 +60,10 @@
     return (month === 11 && day >= 22) || (month === 0 && day <= 15);
   }
 
-  // Временное расширение периода снеговика для проверки: 22–31 декабря.
+  // Сезон работы снеговика: 29–31 декабря включительно.
   function isSnowmanPeriod() {
     const now = new Date();
-    return now.getMonth() === 11 && now.getDate() >= 22 && now.getDate() <= 31;
+    return now.getMonth() === 11 && now.getDate() >= 29 && now.getDate() <= 31;
   }
 
   function ensureSnowStyles() {
