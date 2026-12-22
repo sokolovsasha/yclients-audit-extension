@@ -43,6 +43,7 @@
     else if (visualHealth <= 80) y = '25%';
     if (!avatarNode.classList.contains('suna-doom-avatar')) return;
     avatarNode.style.setProperty('--doom-health-y', y);
+    avatarNode.classList.toggle('suna-doom-dead', health <= 0);
     avatarNode.dataset.health = String(health);
     avatarNode.title = `Думгай: ${health}% здоровья`;
   }
@@ -132,6 +133,7 @@
           80% { background-position-x:100%; }
         }
         img.suna-doom-avatar { cursor:pointer; }
+        img.suna-doom-avatar.suna-doom-dead { animation-play-state:paused !important; }
         img.suna-doom-avatar:hover { transform:scale(1.1); animation:none !important; }
       `;
       (document.head || document.documentElement).appendChild(style);
