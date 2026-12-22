@@ -926,8 +926,12 @@ body{
 .records-loading { text-align: center; color: var(--text-muted); font-size: 16px; padding: 40px 0; }
 
 .pricing-promo-bar { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
-.pricing-kkm-toggle { display: inline-flex; align-items: center; gap: 10px; margin: -8px 0 22px; font-size: 16px; color: var(--text-main); cursor: pointer; }
+.pricing-kkm-toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 15px; color: var(--text-main); cursor: pointer; white-space: nowrap; }
 .pricing-kkm-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.pricing-copy-icon { width: 36px; height: 34px; padding: 6px; }
+.pricing-copy-icon svg { width: 18px; height: 18px; display: block; }
+.pricing-copy-icon.is-copied { color: #047857; border-color: #10b981; background: #ecfdf5; }
+@media (max-width: 760px) { .pricing-kkm-toggle { margin-left: 0; } }
 .pricing-promo-btn { padding: 10px 18px; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-white); font-size: 15px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
 .pricing-promo-btn:hover { background: var(--bg-body); border-color: #cbd5e1; }
 .pricing-promo-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -2389,11 +2393,11 @@ body{
           <button type="button" class="pricing-promo-btn" data-promo="CARE25">CARE25%</button>
           <button type="button" class="pricing-promo-btn" data-promo="CARE35">CARE35%</button>
           <input type="number" id="custom-promo-input" class="pricing-custom-input" placeholder="Свой %" min="0" max="99">
+          <label class="pricing-kkm-toggle" for="paidKkmCheckbox">
+            <input type="checkbox" id="paidKkmCheckbox">
+            <span>Платный ККМ сервер</span>
+          </label>
         </div>
-        <label class="pricing-kkm-toggle" for="paidKkmCheckbox">
-          <input type="checkbox" id="paidKkmCheckbox">
-          <span>Платный ККМ сервер</span>
-        </label>
         <div id="pricing-container"></div>
       </div>
     </section>
