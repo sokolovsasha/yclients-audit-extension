@@ -30,6 +30,7 @@
     lastTick = Date.now();
     healthLoaded = true;
     updateHealth();
+    scheduleHealthTick();
   }
 
   function updateHealth() {
@@ -44,6 +45,29 @@
     avatarNode.style.setProperty('--doom-health-y', y);
     avatarNode.dataset.health = String(health);
     avatarNode.title = `Думгай: ${health}% здоровья`;
+  }
+
+  let healthTimer = null;
+  let observer = null;
+  let routeCheckQueued = false;
+
+  function stopHealthTimer() {
+    if (healthTimer !== null) {
+      clearTimeout(healthTimer);
+      healthTimer = null;
+    }
+  }
+
+  function scheduleHealthTick() {
+    stopHealthTimer();
+    if (!currentDealId || !healthLoaded || health <= 0) return;
+    const elapsed = Date.now() - lastTick;
+    const delay = Math.max(0, HEALTH_STEP_MS - (elapsed % HEALTH_STEP_MS));
+    healthTimer = setTimeout(() => {
+      healthTimer = null;
+      tickHealth();
+      scheduleHealthTick();
+    }, delay);
   }
 
   function tickHealth() {
@@ -117,7 +141,7 @@
 
   function applyMode() {
     const button = document.querySelector(BUTTON_SELECTOR);
-    if (button) ensureAvatar(button);
+    if (button && currentDealId) ensureAvatar(button);
     if (showAmma) closeOverlay();
   }
 
@@ -214,31 +238,93 @@
     openOverlay();
   }, true);
 
+  function isRelevantMutation(record) {
+    if (record.type === 'attributes') {
+      return record.attributeName === 'aria-label' &&
+        record.target instanceof Element &&
+        (record.target.matches(BUTTON_SELECTOR) || record.target.closest('#aside.aside--amma'));
+    }
+
+    const button = record.target instanceof Element
+      ? record.target.closest(BUTTON_SELECTOR)
+      : record.target.parentElement?.closest(BUTTON_SELECTOR);
+    if (button) return true;
+
+    const containsButton = (node) => {
+      if (!(node instanceof Element)) return false;
+      return node.matches(BUTTON_SELECTOR) || Boolean(node.querySelector(BUTTON_SELECTOR));
+    };
+    return [...record.addedNodes, ...record.removedNodes].some(containsButton);
+  }
+
   function scan() {
     const id = dealId();
     if (!id) {
       closeOverlay();
       currentDealId = null;
       healthLoaded = false;
+      avatarNode = null;
+      stopHealthTimer();
+      if (observer) observer.disconnect();
       return;
     }
+
     if (id !== currentDealId) loadHealth(id);
     const button = document.querySelector(BUTTON_SELECTOR);
     if (button) ensureAvatar(button);
   }
 
-  loadModeSetting();
-  setInterval(tickHealth, 1000);
-  setInterval(scan, 700);
-  document.addEventListener('visibilitychange', tickHealth);
-  window.addEventListener('focus', tickHealth);
-  window.addEventListener('pageshow', tickHealth);
+  function startDealObserver() {
+    if (!document.documentElement) return;
+    if (!observer) {
+      observer = new MutationObserver((records) => {
+        if (records.some(isRelevantMutation)) scan();
+      });
+    }
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-label']
+    });
+  }
 
-  const observer = new MutationObserver(scan);
-  const startObserver = () => {
-    if (document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true });
-    scan();
+  function handleRouteChange() {
+    if (routeCheckQueued) return;
+    routeCheckQueued = true;
+    queueMicrotask(() => {
+      routeCheckQueued = false;
+      if (dealId()) startDealObserver();
+      scan();
+    });
+  }
+
+  function patchHistoryMethod(methodName) {
+    const original = history[methodName];
+    if (typeof original !== 'function' || original.__sunaDoomPatched) return;
+    const wrapped = function (...args) {
+      const result = original.apply(this, args);
+      handleRouteChange();
+      return result;
+    };
+    wrapped.__sunaDoomPatched = true;
+    history[methodName] = wrapped;
+  }
+
+  loadModeSetting();
+  patchHistoryMethod('pushState');
+  patchHistoryMethod('replaceState');
+  window.addEventListener('popstate', handleRouteChange);
+  window.addEventListener('hashchange', handleRouteChange);
+
+  const refreshHealth = () => {
+    tickHealth();
+    scheduleHealthTick();
   };
-  if (document.documentElement) startObserver();
-  else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+  document.addEventListener('visibilitychange', refreshHealth);
+  window.addEventListener('focus', refreshHealth);
+  window.addEventListener('pageshow', refreshHealth);
+
+  if (document.documentElement) handleRouteChange();
+  else document.addEventListener('DOMContentLoaded', handleRouteChange, { once: true });
 })();
