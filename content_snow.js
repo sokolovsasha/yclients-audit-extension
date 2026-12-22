@@ -101,7 +101,7 @@
   }
 
   function createSnowman() {
-    if (!snowEnabled || !isHolidayPeriod() || prefersReducedMotion || !isTariffChangePage() ||
+    if (!storageReady || !snowEnabled || !isHolidayPeriod() || prefersReducedMotion || !isTariffChangePage() ||
         document.getElementById(SNOWMAN_ID)) return;
     const section = document.querySelector(LICENSE_SECTION_SELECTOR);
     if (!section) return;
