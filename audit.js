@@ -1551,13 +1551,23 @@
     let currentPromo = 'none';
     let customPercent = 0;
 
+    function parsePercent(value) {
+      const match = String(value || '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+      return match ? Math.max(0, Math.min(99, Number(match[0]) || 0)) : 0;
+    }
+
     function syncFromSidebar() {
       const val = discountSelect ? discountSelect.value : '';
       if (val === 'START_AKK') currentPromo = 'START_AKK';
       else if (val === 'CARE25%') currentPromo = 'CARE25';
       else if (val === 'CARE35') currentPromo = 'CARE35';
-      else currentPromo = 'none';
-      if (customInput) customInput.value = '';
+      else if (val === 'AKK_FIRST40') currentPromo = 'AKK_FIRST40';
+      else if (val === 'custom') {
+        currentPromo = 'custom';
+        customPercent = parsePercent(discountCustom && discountCustom.value);
+        if (customInput) customInput.value = customPercent || '';
+      } else currentPromo = 'none';
+      if (currentPromo !== 'custom' && customInput) customInput.value = '';
       renderPricing();
     }
 
@@ -1569,6 +1579,7 @@
       let discountPercent = 0;
       if (currentPromo === 'CARE25') discountPercent = 25;
       else if (currentPromo === 'CARE35') discountPercent = 35;
+      else if (currentPromo === 'AKK_FIRST40') discountPercent = 40;
       else if (currentPromo === 'START_AKK' && tierKey !== '1-2') {
         if (duration === 4) discountPercent = 8;
         if (duration === 8) discountPercent = 12;
@@ -1576,17 +1587,10 @@
       } else if (currentPromo === 'custom') discountPercent = customPercent;
 
       const savings = basePrice * (discountPercent / 100);
-      const licenseTotal = basePrice - savings;
-      const kkmTotal = paidKkmCheckbox?.checked ? 1000 * duration : 0;
-      const total = licenseTotal + kkmTotal;
-      return {
-        final: licenseTotal,
-        savings,
-        kkm: kkmTotal,
-        total,
-        monthly: total / duration,
-        discountPercent
-      };
+      const final = basePrice - savings;
+      const kkm = paidKkmCheckbox && paidKkmCheckbox.checked ? 1000 * duration : 0;
+      const total = final + kkm;
+      return { final, savings, kkm, total, monthly: total / duration, discountPercent };
     }
 
     function copyPricingToClipboard(text, btn) {
@@ -1598,9 +1602,7 @@
           btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
           btn.setAttribute('aria-label', 'Скопировано');
           btn.title = 'Скопировано';
-        } else {
-          btn.innerHTML = '✓ Скопировано';
-        }
+        } else btn.innerHTML = '✓ Скопировано';
         setTimeout(() => {
           btn.innerHTML = originalHtml;
           btn.classList.remove('is-copied');
@@ -1612,25 +1614,32 @@
       });
     }
 
-    function buildCopyText(tier, duration, calc, base, promoName, includeTierName = true) {
-      const licenseStr = formatNumber(calc.final) + ' ₽';
-      const totalStr = formatNumber(calc.total) + ' ₽';
-      const monthlyLicenseStr = formatNumber(calc.final / duration) + ' ₽/мес';
-      const monthlyTotalStr = formatNumber(calc.monthly) + ' ₽/мес';
+    function getDiscountHeading(tier) {
+      if (currentPromo === 'START_AKK') return tier.key === '1-2' ? '' : 'Промокод START_AKK';
+      if (currentPromo === 'CARE25') return 'Промокод CARE25%';
+      if (currentPromo === 'CARE35') return 'Промокод CARE35%';
+      if (currentPromo === 'AKK_FIRST40') return 'Промокод AKK_FIRST40';
+      if (currentPromo === 'custom' && customPercent > 0) return 'С учетом скидки в ' + customPercent + '%';
+      return '';
+    }
+
+    function buildCopyText(tier, duration, calc, base, includeTierName) {
       const baseStr = formatNumber(base) + ' ₽';
-
-      let text = includeTierName ? `Тариф ${tier.name}:\n` : '';
-      text += `– ${duration} мес. `;
-      if (calc.savings > 0) {
-        text += `Стоимость по промокоду ${promoName}: ${licenseStr} (${monthlyLicenseStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽.`;
-      } else {
-        text += `Стоимость: ${licenseStr} (${monthlyLicenseStr}).`;
-      }
-
-      if (calc.kkm > 0) {
-        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
-      }
-      return text;
+      const finalStr = formatNumber(calc.final) + ' ₽';
+      const totalStr = formatNumber(calc.total) + ' ₽';
+      const monthlyStr = formatNumber(calc.final / duration) + ' ₽/мес.';
+      let line = ' — ' + duration + ' мес. — ';
+      if (calc.discountPercent > 0) line += baseStr + ' → ' + finalStr;
+      else line += baseStr + ' (' + monthlyStr + ')';
+      if (calc.kkm > 0) line += ' + ККМ ' + formatNumber(calc.kkm) + ' ₽';
+      if (calc.kkm > 0 || calc.discountPercent > 0) line += ' = ' + totalStr;
+      if (calc.savings > 0) line += ' (выгода ' + formatNumber(calc.savings) + ' ₽)';
+      const parts = [];
+      if (includeTierName) parts.push('Тариф ' + tier.name);
+      const heading = getDiscountHeading(tier);
+      if (heading) parts.push(heading);
+      parts.push(line);
+      return parts.join('\n');
     }
 
     function renderPricing() {
@@ -1639,36 +1648,21 @@
       if (customInput) customInput.classList.toggle('active', currentPromo === 'custom');
 
       DATA.forEach(tier => {
-        const isPromoActiveForTier = currentPromo !== 'none' && !(currentPromo === 'START_AKK' && tier.key === '1-2');
-        let displayPromoName = currentPromo;
-        if (currentPromo === 'custom') displayPromoName = customPercent + '%';
-        else if (currentPromo === 'CARE25') displayPromoName = 'CARE25%';
-        else if (currentPromo === 'CARE35') displayPromoName = 'CARE35%';
-
-        let tierCopyText = `Тариф ${tier.name}`;
-        if (isPromoActiveForTier) tierCopyText += ` (с учетом промокода ${displayPromoName})`;
-        tierCopyText += ':\\n';
-
+        const heading = getDiscountHeading(tier);
+        const copyLines = ['Тариф ' + tier.name];
+        if (heading) copyLines.push(heading);
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
-          const calc = calculateDiscount(base, d, tier.key);
-          tierCopyText += buildCopyText(tier, d, calc, base, displayPromoName, false) + '\\n';
+          copyLines.push(buildCopyText(tier, d, calculateDiscount(base, d, tier.key), base, false));
         });
+        const tierCopyText = copyLines.join('\n');
 
-        let html = `
-          <div class="pricing-card">
-            <div class="pricing-card-title">
-              <span>${tier.name}</span>
-              <button class="copy-btn btn-copy-all" data-copy="${encodeURIComponent(tierCopyText)}">Копировать всё</button>
-            </div>
-            <div style="overflow-x:auto;">
-              <table class="pricing-table">
-                <thead><tr>
-                  <th>Срок</th><th>Лицензия без скидки</th><th>Лицензия со скидкой</th>
-                  ${paidKkmCheckbox?.checked ? '<th>ККМ</th><th>Итого</th>' : '<th>Итого</th>'}
-                  <th>В месяц</th><th>Выгода</th><th></th>
-                </tr></thead><tbody>
-        `;
+        let html = '<div class="pricing-card"><div class="pricing-card-title"><span>' + tier.name + '</span>' +
+          '<button class="copy-btn btn-copy-all" data-copy="' + encodeURIComponent(tierCopyText) + '">Копировать всё</button></div>' +
+          '<div style="overflow-x:auto;"><table class="pricing-table"><thead><tr>' +
+          '<th>Срок</th><th>Лицензия без скидки</th><th>Лицензия со скидкой</th>' +
+          (paidKkmCheckbox && paidKkmCheckbox.checked ? '<th>ККМ</th><th>Итого</th>' : '<th>Итого</th>') +
+          '<th>В месяц</th><th>Выгода</th><th></th></tr></thead><tbody>';
 
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
@@ -1678,31 +1672,23 @@
           const kkmStr = formatNumber(calc.kkm) + ' ₽';
           const totalStr = formatNumber(calc.total) + ' ₽';
           const monthlyStr = formatNumber(calc.monthly) + ' ₽/мес';
-          const savingsStr = calc.savings > 0 ? `Экономия: ${formatNumber(calc.savings)} ₽` : '—';
+          const savingsStr = calc.savings > 0 ? 'Экономия: ' + formatNumber(calc.savings) + ' ₽' : '—';
+          const colLicensePrice = calc.discountPercent > 0
+            ? '<span class="pricing-old">' + baseStr + '</span><span class="pricing-new discounted">' + licenseStr + '</span>'
+            : '<span class="pricing-new">' + licenseStr + '</span>';
+          const copyText = buildCopyText(tier, d, calc, base, true);
 
-          let colLicensePrice = '';
-          if (calc.discountPercent > 0) {
-            colLicensePrice = `<span class="pricing-old">${baseStr}</span><span class="pricing-new discounted">${licenseStr}</span>`;
-          } else if (currentPromo === 'START_AKK' && tier.key === '1-2') {
-            colLicensePrice = `<span class="pricing-new">${licenseStr}</span><br><span class="pricing-no-promo">промокод не действует</span>`;
-          } else {
-            colLicensePrice = `<span class="pricing-new">${licenseStr}</span>`;
-          }
-
-          const copyText = buildCopyText(tier, d, calc, base, displayPromoName, true);
-          html += `
-            <tr>
-              <td><strong>${d} мес.</strong></td>
-              <td><span class="pricing-new">${baseStr}</span></td>
-              <td>${colLicensePrice}</td>
-              ${paidKkmCheckbox?.checked ? `<td><span class="pricing-new">${kkmStr}</span><span class="pricing-monthly">1 000 ₽/мес.</span></td><td><span class="pricing-new">${totalStr}</span></td>` : `<td><span class="pricing-new">${totalStr}</span></td>`}
-              <td><span class="pricing-monthly">${monthlyStr}</span></td>
-              <td>${calc.savings > 0 ? `<span class="pricing-savings">${savingsStr}</span>` : '<span style="color:#cbd5e1">—</span>'}</td>
-              <td><button type="button" class="copy-btn pricing-copy-icon btn-copy-row" data-copy="${encodeURIComponent(copyText)}" title="Копировать тариф" aria-label="Копировать тариф"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></td>
-            </tr>
-          `;
+          html += '<tr><td><strong>' + d + ' мес.</strong></td>' +
+            '<td><span class="pricing-new">' + baseStr + '</span></td><td>' + colLicensePrice + '</td>' +
+            (paidKkmCheckbox && paidKkmCheckbox.checked
+              ? '<td><span class="pricing-new">' + kkmStr + '</span><span class="pricing-monthly">1 000 ₽/мес.</span></td><td><span class="pricing-new">' + totalStr + '</span></td>'
+              : '<td><span class="pricing-new">' + totalStr + '</span></td>') +
+            '<td><span class="pricing-monthly">' + monthlyStr + '</span></td>' +
+            '<td>' + (calc.savings > 0 ? '<span class="pricing-savings">' + savingsStr + '</span>' : '<span style="color:#cbd5e1">—</span>') + '</td>' +
+            '<td><button type="button" class="copy-btn pricing-copy-icon btn-copy-row" data-copy="' + encodeURIComponent(copyText) + '" title="Копировать тариф" aria-label="Копировать тариф">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></td></tr>';
         });
-        html += `</tbody></table></div></div>`;
+        html += '</tbody></table></div></div>';
         container.insertAdjacentHTML('beforeend', html);
       });
 
@@ -1713,38 +1699,60 @@
       });
     }
 
-    promoBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentPromo = btn.dataset.promo;
+    function setPromoFromPricing(promo) {
+      currentPromo = promo;
+      if (discountSelect) {
+        const map = { none: '', START_AKK: 'START_AKK', CARE25: 'CARE25%', CARE35: 'CARE35' };
+        discountSelect.value = map[promo] ?? '';
+        updateDiscountUI();
+      }
+      if (promo !== 'custom') {
+        customPercent = 0;
         if (customInput) customInput.value = '';
-        renderPricing();
-      });
-    });
+        if (discountCustom) discountCustom.value = '';
+      }
+      renderPricing();
+    }
+
+    promoBtns.forEach(btn => btn.addEventListener('click', () => setPromoFromPricing(btn.dataset.promo)));
 
     if (customInput) {
-      customInput.addEventListener('input', (e) => {
-        let val = parseInt(e.target.value, 10);
-        if (isNaN(val) || val < 0) val = 0;
-        if (val > 99) val = 99;
-        if (e.target.value !== '') {
-          e.target.value = val;
-          customPercent = val;
-          currentPromo = 'custom';
-          renderPricing();
-        } else {
+      customInput.addEventListener('input', e => {
+        const raw = e.target.value;
+        if (raw === '') {
           currentPromo = 'none';
-          renderPricing();
+          customPercent = 0;
+          if (discountSelect) discountSelect.value = '';
+          if (discountCustom) discountCustom.value = '';
+        } else {
+          customPercent = Math.max(0, Math.min(99, parseInt(raw, 10) || 0));
+          e.target.value = customPercent;
+          currentPromo = 'custom';
+          if (discountSelect) discountSelect.value = 'custom';
+          if (discountCustom) discountCustom.value = customPercent + '%';
+          updateDiscountUI();
         }
+        renderPricing();
       });
     }
 
-    if (paidKkmCheckbox) paidKkmCheckbox.addEventListener('change', renderPricing);
+    if (discountCustom) {
+      discountCustom.addEventListener('input', () => {
+        customPercent = parsePercent(discountCustom.value);
+        currentPromo = 'custom';
+        if (discountSelect) discountSelect.value = 'custom';
+        if (customInput) customInput.value = customPercent || '';
+        updateDiscountUI();
+        renderPricing();
+      });
+    }
+
     if (discountSelect) discountSelect.addEventListener('change', syncFromSidebar);
+    if (paidKkmCheckbox) paidKkmCheckbox.addEventListener('change', renderPricing);
 
     window.__syncPricingFromSidebar = syncFromSidebar;
     syncFromSidebar();
   })();
-
   const mainEl = document.querySelector('.main');
   if (mainEl) {
     mainEl.addEventListener('click', (e) => {
