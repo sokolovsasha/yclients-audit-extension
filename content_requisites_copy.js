@@ -164,7 +164,7 @@
   }
 
   function handleMutations(root, mutations) {
-    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
+    if (!/\/settings\/salon\/\d+/.test(location.pathname)) return;
 
     const host = root.host;
     if (host) {
@@ -188,12 +188,12 @@
   }
 
   function injectCopyButtons() {
-    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
+    if (!/\/settings\/salon\/\d+/.test(location.pathname)) return;
     scanTree(document);
   }
 
   function start() {
-    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
+    if (!/\/settings\/salon\/\d+/.test(location.pathname)) return;
     observeRoot(document.body);
     injectCopyButtons();
     [100, 300, 800, 1500, 3000].forEach((ms) => setTimeout(injectCopyButtons, ms));
