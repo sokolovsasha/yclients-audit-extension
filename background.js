@@ -245,6 +245,7 @@ function openHiddenTab(url) {
 function waitForTabAndRun(tabId, func, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     let resolved = false;
+    let timeoutId;
     const listener = (id, info) => {
       if (id === tabId && info.status === 'complete') {
         chrome.tabs.onUpdated.removeListener(listener);
@@ -262,13 +263,17 @@ function waitForTabAndRun(tabId, func, timeoutMs = 15000) {
             }
 
             resolved = true;
+            clearTimeout(timeoutId);
             resolve(finalResult);
-          } catch (e) { reject(e); }
+          } catch (e) {
+            clearTimeout(timeoutId);
+            reject(e);
+          }
         }, 1000);
       }
     };
     chrome.tabs.onUpdated.addListener(listener);
-    setTimeout(() => {
+    timeoutId = setTimeout(() => {
       if (!resolved) {
         chrome.tabs.onUpdated.removeListener(listener);
         reject(new Error('Таймаут загрузки страницы'));
