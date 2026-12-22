@@ -1644,7 +1644,7 @@
         parts.push('Тариф ' + tier.name + (heading ? ' (' + heading + ')' : '') + ':');
       }
       parts.push(line);
-      return parts.join('\\n');
+      return parts.join('\n');
     }
 
     function renderPricing() {
