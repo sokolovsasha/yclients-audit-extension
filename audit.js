@@ -1612,22 +1612,23 @@
       });
     }
 
-    function buildCopyText(tier, duration, calc, base, promoName) {
+    function buildCopyText(tier, duration, calc, base, promoName, includeTierName = true) {
       const licenseStr = formatNumber(calc.final) + ' ₽';
       const totalStr = formatNumber(calc.total) + ' ₽';
       const monthlyLicenseStr = formatNumber(calc.final / duration) + ' ₽/мес';
       const monthlyTotalStr = formatNumber(calc.monthly) + ' ₽/мес';
       const baseStr = formatNumber(base) + ' ₽';
 
-      let text = `Тариф ${tier.name} на ${duration} мес. `;
+      let text = includeTierName ? `Тариф ${tier.name}:\\n` : '';
+      text += `– ${duration} мес. `;
       if (calc.savings > 0) {
-        text += `Стоимость по промокоду ${promoName}: ${licenseStr} (${monthlyLicenseStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽!`;
+        text += `Стоимость по промокоду ${promoName}: ${licenseStr} (${monthlyLicenseStr}). Вместо ${baseStr}. Выгода: ${formatNumber(calc.savings)} ₽.`;
       } else {
         text += `Стоимость: ${licenseStr} (${monthlyLicenseStr}).`;
       }
 
       if (calc.kkm > 0) {
-        text += `\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
+        text += `\\nККМ-сервер оплачивается отдельно - 1000 руб./мес. Итого: ${totalStr} (${monthlyTotalStr}).`;
       }
       return text;
     }
@@ -1644,14 +1645,14 @@
         else if (currentPromo === 'CARE25') displayPromoName = 'CARE25%';
         else if (currentPromo === 'CARE35') displayPromoName = 'CARE35%';
 
-        let tierCopyText = isPromoActiveForTier
-          ? `Тариф ${tier.name} (с учетом промокода ${displayPromoName}):\n`
-          : `Тариф ${tier.name}:\n`;
+        let tierCopyText = `Тариф ${tier.name}`;
+        if (isPromoActiveForTier) tierCopyText += ` (с учетом промокода ${displayPromoName})`;
+        tierCopyText += ':\\n';
 
         [4, 8, 12].forEach(d => {
           const base = tier.prices[d];
           const calc = calculateDiscount(base, d, tier.key);
-          tierCopyText += buildCopyText(tier, d, calc, base, displayPromoName) + '\n';
+          tierCopyText += buildCopyText(tier, d, calc, base, displayPromoName, false) + '\\n';
         });
 
         let html = `
@@ -1688,7 +1689,7 @@
             colLicensePrice = `<span class="pricing-new">${licenseStr}</span>`;
           }
 
-          const copyText = buildCopyText(tier, d, calc, base, displayPromoName);
+          const copyText = buildCopyText(tier, d, calc, base, displayPromoName, true);
           html += `
             <tr>
               <td><strong>${d} мес.</strong></td>
