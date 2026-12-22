@@ -142,7 +142,7 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
         if (storageKey) localStorage.setItem(storageKey, textarea.value);
-      }, 300);
+      }, 600);
     });
   }
 
