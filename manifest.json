@@ -146,6 +146,7 @@
   "web_accessible_resources": [
     {
       "resources": [
+        "icon.png",
         "options.html",
         "options.js",
         "cats/*"
