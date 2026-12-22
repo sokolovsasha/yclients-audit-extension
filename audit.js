@@ -1067,7 +1067,7 @@
 
     function scheduleSave() {
       if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveCurrentDraft, 400);
+      saveTimer = setTimeout(saveCurrentDraft, 600);
     }
 
     window.__auditSaveDraft = saveCurrentDraft;
