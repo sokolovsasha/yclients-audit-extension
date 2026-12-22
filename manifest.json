@@ -41,6 +41,18 @@
     },
     {
       "matches": [
+        "https://yclients.com/*",
+        "https://*.yclients.com/*",
+        "https://yclients.ru/*",
+        "https://*.yclients.ru/*"
+      ],
+      "js": [
+        "content_snow.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
         "https://yclients.com/dashboard/*",
         "https://yclients.ru/dashboard/*",
         "https://*.yclients.ru/dashboard/*"
