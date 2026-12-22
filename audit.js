@@ -1567,7 +1567,10 @@
         customPercent = parsePercent(discountCustom && discountCustom.value);
         if (customInput) customInput.value = customPercent || '';
       } else currentPromo = 'none';
-      if (currentPromo !== 'custom' && customInput) customInput.value = '';
+      if (currentPromo !== 'custom') {
+        if (customInput) customInput.value = '';
+        if (discountCustom) discountCustom.value = '';
+      }
       renderPricing();
     }
 
