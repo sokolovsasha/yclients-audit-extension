@@ -58,6 +58,12 @@
     return (month === 11 && day >= 22) || (month === 0 && day <= 15);
   }
 
+  // Временное расширение периода снеговика для проверки: 22–31 декабря.
+  function isSnowmanPeriod() {
+    const now = new Date();
+    return now.getMonth() === 11 && now.getDate() >= 22 && now.getDate() <= 31;
+  }
+
   function ensureSnowStyles() {
     if (document.getElementById(STYLE_ID)) return;
 
@@ -105,7 +111,9 @@
     card.className = 'suna-greeting-card';
     const message = document.createElement('p');
     message.className = 'suna-greeting-text';
-    const template = GREETINGS[greetingIndex] || GREETINGS[0];
+    const template = greetingIndex >= GREETINGS.length
+      ? 'Ты получил все 10 новогодних пожеланий! Пусть каждое из них обязательно сбудется! ❤️'
+      : GREETINGS[Math.max(0, greetingIndex)] || GREETINGS[0];
     message.textContent = template.replace(/\{имя\}/g, name);
 
     const close = document.createElement('button');
@@ -131,7 +139,7 @@
   }
 
   function showSnowman(greetingIndex) {
-    if (!storageReady || !snowEnabled || !isHolidayPeriod() || prefersReducedMotion ||
+    if (!storageReady || !isSnowmanPeriod() || prefersReducedMotion ||
         document.getElementById(SNOWMAN_ID) || document.getElementById(GREETING_ID)) return;
 
     const greetingName = getApprovedEmployeeName();
@@ -161,7 +169,7 @@
       if (!activeGreetingName || !document.getElementById(SNOWMAN_ID)) return;
       const name = activeGreetingName;
       const index = Number.isInteger(greetingIndex) && greetingIndex >= 0
-        ? greetingIndex % GREETINGS.length : 0;
+        ? Math.min(greetingIndex, GREETINGS.length) : 0;
       removeSnowman();
       showGreeting(name, index);
       try {
@@ -203,7 +211,6 @@
     if (snowEnabled && isHolidayPeriod() && !prefersReducedMotion) createSnow();
     else {
       removeSnow();
-      removeSnowman();
     }
   }
 
@@ -268,9 +275,9 @@
       if (storageReady) renderSnow();
     } else {
       removeSnow();
-      removeSnowman();
       document.getElementById(BUTTON_ID)?.remove();
     }
+    if (!isSnowmanPeriod()) removeSnowman();
   }
 
   function scheduleSeasonalRefresh() {
