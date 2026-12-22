@@ -64,7 +64,7 @@
     if (showAmma || !currentDealId) return;
 
     const run = avatarRetryRun;
-    [100, 300, 800, 1500, 3000, 5000].forEach((delay) => {
+    [300, 800, 1500, 5000, 10000, 15000].forEach((delay) => {
       const timer = setTimeout(() => {
         if (run !== avatarRetryRun || dealId() !== currentDealId) return;
         const button = document.querySelector(BUTTON_SELECTOR);
