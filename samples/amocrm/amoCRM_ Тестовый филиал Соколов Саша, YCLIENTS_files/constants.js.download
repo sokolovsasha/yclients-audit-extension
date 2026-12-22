@@ -1,8 +1,0 @@
-define(function() {
-  return {
-    BASE_DOMAIN: 'telphin.ru',
-    API_URI: 'https://amocrm.telphin.ru',
-    WEB_URI: 'https://amo-client.telphin.ru',
-    WSS_URI: 'wss://ws-amocrm.telphin.ru:8612'
-  };
-});

@@ -1,5 +1,0 @@
-define(['./cache.js', './widget-kit/http.js'], function (Cache, Http) {
-  return class CachedHttp extends Http {
-    constructor (widget) { super(widget, new Cache()) }
-  }
-})

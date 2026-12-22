@@ -1,1 +1,0 @@
-!function(i){window.ms.emitter.on("navigation:section:ready",function(n){i(".navigation-sidebar").find('[data-navigation-skeleton-section="'+n.section+'"]').hide()})}(jQuery);
