@@ -1618,11 +1618,11 @@
     }
 
     function getDiscountHeading(tier) {
-      if (currentPromo === 'START_AKK') return tier.key === '1-2' ? '' : 'Промокод START_AKK';
-      if (currentPromo === 'CARE25') return 'Промокод CARE25%';
-      if (currentPromo === 'CARE35') return 'Промокод CARE35%';
-      if (currentPromo === 'AKK_FIRST40') return 'Промокод AKK_FIRST40';
-      if (currentPromo === 'custom' && customPercent > 0) return 'С учетом скидки в ' + customPercent + '%';
+      if (currentPromo === 'START_AKK') return tier.key === '1-2' ? '' : 'с учетом промокода START_AKK';
+      if (currentPromo === 'CARE25') return 'с учетом промокода CARE25%';
+      if (currentPromo === 'CARE35') return 'с учетом промокода CARE35%';
+      if (currentPromo === 'AKK_FIRST40') return 'с учетом промокода AKK_FIRST40';
+      if (currentPromo === 'custom' && customPercent > 0) return 'с учетом скидки в ' + customPercent + '%';
       return '';
     }
 
@@ -1630,20 +1630,21 @@
       const baseStr = formatNumber(base) + ' ₽';
       const finalStr = formatNumber(calc.final) + ' ₽';
       const totalStr = formatNumber(calc.total) + ' ₽';
-      const monthlyStr = formatNumber(calc.final / duration) + ' ₽/мес.';
-      let line = ' — ' + duration + ' мес. — ';
-      if (calc.discountPercent > 0) line += baseStr + ' → ' + finalStr;
-      else line += baseStr + ' (' + monthlyStr + ')';
-      if (calc.kkm > 0) line += ' + ККМ ' + formatNumber(calc.kkm) + ' ₽';
-      if (calc.kkm > 0 || calc.discountPercent > 0) line += ' = ' + totalStr;
-      if (calc.savings > 0) line += ' (выгода ' + formatNumber(calc.savings) + ' ₽)';
+      const monthlyStr = formatNumber(calc.final / duration) + ' ₽/мес';
+      let line;
+      if (calc.discountPercent > 0) {
+        line = '— ' + duration + ' мес.: ' + finalStr + ' (' + monthlyStr + ') вместо ' + baseStr;
+      } else {
+        line = ' — ' + duration + ' мес. — ' + baseStr + ' (' + monthlyStr + ')';
+      }
+      if (calc.kkm > 0) line += ' + ККМ ' + formatNumber(calc.kkm) + ' ₽ = ' + totalStr;
       const parts = [];
       if (includeTierName) {
         const heading = includeDiscountHeading ? getDiscountHeading(tier) : '';
-        parts.push('Тариф ' + tier.name + (heading ? ' (' + heading + ')' : ''));
+        parts.push('Тариф ' + tier.name + (heading ? ' (' + heading + ')' : '') + ':');
       }
       parts.push(line);
-      return parts.join('\n');
+      return parts.join('\\n');
     }
 
     function renderPricing() {
