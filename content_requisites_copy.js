@@ -25,160 +25,178 @@
     });
   }
 
-  function findAllFields(root = document) {
-    const results = [];
-    const wrappers = [];
+  const observedRoots = new WeakSet();
 
-    function findWrappers(node) {
-      if (!node) return;
+  function getWrapper(node) {
+    if (!node || node.nodeType !== 1) return null;
+    if (node.matches('y-core-field-wrapper')) return node;
+    return node.closest('y-core-field-wrapper');
+  }
 
-      if (node.nodeType === 1 && node.tagName && node.tagName.toLowerCase() === 'y-core-field-wrapper') {
-        wrappers.push(node);
+  function injectCopyButton(wrapper) {
+    if (!wrapper || !wrapper.isConnected) return;
+
+    const wrapperRoot = wrapper.shadowRoot;
+    if (!wrapperRoot) return;
+    observeRoot(wrapperRoot);
+
+    const innerWrapper = wrapperRoot.querySelector('.y-core-field-wrapper');
+    const inputHost = wrapper.querySelector('y-core-field-input');
+    if (!innerWrapper || !inputHost || !inputHost.shadowRoot) return;
+
+    observeRoot(inputHost.shadowRoot);
+    const input = inputHost.shadowRoot.querySelector('input');
+    if (!input || innerWrapper.querySelector('.suna-copy-btn')) return;
+
+    const validTypes = ['text', 'tel', 'email', 'number', ''];
+    if (!validTypes.includes(input.type)) return;
+
+    if (!input.dataset.sunaPad) {
+      input.style.paddingRight = '34px';
+      input.dataset.sunaPad = '1';
+    }
+
+    if (window.getComputedStyle(innerWrapper).position === 'static') {
+      innerWrapper.style.position = 'relative';
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suna-copy-btn';
+    btn.title = 'Скопировать значение';
+    btn.setAttribute('aria-label', 'Скопировать значение');
+    btn.innerHTML = COPY_ICON;
+    btn.style.cssText = `
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: color 0.15s, background 0.15s;
+    `;
+
+    btn.addEventListener('mouseenter', () => {
+      if (btn.dataset.state) return;
+      btn.style.color = '#2a8aa0';
+      btn.style.background = 'rgba(42,138,160,0.12)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (btn.dataset.state) return;
+      btn.style.color = '#94a3b8';
+      btn.style.background = 'transparent';
+    });
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const value = String(input.value || '').trim();
+
+      if (!value) {
+        btn.dataset.state = 'empty';
+        btn.style.color = '#f59e0b';
+        btn.style.background = 'rgba(245,158,11,0.12)';
+        setTimeout(() => {
+          delete btn.dataset.state;
+          btn.style.color = '#94a3b8';
+          btn.style.background = 'transparent';
+        }, 700);
+        return;
       }
 
+      copyText(value).then(() => {
+        btn.dataset.state = 'ok';
+        btn.innerHTML = CHECK_ICON;
+        btn.style.color = '#16a34a';
+        btn.style.background = 'rgba(22,163,74,0.12)';
+        setTimeout(() => {
+          delete btn.dataset.state;
+          btn.innerHTML = COPY_ICON;
+          btn.style.color = '#94a3b8';
+          btn.style.background = 'transparent';
+        }, 900);
+      }).catch(() => {
+        btn.dataset.state = 'err';
+        btn.style.color = '#ef4444';
+        setTimeout(() => {
+          delete btn.dataset.state;
+          btn.style.color = '#94a3b8';
+        }, 900);
+      });
+    });
+
+    innerWrapper.appendChild(btn);
+  }
+
+  function scanTree(node) {
+    if (!node) return;
+
+    if (node.nodeType === 1) {
+      const wrapper = getWrapper(node);
+      if (wrapper) injectCopyButton(wrapper);
+
       if (node.shadowRoot) {
-        findWrappers(node.shadowRoot);
+        observeRoot(node.shadowRoot);
+        scanTree(node.shadowRoot);
       }
 
       if (node.children) {
-        for (const child of node.children) {
-          findWrappers(child);
-        }
+        for (const child of node.children) scanTree(child);
+      }
+    } else if (node.nodeType === 9 || node.nodeType === 11) {
+      if (node.children) {
+        for (const child of node.children) scanTree(child);
       }
     }
+  }
 
-    findWrappers(root);
+  function handleMutations(root, mutations) {
+    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
 
-    wrappers.forEach((node) => {
-      const innerWrapper = node.shadowRoot && node.shadowRoot.querySelector('.y-core-field-wrapper');
+    const host = root.host;
+    if (host) {
+      const wrapper = getWrapper(host);
+      if (wrapper) injectCopyButton(wrapper);
+    }
 
-      let input = null;
-      const inputHost = node.querySelector('y-core-field-input');
-      if (inputHost && inputHost.shadowRoot) {
-        input = inputHost.shadowRoot.querySelector('input');
-      }
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) scanTree(node);
+    }
+  }
 
-      if (innerWrapper && input) {
-        results.push({ innerWrapper, input });
-      }
+  function observeRoot(root) {
+    if (!root || observedRoots.has(root)) return;
+    observedRoots.add(root);
+
+    const observer = new MutationObserver((mutations) => {
+      handleMutations(root, mutations);
     });
-
-    return results;
+    observer.observe(root, { childList: true, subtree: true });
   }
 
   function injectCopyButtons() {
-    if (!/\/settings\/salon\/\d+/.test(location.pathname)) return;
-
-    const fields = findAllFields(document);
-
-    fields.forEach(({ innerWrapper, input }) => {
-      if (innerWrapper.querySelector('.suna-copy-btn')) return;
-
-      const validTypes = ['text', 'tel', 'email', 'number', ''];
-      if (!validTypes.includes(input.type)) return;
-
-      if (!input.dataset.sunaPad) {
-        input.style.paddingRight = '34px';
-        input.dataset.sunaPad = '1';
-      }
-
-      if (window.getComputedStyle(innerWrapper).position === 'static') {
-        innerWrapper.style.position = 'relative';
-      }
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'suna-copy-btn';
-      btn.title = 'Скопировать значение';
-      btn.setAttribute('aria-label', 'Скопировать значение');
-      btn.innerHTML = COPY_ICON;
-      btn.style.cssText = `
-        position: absolute;
-        right: 6px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 22px;
-        height: 22px;
-        padding: 0;
-        margin: 0;
-        border: none;
-        background: transparent;
-        color: #94a3b8;
-        cursor: pointer;
-        border-radius: 4px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 5;
-        transition: color 0.15s, background 0.15s;
-      `;
-
-      btn.addEventListener('mouseenter', () => {
-        if (btn.dataset.state) return;
-        btn.style.color = '#2a8aa0';
-        btn.style.background = 'rgba(42,138,160,0.12)';
-      });
-      btn.addEventListener('mouseleave', () => {
-        if (btn.dataset.state) return;
-        btn.style.color = '#94a3b8';
-        btn.style.background = 'transparent';
-      });
-      btn.addEventListener('mousedown', (e) => e.preventDefault());
-
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const value = String(input.value || '').trim();
-
-        if (!value) {
-          btn.dataset.state = 'empty';
-          btn.style.color = '#f59e0b';
-          btn.style.background = 'rgba(245,158,11,0.12)';
-          setTimeout(() => {
-            delete btn.dataset.state;
-            btn.style.color = '#94a3b8';
-            btn.style.background = 'transparent';
-          }, 700);
-          return;
-        }
-
-        copyText(value).then(() => {
-          btn.dataset.state = 'ok';
-          btn.innerHTML = CHECK_ICON;
-          btn.style.color = '#16a34a';
-          btn.style.background = 'rgba(22,163,74,0.12)';
-          setTimeout(() => {
-            delete btn.dataset.state;
-            btn.innerHTML = COPY_ICON;
-            btn.style.color = '#94a3b8';
-            btn.style.background = 'transparent';
-          }, 900);
-        }).catch(() => {
-          btn.dataset.state = 'err';
-          btn.style.color = '#ef4444';
-          setTimeout(() => {
-            delete btn.dataset.state;
-            btn.style.color = '#94a3b8';
-          }, 900);
-        });
-      });
-
-      innerWrapper.appendChild(btn);
-    });
+    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
+    scanTree(document);
   }
 
-  let obsTimer = null;
-  const observer = new MutationObserver(() => {
-    clearTimeout(obsTimer);
-    obsTimer = setTimeout(injectCopyButtons, 250);
-  });
-
   function start() {
+    if (!/\\/settings\\/salon\\/\\d+/.test(location.pathname)) return;
+    observeRoot(document.body);
     injectCopyButtons();
     [100, 300, 800, 1500, 3000].forEach((ms) => setTimeout(injectCopyButtons, ms));
-    observer.observe(document.body, { childList: true, subtree: true });
-    setInterval(injectCopyButtons, 1500);
   }
 
   if (document.readyState === 'loading') {
