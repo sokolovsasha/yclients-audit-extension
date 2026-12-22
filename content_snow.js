@@ -9,6 +9,8 @@
   const BUTTON_ID = 'suna-snow-toggle';
   const STYLE_ID = 'suna-snow-style';
   const LAYER_ID = 'suna-snow-layer';
+  const SNOWMAN_ID = 'suna-snowman';
+  const LICENSE_SECTION_SELECTOR = '.erp-tariff-choose-section.erp-tariff-choose-license__section';
   const PANEL_SELECTOR = '.toolbar-panel__top';
   const SNOW_BUTTON_SELECTOR = '#' + BUTTON_ID;
   const prefersReducedMotion = window.matchMedia &&
@@ -58,7 +60,22 @@
         to { transform: translate3d(var(--snow-drift), 115vh, 0) rotate(360deg); }
       }
 
+      #suna-snowman {
+        position: absolute; top: 4px; right: 18px; width: 158px; height: 190px;
+        z-index: 1003; pointer-events: none; transform-origin: 50% 100%;
+        animation: suna-snowman-bob 3.8s ease-in-out infinite;
+        filter: drop-shadow(0 5px 5px rgba(30, 48, 65, .18));
+      }
+      #suna-snowman svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      @keyframes suna-snowman-bob {
+        0%, 100% { transform: translateY(0) rotate(-1deg); }
+        50% { transform: translateY(-5px) rotate(1deg); }
+      }
+      @media (max-width: 768px) {
+        #suna-snowman { width: 104px; height: 128px; right: 5px; top: 2px; }
+      }
       @media (prefers-reduced-motion: reduce) {
+        #suna-snowman { animation: none; }
         #${LAYER_ID} { display: none !important; }
       }
     `;
@@ -67,6 +84,48 @@
 
   function removeSnow() {
     document.getElementById(LAYER_ID)?.remove();
+  }
+
+  function isTariffChangePage() {
+    return /^\/tariffs\/\d+\/change\/?$/.test(window.location.pathname);
+  }
+
+  function removeSnowman() {
+    const snowman = document.getElementById(SNOWMAN_ID);
+    const host = snowman && snowman.parentElement;
+    if (snowman) snowman.remove();
+    if (host && host.dataset.sunaSnowmanPositionAdded === 'true') {
+      host.style.removeProperty('position');
+      delete host.dataset.sunaSnowmanPositionAdded;
+    }
+  }
+
+  function createSnowman() {
+    if (!snowEnabled || !isHolidayPeriod() || prefersReducedMotion || !isTariffChangePage() ||
+        document.getElementById(SNOWMAN_ID)) return;
+    const section = document.querySelector(LICENSE_SECTION_SELECTOR);
+    if (!section) return;
+    if (window.getComputedStyle(section).position === 'static') {
+      section.style.position = 'relative';
+      section.dataset.sunaSnowmanPositionAdded = 'true';
+    }
+    const snowman = document.createElement('div');
+    snowman.id = SNOWMAN_ID;
+    snowman.setAttribute('aria-hidden', 'true');
+    snowman.innerHTML = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 220" role="presentation">',
+      '<defs><linearGradient id="suna-snow-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe5f4"/></linearGradient><linearGradient id="suna-snow-hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6262"/><stop offset="1" stop-color="#c92d46"/></linearGradient></defs>',
+      '<path d="M22 202 Q55 190 88 199 Q128 187 160 202" fill="none" stroke="#d9edf8" stroke-width="8" stroke-linecap="round"/>',
+      '<path d="M47 125 22 107l-13 3m13-3-3-13m3 13-13 9M132 124l24-20 14 2m-14-2 2-13m-2 13 13 8" fill="none" stroke="#8b5a3c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+      '<circle cx="90" cy="151" r="52" fill="url(#suna-snow-body)" stroke="#b8d5e8" stroke-width="2"/><circle cx="90" cy="75" r="39" fill="url(#suna-snow-body)" stroke="#b8d5e8" stroke-width="2"/>',
+      '<path d="M58 105 Q90 119 122 105l-2 15q-30 14-60 0z" fill="#2879d0"/><path d="m105 111 10 5-4 34-13-3z" fill="#1e68b5"/>',
+      '<circle cx="72" cy="70" r="4" fill="#25364a"/><circle cx="108" cy="70" r="4" fill="#25364a"/><circle cx="61" cy="87" r="6" fill="#f28b91" opacity=".75"/><circle cx="119" cy="87" r="6" fill="#f28b91" opacity=".75"/>',
+      '<path d="m89 78 28 8-28 8z" fill="#f28b32" stroke="#d96c20" stroke-width="1.5" stroke-linejoin="round"/><path d="M79 96q11 11 22 0" fill="none" stroke="#34475b" stroke-width="3" stroke-linecap="round"/>',
+      '<circle cx="90" cy="139" r="4" fill="#526779"/><circle cx="90" cy="158" r="4" fill="#526779"/><circle cx="90" cy="177" r="4" fill="#526779"/>',
+      '<path d="M52 43h76l-7-10H59z" fill="#f5f7fb" stroke="#d5e3ed" stroke-width="2"/><path d="M65 34 70 9q20-10 40 0l5 25z" fill="url(#suna-snow-hat)" stroke="#b92d43" stroke-width="2"/><path d="M70 25q20-10 42 0" fill="none" stroke="#ff9b9b" stroke-width="3" opacity=".8"/><circle cx="91" cy="7" r="7" fill="#fff" stroke="#d5e3ed" stroke-width="2"/>',
+      '</svg>'
+    ].join('');
+    section.appendChild(snowman);
   }
 
   function createSnow() {
@@ -101,8 +160,10 @@
   function renderSnow() {
     if (snowEnabled && isHolidayPeriod() && !prefersReducedMotion) {
       createSnow();
+      createSnowman();
     } else {
       removeSnow();
+      removeSnowman();
     }
   }
 
@@ -176,6 +237,7 @@
       if (storageReady) renderSnow();
     } else {
       removeSnow();
+      removeSnowman();
       document.getElementById(BUTTON_ID)?.remove();
     }
   }
@@ -212,6 +274,13 @@
   refreshSeasonalUI();
   scheduleSeasonalRefresh();
   const toolbarObserver = new MutationObserver(records => {
+    const licenseSectionChanged = records.some(record =>
+      [...record.addedNodes, ...record.removedNodes].some(node => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return false;
+        return node.matches?.(LICENSE_SECTION_SELECTOR) ||
+          Boolean(node.querySelector?.(LICENSE_SECTION_SELECTOR));
+      })
+    );
     const toolbarChanged = records.some(record =>
       [...record.addedNodes, ...record.removedNodes].some(node => {
         if (node.nodeType !== Node.ELEMENT_NODE) return false;
@@ -221,6 +290,10 @@
       })
     );
     if (toolbarChanged) insertToggle();
+    if (licenseSectionChanged) {
+      if (snowEnabled) createSnowman();
+      else removeSnowman();
+    }
   });
 
   if (document.body) {
