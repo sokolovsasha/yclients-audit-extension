@@ -558,7 +558,15 @@
     });
   }
 
-  const observer = new MutationObserver(() => scheduleScan());
+  const observer = new MutationObserver(records => {
+    const onlyTimeChanges = records.every(record =>
+      record.target.nodeType === 1 &&
+      record.target.closest('.suna-loyalty-time')
+    );
+
+    if (onlyTimeChanges) return;
+    scheduleScan();
+  });
   observer.observe(document.body, { childList: true, subtree: true });
 
   // Резервная проверка на случай SPA-состояний, которые не сопровождаются
