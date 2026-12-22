@@ -492,3 +492,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
+// NEW YEAR SNOWMAN EASTER EGG — START
+importScripts('background_snow.js');
+// NEW YEAR SNOWMAN EASTER EGG — END
