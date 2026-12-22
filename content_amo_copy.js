@@ -339,7 +339,8 @@
       : record.target.parentElement;
     if (!target) return false;
     if (target.closest('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta')) return true;
-    return Array.from(record.addedNodes || []).every(node =>
+    const added = Array.from(record.addedNodes || []);
+    return added.length > 0 && added.every(node =>
       node.nodeType === Node.ELEMENT_NODE &&
       (node.matches('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta') ||
        node.closest('.suna-amo-copy, .suna-widgets-toggle, #suna-audit-cta'))
