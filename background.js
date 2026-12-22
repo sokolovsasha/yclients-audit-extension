@@ -356,7 +356,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const url = `https://yclients.ru/settings/info/${msg.id}`;
         tab = await openHiddenTab(url);
         const address = await waitForTabAndRun(tab.id, parseAddressWithRetry);
-        console.log('[Yandex] address из вкладки:', JSON.stringify(address));
         sendResponse({ ok: true, address: address || '' });
       } catch (e) {
         console.error('[Yandex] fetch-address error:', e);
