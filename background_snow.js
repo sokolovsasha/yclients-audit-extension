@@ -6,8 +6,9 @@
   const ALARM_NAME = 'suna-new-year-snowman';
   const SEASON_START_ALARM = 'suna-new-year-season-start';
   const GREETING_INDEX_KEY = 'sunaSnowGreetingIndex';
-  const MIN_DELAY_MINUTES = 5;
-  const MAX_DELAY_MINUTES = 15;
+  const MIN_DELAY_SECONDS = 5;
+  const MAX_DELAY_SECONDS = 15;
+  let appearanceTimer = null;
 
   // Временное расширение периода снеговика для проверки: 22–31 декабря.
   function isSnowmanPeriod() {
@@ -16,9 +17,13 @@
   }
 
   function scheduleNextAppearance() {
-    const delay = MIN_DELAY_MINUTES +
-      Math.random() * (MAX_DELAY_MINUTES - MIN_DELAY_MINUTES);
-    chrome.alarms.create(ALARM_NAME, { delayInMinutes: delay });
+    if (appearanceTimer !== null) clearTimeout(appearanceTimer);
+    const delay = MIN_DELAY_SECONDS +
+      Math.random() * (MAX_DELAY_SECONDS - MIN_DELAY_SECONDS);
+    appearanceTimer = setTimeout(() => {
+      appearanceTimer = null;
+      handleAppearance().catch(() => {});
+    }, delay * 1000);
   }
 
   function scheduleNextSeasonStart() {
@@ -30,28 +35,28 @@
   }
 
   async function refreshSnowmanSchedule() {
+    await chrome.alarms.clear(ALARM_NAME);
     if (!isSnowmanPeriod()) {
-      await chrome.alarms.clear(ALARM_NAME);
+      if (appearanceTimer !== null) {
+        clearTimeout(appearanceTimer);
+        appearanceTimer = null;
+      }
       scheduleNextSeasonStart();
       return;
     }
 
     await chrome.alarms.clear(SEASON_START_ALARM);
-    const existingAlarm = await chrome.alarms.get(ALARM_NAME);
-    if (!existingAlarm) scheduleNextAppearance();
+    if (appearanceTimer === null) scheduleNextAppearance();
   }
 
-  chrome.alarms.onAlarm.addListener(async alarm => {
-    if (alarm.name === SEASON_START_ALARM) {
-      refreshSnowmanSchedule().catch(() => {});
-      return;
-    }
-    if (alarm.name !== ALARM_NAME) return;
-
+  async function handleAppearance() {
     const settings = await chrome.storage.local.get(GREETING_INDEX_KEY);
 
     if (!isSnowmanPeriod()) {
-      await chrome.alarms.clear(ALARM_NAME);
+      if (appearanceTimer !== null) {
+        clearTimeout(appearanceTimer);
+        appearanceTimer = null;
+      }
       return;
     }
 
@@ -82,6 +87,12 @@
       });
     } catch (_) {
       // Вкладка могла обновляться или ещё не иметь content script.
+    }
+  }
+
+  chrome.alarms.onAlarm.addListener(alarm => {
+    if (alarm.name === SEASON_START_ALARM) {
+      refreshSnowmanSchedule().catch(() => {});
     }
   });
 
