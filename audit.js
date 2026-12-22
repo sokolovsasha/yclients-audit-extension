@@ -1635,7 +1635,7 @@
       if (calc.discountPercent > 0) {
         line = '— ' + duration + ' мес.: ' + finalStr + ' (' + monthlyStr + ') вместо ' + baseStr;
       } else {
-        line = ' — ' + duration + ' мес. — ' + baseStr + ' (' + monthlyStr + ')';
+        line = '— ' + duration + ' мес. — ' + baseStr + ' (' + monthlyStr + ')';
       }
       if (calc.kkm > 0) line += ' + ККМ ' + formatNumber(calc.kkm) + ' ₽ = ' + totalStr;
       const parts = [];
