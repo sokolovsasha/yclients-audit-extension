@@ -259,6 +259,7 @@ body{
   margin: 0 auto;
 }
 .container.container--ref { max-width: 1040px; padding: 32px 40px 40px; }
+#tab-objections .container.container--ref { max-width: 1320px; }
 
 .top-subhead {
   font-size: 15px;
@@ -701,6 +702,7 @@ html { scroll-behavior: smooth; }
   white-space: nowrap;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
+#tab-objections .objections-section-nav { max-width: 1320px; }
 .objections-section-nav a:hover,
 .objections-section-nav a:focus-visible {
   color: var(--accent-hover);
@@ -904,6 +906,13 @@ html { scroll-behavior: smooth; }
 .ref-table tbody tr:nth-child(even) td { background: #fafbfc; }
 .ref-table .col-module { font-weight: 700; background: #fef9c3 !important; white-space: nowrap; vertical-align: middle; text-align: center; }
 .ref-table .col-objection { font-weight: 700; background: #fff7ed !important; color: #9a3412; vertical-align: middle; text-align: center; }
+
+/* Читаемость таблиц во вкладке «Работа с возражениями» в полнооконном режиме */
+#tab-objections .ref-content { overflow: visible; margin: 0; padding: 0; }
+#tab-objections .ref-table { width: 100%; min-width: 0; table-layout: fixed; font-size: 15px; }
+#tab-objections .ref-table th,
+#tab-objections .ref-table td { padding: 15px 14px; line-height: 1.55; overflow-wrap: anywhere; hyphens: auto; }
+#tab-objections .ref-table .col-objection { text-align: left; vertical-align: top; }
 
 .objection-card {
   border: 1px solid var(--border-color);
