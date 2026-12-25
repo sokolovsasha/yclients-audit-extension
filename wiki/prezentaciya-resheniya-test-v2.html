@@ -28,6 +28,43 @@ h1{font-size:27px;margin:0 0 5px}.muted{color:var(--muted);margin:0}.tag{backgro
 .chatgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.chatitem{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:13px}
 .chatitem b{display:block;margin-bottom:3px;color:#26344d}.paid{font-size:12px;color:#7a4b13;background:#fff7e8;border:1px solid #f5dfb5;border-radius:9px;padding:10px 12px;margin-top:12px}
 .foot{text-align:center;color:#8a93a3;font-size:11px;margin-top:16px}
+
+/* Визуальный стиль и верхняя навигация в духе вкладки «Работа с возражениями» */
+.wrap{max-width:1360px;padding:26px 28px 50px}
+body{background:#f8fafc;color:#1e293b}
+.top{margin-bottom:18px}
+h1{font-size:25px;font-weight:650;letter-spacing:-.02em}
+.layout{display:block}
+.objections-section-nav{
+  position:sticky;top:0;z-index:1000;display:flex;flex-wrap:nowrap;gap:8px;
+  width:100%;margin:0 auto 10px;padding:8px 0;overflow-x:auto;
+  overscroll-behavior-x:contain;scrollbar-width:thin;background:transparent;
+  border:0;border-radius:0;box-shadow:none;
+}
+.problem-item{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:0;
+  background:transparent;border:0;border-radius:0}
+.problem-check{width:15px;height:15px;margin:0 0 0 4px;order:2}
+.problem{
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  padding:8px 14px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;
+  color:#334155;font:inherit;font-size:14px;font-weight:600;line-height:1.3;
+  white-space:nowrap;transition:background .15s,border-color .15s,color .15s
+}
+.problem:hover,.problem:focus-visible{color:#2563eb;background:#eff6ff;border-color:#93c5fd;outline:none}
+.problem.active{color:#1d4ed8;background:#eff6ff;border-color:#93c5fd}
+.problem-item:has(.problem.active){background:transparent;border-color:transparent}
+.nav-note{max-width:70ch;margin:0 0 18px;color:#64748b;font-size:13px}
+.main{gap:16px}
+.card{padding:22px 24px;border:1px solid #e2e8f0;border-radius:12px;box-shadow:none;background:#fff}
+.step{margin-bottom:14px}
+.step h2{font-size:17px;font-weight:650;color:#1e293b}
+.n{background:#e8f4f8;color:#2563eb;border-radius:7px}
+.solution{border-color:#bfdbfe;background:#f8fbff}
+.script{background:#fffde7;border-left-color:#eab308}
+.follow{background:#f8fafc;border-color:#e2e8f0}
+.chatbot{border-color:#bfdbfe;background:#f8fbff}
+@media(max-width:740px){.wrap{padding:17px 12px 35px}.objections-section-nav{margin-bottom:8px}.card{padding:16px}}
+
 @media(max-width:740px){.wrap{padding:17px 12px 35px}.top{display:block}.tag{display:inline-block;margin-top:10px}.layout{grid-template-columns:1fr}.side{position:static}.problems{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}.hint{display:none}}
 @media(max-width:480px){.problems{grid-template-columns:1fr}.soltop{align-items:flex-start;flex-direction:column}.chatgrid{grid-template-columns:1fr}}
 </style>
@@ -35,13 +72,9 @@ h1{font-size:27px;margin:0 0 5px}.muted{color:var(--muted);margin:0}.tag{backgro
 <body>
 <div class="wrap">
 <header class="top"><div><h1>Презентация решения</h1><p class="muted">Шпаргалка менеджера: выявить потребность, подобрать решение и договориться о следующем шаге.</p></div><span class="tag">ТЕСТОВАЯ ВЕРСИЯ 2</span></header>
+<nav class="problems objections-section-nav" id="problems" aria-label="Навигация по ситуациям клиента"></nav>
+<p class="nav-note">Выберите тему, чтобы открыть соответствующий сценарий. Галочкой можно отметить потребности, которые клиент уже озвучил.</p>
 <div class="layout">
-<aside class="panel side">
-<p class="eyebrow">1 · Ситуации клиента</p>
-<div class="note" style="margin:0 0 10px">Отметьте темы, о которых рассказал клиент, чтобы не забыть презентовать соответствующие решения.</div>
-<div class="problems" id="problems"></div>
-<div class="note">Чат-боты вынесены отдельно: это самостоятельное направление, которое можно предложить при выявлении подходящей потребности.</div>
-</aside>
 <main class="main">
 <section class="card">
 <div class="step"><span class="n">1</span><h2>Ситуация клиента</h2><span class="hint">С чего начать</span></div>
@@ -88,7 +121,7 @@ const data=[
 ];
 let current=data[0];const checkedProblems=new Set();const byId=id=>document.getElementById(id);
 function render(){
- byId("problems").innerHTML=data.map(d=>'<div class="problem-item"><input class="problem-check" type="checkbox" data-check-id="'+d.id+'" aria-label="Отметить: '+d.label+'" '+(checkedProblems.has(d.id)?"checked":"")+'><button class="problem '+(d.id===current.id?"active":"")+'" data-id="'+d.id+'">'+d.label+'</button></div>').join("");
+ byId("problems").innerHTML=data.map(d=>'<div class="problem-item"><input class="problem-check" type="checkbox" data-check-id="'+d.id+'" aria-label="Отметить: '+d.label+'" '+(checkedProblems.has(d.id)?"checked":"")+'><button type="button" class="problem '+(d.id===current.id?"active":"")+'" data-id="'+d.id+'">'+d.label+'</button></div>').join("");
  byId("title").textContent=current.title;byId("intro").textContent=current.intro;
  byId("questions").innerHTML=current.qs.map((q,i)=>'<div class="q"><b>'+(i+1)+'.</b> '+q+'</div>').join("");
  byId("solution").textContent=current.sol;byId("desc").textContent=current.desc;byId("pitch").textContent=current.pitch;
