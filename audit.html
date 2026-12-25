@@ -1989,7 +1989,86 @@ html { scroll-behavior: smooth; }
             </div>
             <div class="step-arrow">↓</div>
             <div class="step-item">
-              <div class="step-text">Поставьте галочку напротив одного самого активного мастера (или<section id="tab-presentation" class="tab-pane">
+              <div class="step-text">Поставьте галочку напротив одного самого активного мастера (или всех сразу).</div>
+              <input type="checkbox" class="step-checkbox">
+            </div>
+            <div class="step-arrow">↓</div>
+            <div class="step-item">
+              <div class="step-text">Нажмите кнопку «Отправить ссылку по SMS».</div>
+              <input type="checkbox" class="step-checkbox">
+            </div>
+          </div>
+        </div>
+
+        <div class="manager-says manager-says--standalone">
+          Всё готово! Сейчас мастеру придёт ссылка. Как только он по ней перейдёт и привяжет банковскую карту — у него появится свой персональный QR-код для чаевых.
+        </div>
+
+        <div class="tips-sms-row">
+          <input type="tel" id="tipsMasterPhone" placeholder="Номер сотрудника без пробелов, первая 7" maxlength="11" inputmode="numeric" autocomplete="off">
+          <button type="button" id="tipsCheckSmsBtn">Проверить отправку сообщения</button>
+        </div>
+
+        <div class="tips-master-row">
+          <input type="text" id="tipsMasterInput" placeholder="Имя мастера, кому отправили ссылку">
+          <button type="button" id="tipsMasterAddBtn">Добавить в резюме</button>
+        </div>
+        <div id="tipsMasterFeedback" class="tips-master-feedback"></div>
+
+        <h2 class="h2-plain"><span class="stage-num">4</span> Отработка возражений</h2>
+
+        <div class="objections-red">
+          <div class="objection-col">
+            <div class="client-says">«10% — это очень много»</div>
+            <div class="manager-says">
+              <strong>Присоединение:</strong> 10% звучит заметно, вопрос справедливый.
+              <br><br><strong>Уточнение:</strong> С чем сравниваете? Или сама мысль, что часть суммы уйдёт, смущает?
+              <br><br><strong>Аргумент:</strong> Комиссию платит клиент, а не бизнес и не мастер. 97% гостей берут её на себя — при переводе они видят условия и галочку «взять комиссию на себя». Если бы не было QR и ссылки, многие просто не оставили бы ничего. Задача инструмента — не потерять те чаевые, которые гость уже готов оставить.
+            </div>
+          </div>
+          <div class="objection-col">
+            <div class="client-says">«Мастера не захотят привязывать карту»</div>
+            <div class="manager-says">
+              <strong>Присоединение:</strong> Привычка — да, тут нужно время.
+              <br><br><strong>Уточнение:</strong> Что именно останавливает: недоверие к сервису или лень заполнять?
+              <br><br><strong>Аргумент:</strong> Привязка занимает 2–3 минуты, деньги поступают сразу на карту мастера. Плюс есть личная статистика — видно, кто из мастеров получает больше благодарностей. Это и дополнительный доход, и повод для мотивации. Давайте начнём с одного самого активного — а дальше он сам расскажет остальным.
+            </div>
+          </div>
+        </div>
+
+        <div class="objections-red" style="margin-top:20px;">
+          <div class="objection-col">
+            <div class="client-says">«А если клиент переведёт не тому мастеру?»</div>
+            <div class="manager-says">
+              <strong>Присоединение:</strong> Риск понятен, деньги любят точность.
+              <br><br><strong>Уточнение:</strong> Как сейчас контролируете, что клиент оставляет чаевые именно тому мастеру, который работал?
+              <br><br><strong>Аргумент:</strong> У каждого мастера персональный QR-код. На стойке — общий, а в кабинете или на визитке — персональный. Если клиент ошибся, вы видите это в статистике и можете поправить. Прозрачнее, чем наличные «под подушкой».
+            </div>
+          </div>
+          <div class="objection-col">
+            <div class="client-says">«Давайте в другой раз»</div>
+            <div class="manager-says">
+              <strong>Присоединение:</strong> Понимаю.
+              <br><br><strong>Уточнение:</strong> Что именно мешает сейчас: время, сомнения в механике или нужно обсудить с мастерами?
+              <br><br><strong>Аргумент:</strong> Настройка модуля занимает минуту. QR-код можно скачать потом, привязать остальных мастеров — тоже. Давайте сейчас включим на одного — а дальше вы сами решите, масштабировать или нет. Это ни к чему не обязывает.
+            </div>
+          </div>
+        </div>
+
+        <h2 class="h2-plain"><span class="stage-num">5</span> Закрепление результата</h2>
+
+        <div class="manager-says manager-says--standalone">
+          Отлично, вы всё сделали! Мастеру пришла SMS, он привяжет карту. Как только привяжет — в личном кабинете появится вкладка «QR-код». Там можно скачать готовый макет для печати: на стойку, на визитки или наклейки. Если у вас касса Эвотор или ККМ-Сервер — QR будет автоматически печататься на чеке. Если мастер не может разобраться — он может позвонить в нашу техподдержку, помогут. А у вас теперь есть классный инструмент для мотивации команды. Если будут вопросы — пишите!
+        </div>
+
+        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;margin-top:24px;">
+          <strong>Критически важно:</strong> результат — это когда <strong>хотя бы один сотрудник привязал карту</strong> и в разделе «Настройка чаевых» напротив его имени появился зелёный статус «Подключен». Не путайте с «включили модуль» или «отправили ссылки». Если сотрудник не привязал карту в звонке — фиксируйте промежуточный результат и ставьте контрольную задачу.
+          <br><br>Комиссия 10%. Менеджер получает 200 ₽ за подключение, если хотя бы один сотрудник привязал карту. Wahelp и Чаевые по регламенту продаж интеграций сейчас предлагаются ограниченно — уточняйте актуальность у руководителя.
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-presentation" class="tab-pane">
 <div class="presentation-v2">
 <header class="top"><div><h1>Презентация решения</h1><p class="muted">Шпаргалка менеджера: выявить потребность, подобрать решение и договориться о следующем шаге.</p></div></header>
 <nav class="problems objections-section-nav" id="pres-problems" aria-label="Навигация по ситуациям клиента"></nav>
