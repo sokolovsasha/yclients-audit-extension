@@ -676,12 +676,12 @@ html { scroll-behavior: smooth; }
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  background: rgba(248, 250, 252, 0.96);
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .objections-section-nav a {
   display: inline-flex;
@@ -703,6 +703,9 @@ html { scroll-behavior: smooth; }
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 #tab-objections .objections-section-nav { max-width: 1320px; }
+/* Ограничиваем длину текстовой строки для комфортного чтения; таблицы остаются широкими. */
+#tab-objections .container--ref > .manager-says,
+#tab-objections .container--ref > .ref-subhead { max-width: 70ch; }
 .objections-section-nav a:hover,
 .objections-section-nav a:focus-visible {
   color: var(--accent-hover);
@@ -2166,7 +2169,7 @@ html { scroll-behavior: smooth; }
         <a href="#objection-decision">Возражения по срокам и решению</a>
         <a href="#objection-product">Возражения по продукту и конкуренту</a>
         <a href="#objection-specific">Специфические ситуации</a>
-        <a href="#objection-delayed">Ложные возражения и отложенное решение</a>
+        <a href="#objection-delayed">Ложные возражения</a>
       </nav>
       <div class="container container--ref">
         <div class="ref-title">Работа с возражениями</div>
@@ -2412,7 +2415,7 @@ html { scroll-behavior: smooth; }
           </table>
         </div>
 
-        <h2 id="objection-delayed" class="h2-plain" style="margin-top:32px;"><span class="stage-num">6</span> Ложные возражения и отложенное решение</h2>
+        <h2 id="objection-delayed" class="h2-plain" style="margin-top:32px;"><span class="stage-num">6</span> Ложные возражения</h2>
 
         <div class="manager-says manager-says--standalone">
           <ul style="margin:0 0 0 20px; padding:0;">
