@@ -658,6 +658,57 @@ body{
 .question-block .q7-row .q7-checkbox input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 
 .script-content { overflow: hidden; }
+
+/* Навигация по разделам вкладки «Работа с возражениями» */
+html { scroll-behavior: smooth; }
+.objections-section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto 16px;
+  padding: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  background: rgba(248, 250, 252, 0.96);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.objections-section-nav a {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.objections-section-nav a:hover,
+.objections-section-nav a:focus-visible {
+  color: var(--accent-hover);
+  background: #e8f4f8;
+  border-color: var(--accent);
+  outline: none;
+}
+#tab-objections h2[id] { scroll-margin-top: 84px; }
 .script-content h2 {
   font-size: 24px;
   font-weight: 600;
@@ -2101,6 +2152,13 @@ body{
 
     <!-- 🔥 НОВАЯ ПОЛНАЯ ВКЛАДКА "РАБОТА С ВОЗРАЖЕНИЯМИ" 🔥 -->
     <section id="tab-objections" class="tab-pane">
+      <nav class="objections-section-nav" aria-label="Навигация по разделам возражений">
+        <a href="#objection-price">Возражения по цене</a>
+        <a href="#objection-decision">Возражения по срокам и решению</a>
+        <a href="#objection-product">Возражения по продукту и конкуренту</a>
+        <a href="#objection-specific">Специфические ситуации</a>
+        <a href="#objection-delayed">Ложные возражения и отложенное решение</a>
+      </nav>
       <div class="container container--ref">
         <div class="ref-title">Работа с возражениями</div>
         <div class="ref-subhead">Алгоритм РСВ: присоединение → уточняющий вопрос → аргумент под потребность. Минимум 3 попытки на каждое возражение. Услышать «нет» и сразу согласиться — критическая ошибка ОКК.</div>
@@ -2124,7 +2182,7 @@ body{
           <br>5. Промокоды CARE25 / CARE35 — только при подтверждённом возражении «дорого» и соблюдении условий применения.
         </div>
 
-        <h2 class="h2-plain" style="margin-top:32px;"><span class="stage-num">2</span> Возражения по цене</h2>
+        <h2 id="objection-price" class="h2-plain" style="margin-top:32px;"><span class="stage-num">2</span> Возражения по цене</h2>
 
         <div class="ref-content">
           <table class="ref-table">
@@ -2167,7 +2225,7 @@ body{
           </table>
         </div>
 
-        <h2 class="h2-plain" style="margin-top:32px;"><span class="stage-num">3</span> Возражения по срокам и решению</h2>
+        <h2 id="objection-decision" class="h2-plain" style="margin-top:32px;"><span class="stage-num">3</span> Возражения по срокам и решению</h2>
 
         <div class="ref-content">
           <table class="ref-table">
@@ -2226,7 +2284,7 @@ body{
           </table>
         </div>
 
-        <h2 class="h2-plain" style="margin-top:32px;"><span class="stage-num">4</span> Возражения по продукту и конкуренту</h2>
+        <h2 id="objection-product" class="h2-plain" style="margin-top:32px;"><span class="stage-num">4</span> Возражения по продукту и конкуренту</h2>
 
         <div class="ref-content">
           <table class="ref-table">
@@ -2285,7 +2343,7 @@ body{
           </table>
         </div>
 
-        <h2 class="h2-plain" style="margin-top:32px;"><span class="stage-num">5</span> Специфические ситуации</h2>
+        <h2 id="objection-specific" class="h2-plain" style="margin-top:32px;"><span class="stage-num">5</span> Специфические ситуации</h2>
 
         <div class="ref-content">
           <table class="ref-table">
@@ -2345,7 +2403,7 @@ body{
           </table>
         </div>
 
-        <h2 class="h2-plain" style="margin-top:32px;"><span class="stage-num">6</span> Ложные возражения и отложенное решение</h2>
+        <h2 id="objection-delayed" class="h2-plain" style="margin-top:32px;"><span class="stage-num">6</span> Ложные возражения и отложенное решение</h2>
 
         <div class="manager-says manager-says--standalone">
           <ul style="margin:0 0 0 20px; padding:0;">
