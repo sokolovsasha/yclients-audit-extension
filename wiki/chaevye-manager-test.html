@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чаевые для сотрудников — помощь менеджеру</title>
+<style>
+:root{
+  --bg:#f4f6fa;--surface:#fff;--text:#172033;--muted:#64748b;--line:#e5eaf1;
+  --blue:#2563eb;--blue-soft:#eff6ff;--green:#15803d;--green-soft:#f0fdf4;
+  --red:#b91c1c;--red-soft:#fef2f2;--amber:#a16207;--amber-soft:#fffbeb;
+  --shadow:0 8px 28px rgba(15,23,42,.06);--radius:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:22px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.58 "Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.layout{max-width:1500px;margin:0 auto;padding:28px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:start}
+.sidebar{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.brand,.nav-card,.faq-card,.content-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.brand{padding:20px}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+.brand h2{font-size:17px;margin:0 0 4px}
+.brand p{font-size:13px;color:var(--muted);margin:0}
+.nav-card{padding:10px}
+.nav-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:700;padding:8px 10px}
+.nav-card a{display:block;color:#475569;padding:9px 10px;border-radius:9px;font-size:13px;font-weight:600}
+.nav-card a:hover,.nav-card a.active{background:var(--blue-soft);color:var(--blue);text-decoration:none}
+.faq-card{padding:16px}
+.faq-card h3{font-size:14px;margin:0 0 10px}
+.faq-card p{font-size:12px;color:var(--muted);margin:0 0 8px}
+.faq-card a{display:block;font-size:12px;margin:7px 0}
+main{min-width:0}
+.hero{background:linear-gradient(120deg,#172554,#1d4ed8);color:#fff;border-radius:20px;padding:30px 34px;margin-bottom:18px;box-shadow:var(--shadow)}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#bfdbfe;font-weight:700}
+.hero h1{font-size:30px;line-height:1.2;margin:8px 0 10px}
+.hero p{max-width:850px;color:#dbeafe;margin:0}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);border-radius:999px;padding:6px 11px;font-size:12px;color:#eff6ff}
+.content-card{padding:26px 30px;margin-bottom:18px}
+.section-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.num{flex:0 0 34px;height:34px;border-radius:11px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:800}
+h2{font-size:21px;line-height:1.3;margin:0 0 7px}
+h3{font-size:16px;line-height:1.35;margin:22px 0 9px}
+h4{font-size:14px;margin:0 0 7px}
+.lead{color:var(--muted);margin:0}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.panel{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fff;min-width:0}
+.panel.green{background:var(--green-soft);border-color:#bbf7d0}
+.panel.red{background:var(--red-soft);border-color:#fecaca}
+.panel.blue{background:var(--blue-soft);border-color:#bfdbfe}
+.panel.amber{background:var(--amber-soft);border-color:#fde68a}
+.panel p:last-child,.panel ul:last-child{margin-bottom:0}
+.quote{position:relative;background:#f8fafc;border:1px solid var(--line);border-left:4px solid var(--blue);padding:15px 48px 15px 17px;border-radius:11px;margin:10px 0}
+.quote p{margin:0}
+.copy{position:absolute;right:9px;top:9px;border:1px solid #dbe3ee;background:#fff;color:#334155;border-radius:8px;padding:5px 8px;font-size:11px;cursor:pointer}
+.copy:hover{border-color:var(--blue);color:var(--blue)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;background:#e2e8f0;color:#475569;margin-right:5px}
+.tag.green{background:#dcfce7;color:#166534}
+.tag.amber{background:#fef3c7;color:#92400e}
+.checklist{display:grid;gap:9px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.check input{margin-top:5px;accent-color:var(--blue);width:16px;height:16px;flex:0 0 auto}
+.check span{flex:1}
+.check small{display:block;color:var(--muted);font-size:12px}
+.step-list{display:grid;gap:9px;counter-reset:step}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.step:before{counter-increment:step;content:counter(step);width:30px;height:30px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-weight:800;display:grid;place-items:center}
+.step strong{display:block;margin-bottom:3px}
+.step p{margin:0;color:#475569}
+.branch-id{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--line);padding:12px;border-radius:12px;margin:12px 0}
+.branch-id label{font-size:13px;font-weight:700}
+.branch-id input{width:150px;max-width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#fff}
+.small{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f8fafc;color:#475569;font-size:12px}
+tr:last-child td{border-bottom:0}
+details{border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin:9px 0;background:#fff}
+summary{cursor:pointer;font-weight:700}
+details p{color:#475569}
+.warning{border-left:4px solid #eab308;background:var(--amber-soft);padding:14px 16px;border-radius:9px;margin:14px 0}
+.success{border-left:4px solid #16a34a;background:var(--green-soft);padding:14px 16px;border-radius:9px;margin:14px 0}
+.footer{text-align:center;color:#94a3b8;font-size:12px;padding:8px 0 24px}
+@media(max-width:1050px){.layout{grid-template-columns:220px minmax(0,1fr);padding:18px;gap:16px}.content-card{padding:22px}}
+@media(max-width:760px){.layout{display:block;padding:12px}.sidebar{position:static;margin-bottom:14px}.nav-card{display:none}.brand{padding:14px}.faq-card{display:none}.hero{padding:23px}.hero h1{font-size:25px}.content-card{padding:18px}.grid2,.grid3{grid-template-columns:1fr}.section-head{gap:10px}}
+@media print{body{background:#fff}.layout{display:block;padding:0;max-width:none}.sidebar{display:none}.hero{background:#fff;color:#111;border:1px solid #ddd;box-shadow:none}.hero p,.eyebrow{color:#333}.pill{color:#333;border-color:#ddd}.content-card{box-shadow:none;break-inside:avoid}.copy{display:none}.footer{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">₽</div>
+    <h2>Чаевые для сотрудников</h2>
+    <p>Шпаргалка менеджера: продажа, подключение и контроль результата.</p>
+  </div>
+  <nav class="nav-card">
+    <div class="nav-title">Содержание</div>
+    <a href="#before">Перед звонком</a>
+    <a href="#discovery">1. Выявление потребности</a>
+    <a href="#benefits">2. Презентация</a>
+    <a href="#commission">Комиссия 10%</a>
+    <a href="#setup">3. Подключение</a>
+    <a href="#objections">4. Возражения</a>
+    <a href="#after">5. После подключения</a>
+    <a href="#control">Контроль результата</a>
+    <a href="#faq">Частые вопросы</a>
+  </nav>
+  <div class="faq-card">
+    <h3>Материалы YCLIENTS</h3>
+    <p>Официальная справка и инструкция для руководителя.</p>
+    <a href="https://support.yclients.ru/563--chaevye-dlya-sotrudnikov" target="_blank" rel="noopener">Чаевые для сотрудников ↗</a>
+    <a href="https://support.yclients.ru/562" target="_blank" rel="noopener">Инструкция для руководителя ↗</a>
+  </div>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Интеграция YCLIENTS · шпаргалка для звонка</div>
+  <h1>Продажа «Чаевых для сотрудников»</h1>
+  <p>Помогаем клиенту дать гостям удобный безналичный способ поблагодарить мастера — по QR-коду, ссылке или через сообщение после визита. Цель звонка — не просто включить модуль, а довести хотя бы одного сотрудника до привязки карты.</p>
+  <div class="hero-meta">
+    <span class="pill">⏱ Техническая настройка: 2–5 минут</span>
+    <span class="pill">🗓 На консультацию: около 15 минут</span>
+    <span class="pill">🎯 Результат: статус «Подключен»</span>
+  </div>
+</header>
+
+<section class="content-card" id="before">
+  <div class="section-head"><div class="num">✓</div><div><h2>Перед звонком: проверьте условия</h2><p class="lead">Если не подготовить доступ и сотрудников, подключение может остановиться на середине.</p></div></div>
+  <div class="grid2">
+    <div class="panel blue">
+      <h4>Условия со стороны филиала</h4>
+      <ul>
+        <li>Филиал находится в России.</li>
+        <li>Лицензия YCLIENTS оплачена — пробная лицензия не подходит.</li>
+        <li>На звонке владелец или пользователь с полными правами.</li>
+        <li>Клиент может открыть полную веб-версию YCLIENTS.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h4>Что уточнить заранее</h4>
+      <ul>
+        <li>Каких сотрудников клиент хочет подключить.</li>
+        <li>Есть ли у них актуальные телефоны в карточках.</li>
+        <li>Готов ли хотя бы один сотрудник сразу открыть ссылку и привязать карту.</li>
+        <li>Кто будет отвечать за размещение QR-кодов.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warning"><strong>Важно:</strong> пользователю с ограниченными правами может быть доступна только страница «Информация». Для отправки ссылок, настройки сотрудников, QR-кодов и статистики нужны соответствующие права.</div>
+  <div class="checklist">
+    <label class="check"><input type="checkbox"><span>Проверил страну и статус лицензии</span></label>
+    <label class="check"><input type="checkbox"><span>На звонке владелец / пользователь с полными правами</span></label>
+    <label class="check"><input type="checkbox"><span>Клиент открыл полную веб-версию YCLIENTS</span></label>
+    <label class="check"><input type="checkbox"><span>Выбран хотя бы один сотрудник с актуальным номером телефона</span></label>
+  </div>
+</section>
+
+<section class="content-card" id="discovery">
+  <div class="section-head"><div class="num">1</div><div><h2>Мягкий заход и выявление потребности</h2><p class="lead">Сначала выясняем, как сейчас устроены чаевые. Не начинаем разговор с описания функции.</p></div></div>
+  <div class="quote"><button class="copy" data-copy>Копировать</button><p>«[Имя], подскажите, как у вас сейчас обстоят дела с чаевыми? Гости чаще оставляют их наличными, переводят мастерам на карту или отдельной системы пока нет?»</p></div>
+  <div class="grid2">
+    <div class="panel green">
+      <span class="tag green">Если наличными / переводом</span>
+      <p><strong>Уточните неудобства:</strong></p>
+      <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Бывает, что гость хочет отблагодарить мастера, но наличных с собой нет? А мастера дают личный номер для переводов? Насколько вам комфортно, что клиент хранит личные контакты сотрудников?»</p></div>
+    </div>
+    <div class="panel red">
+      <span class="tag">Если «нам не нужно»</span>
+      <p><strong>Не спорьте — проверьте причину:</strong></p>
+      <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Понимаю. А дело в том, что в вашей сфере не принято оставлять чаевые, или просто сейчас нет удобного безналичного способа? Чаевые остаются добровольными — мы говорим только о дополнительной возможности для тех, кто хочет поблагодарить мастера».</p></div>
+    </div>
+  </div>
+  <h3>Что важно выяснить</h3>
+  <ul>
+    <li>Гости спрашивают, как оставить чаевые без наличных?</li>
+    <li>Используют ли сотрудники личные номера или личные QR-коды для переводов?</li>
+    <li>Хотел бы руководитель видеть, кому и сколько оставляют?</li>
+    <li>Есть ли смысл собирать чаевые вместе с отзывами после визита?</li>
+  </ul>
+</section>
+
+<section class="content-card" id="benefits">
+  <div class="section-head"><div class="num">2</div><div><h2>Презентация: выгоды для бизнеса и команды</h2><p class="lead">Привязывайте каждую возможность к задаче, которую назвал клиент.</p></div></div>
+  <div class="grid3">
+    <div class="panel blue"><h4>Удобно гостю</h4><p>Гость сканирует QR-код или открывает ссылку и оставляет чаевые без наличных.</p></div>
+    <div class="panel green"><h4>Дополнительный доход мастеру</h4><p>Чаевые поступают напрямую на банковскую карту сотрудника после её привязки.</p></div>
+    <div class="panel"><h4>Контроль руководителю</h4><p>В статистике видны сотрудник, сумма, дата и время перевода; доступна детализация по операциям.</p></div>
+  </div>
+  <h3>Как это работает для гостя</h3>
+  <ol>
+    <li>Гость сканирует общий или персональный QR-код либо открывает ссылку.</li>
+    <li>Выбирает сотрудника и указывает сумму чаевых.</li>
+    <li>На этапе оплаты видит условия комиссии и может выбрать, взять её на себя.</li>
+    <li>После успешного перевода деньги поступают на карту сотрудника, привязанную к сервису.</li>
+  </ol>
+  <h3>Где можно разместить QR-код и ссылку</h3>
+  <ul>
+    <li>На стойке администратора, столах, зеркалах, тейбл-тентах и наклейках.</li>
+    <li>На визитках или персональных материалах мастера.</li>
+    <li>В сообщениях после визита и собственных шаблонах чат-бота или рассылки.</li>
+  </ul>
+  <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Для вас это способ дать гостю удобный вариант сказать спасибо, а мастеру — получить дополнительный доход напрямую на карту. При этом вам не нужно собирать переводы или распределять их вручную: в системе есть QR-код, ссылка и статистика».</p></div>
+</section>
+
+<section class="content-card" id="commission">
+  <div class="section-head"><div class="num">%</div><div><h2>Как корректно объяснять комиссию 10%</h2><p class="lead">Не скрываем комиссию и не называем её расходом бизнеса.</p></div></div>
+  <div class="panel amber">
+    <h4>Коротко для менеджера</h4>
+    <p>Комиссия сервиса — <strong>10%</strong>. При оплате гость видит условия и может взять комиссию на себя; в противном случае она удерживается из суммы чаевых. По материалам Wiki отдельная плата за модуль со стороны бизнеса не взимается.</p>
+  </div>
+  <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Да, комиссия составляет 10%. Важно, что она не выставляется отдельным счётом вашему бизнесу. При переводе гость видит условия и может оплатить комиссию самостоятельно. Если не выбирает этот вариант, комиссия удерживается из суммы чаевых. Поэтому мы предлагаем гостю удобный способ отблагодарить мастера, а решение по комиссии он принимает при оплате».</p></div>
+  <p class="small">Не обещайте, что комиссию всегда платит гость. В Wiki приведена цифра «97% гостей берут комиссию на себя», но перед использованием в разговоре её нужно подтвердить как актуальную. Не давайте налоговых обещаний — налоговый режим чаевых требует отдельного подтверждения.</p>
+</section>
+
+<section class="content-card" id="setup">
+  <div class="section-head"><div class="num">3</div><div><h2>Подключение вместе с клиентом</h2><p class="lead">Лучший момент для настройки — пока клиент уже на звонке и может открыть YCLIENTS.</p></div></div>
+  <div class="grid2">
+    <div class="panel green">
+      <h4>Если клиент готов</h4>
+      <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Отлично. Давайте я проведу вас по шагам. Технически это занимает около 2–5 минут. Откройте, пожалуйста, полную веб-версию YCLIENTS — я подскажу, куда перейти».</p></div>
+    </div>
+    <div class="panel amber">
+      <h4>Если клиент хочет позже</h4>
+      <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Понимаю. Чтобы не откладывать всё целиком, можем сейчас подключить одного активного мастера. Вы увидите, как устроен процесс, а остальных сотрудников добавите тогда, когда будет удобно».</p></div>
+    </div>
+  </div>
+  <div class="branch-id">
+    <label for="branchId">ID филиала для быстрых ссылок:</label>
+    <input id="branchId" inputmode="numeric" placeholder="Например, 123456">
+    <span class="small">ID подставится в ссылки ниже.</span>
+  </div>
+  <div class="step-list">
+    <div class="step"><div><strong>Откройте «Расчёт зарплат» → «Чаевые»</strong><p><a class="yclink" data-path="/tips/landing/" target="_blank" rel="noopener">Открыть раздел чаевых ↗</a></p></div></div>
+    <div class="step"><div><strong>Перейдите в «Настройка чаевых»</strong><p>Проверьте переключатель модуля. Если он выключен — включите его. <a class="yclink" data-path="/tips/settings/" target="_blank" rel="noopener">Открыть настройки ↗</a></p></div></div>
+    <div class="step"><div><strong>Выберите сотрудников</strong><p>Отметьте нужных сотрудников и проверьте, что у каждого указан актуальный номер телефона.</p></div></div>
+    <div class="step"><div><strong>Отправьте персональные ссылки</strong><p>Основной способ — SMS из YCLIENTS. SMS отправляется из YCLIENTS и оплачивается по действующим условиям тарификации SMS; сторонний чат-бот или SMS-агрегатор для этого не нужен. Если SMS не приходит, проверьте номер и передайте ссылку другим способом.</p></div></div>
+    <div class="step"><div><strong>Попросите сотрудника привязать карту</strong><p>Сотрудник открывает персональную ссылку, нажимает «Добавить карту» и проходит шаги привязки банковской карты.</p></div></div>
+    <div class="step"><div><strong>Убедитесь, что появился статус «Подключен»</strong><p>В «Настройке чаевых» напротив сотрудника должен появиться зелёный статус. Только после этого сотрудник считается подключённым.</p></div></div>
+  </div>
+  <div class="success"><strong>Фраза после отправки ссылки:</strong> «Сейчас сотруднику придёт персональная ссылка. Попросите его открыть её и добавить банковскую карту. Когда карта будет привязана, рядом с его именем появится зелёный статус “Подключен”. Давайте дождёмся хотя бы одного такого статуса — тогда зафиксируем подключение».</div>
+  <div class="warning"><strong>Не завершайте подключение на отправке SMS.</strong> Если сотрудник не привязал карту во время звонка, зафиксируйте это как промежуточный этап и поставьте задачу на контроль.</div>
+</section>
+
+<section class="content-card" id="objections">
+  <div class="section-head"><div class="num">4</div><div><h2>Отработка возражений</h2><p class="lead">Схема ответа: присоединиться → уточнить причину → дать аргумент → предложить следующий шаг.</p></div></div>
+  <details open>
+    <summary>«10% — это много»</summary>
+    <p><strong>Уточните:</strong> «Вас больше смущает сам размер комиссии или то, что она может уменьшить сумму, которую получит мастер?»</p>
+    <p><strong>Ответ:</strong> «Понимаю, 10% важно учитывать. При оплате гость видит условия и может взять комиссию на себя. Если не выбирает этот вариант, комиссия удерживается из чаевых. Смысл сервиса — дать гостю способ оставить чаевые без наличных, когда иначе он мог бы просто уйти без перевода».</p>
+  </details>
+  <details>
+    <summary>«Мастера не захотят привязывать карту»</summary>
+    <p><strong>Уточните:</strong> «Они не хотят привязывать карту из-за сомнений в сервисе или просто не хотят тратить время на настройку?»</p>
+    <p><strong>Ответ:</strong> «Давайте начнём с одного заинтересованного сотрудника. Он получит персональную ссылку, добавит карту и сможет использовать свой QR-код. Когда команда увидит, как это работает, остальным будет проще подключиться».</p>
+  </details>
+  <details>
+    <summary>«У нас уже переводят на личные карты»</summary>
+    <p><strong>Ответ:</strong> «Понимаю, такой способ уже знаком гостям. Здесь преимущество в том, что сотруднику не нужно сообщать личный номер телефона, а руководитель может видеть статистику переводов в системе. Гость использует QR-код или ссылку».</p>
+  </details>
+  <details>
+    <summary>«У нас не принято оставлять чаевые»</summary>
+    <p><strong>Ответ:</strong> «Конечно, чаевые не должны быть обязательными. Сервис просто добавляет возможность для тех гостей, которые сами хотят поблагодарить сотрудника. Можно разместить QR-код и не делать из этого навязчивое предложение».</p>
+  </details>
+  <details>
+    <summary>«Давайте потом»</summary>
+    <p><strong>Уточните:</strong> «Что сейчас мешает — нет времени, нужно обсудить с командой или пока остались вопросы по комиссии?»</p>
+    <p><strong>Ответ:</strong> «Можем сейчас пройти только первый шаг и отправить ссылку одному сотруднику. Если карту он привяжет позже, я поставлю себе задачу и проверю результат вместе с вами».</p>
+  </details>
+</section>
+
+<section class="content-card" id="after">
+  <div class="section-head"><div class="num">5</div><div><h2>Покажите клиенту, что делать после подключения</h2><p class="lead">Помогите не только включить модуль, но и запустить реальное использование.</p></div></div>
+  <div class="grid2">
+    <div class="panel blue">
+      <h4>QR-код и материалы</h4>
+      <ul>
+        <li>В разделе «QR-код» доступны готовые макеты наклейки и тейбл-тента.</li>
+        <li>Отдельный QR-код можно передать дизайнеру для брендированного макета.</li>
+        <li>Есть общая ссылка на форму чаевых — её можно отправлять напрямую или добавлять в сообщения.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h4>Статистика</h4>
+      <ul>
+        <li>Сотрудник, которому оставили чаевые.</li>
+        <li>Сумма, дата и время перевода.</li>
+        <li>Детализация операций и привязка к визиту, если доступна в конкретном сценарии.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Чаевые в сообщении после визита</h3>
+  <p>Путь: <strong>Настройки → Уведомления → Контроль качества → Запрос отзыва после визита</strong>.</p>
+  <ol>
+    <li>Откройте шаблон нужного канала.</li>
+    <li>Нажмите «Добавить переменную».</li>
+    <li>Выберите системную переменную <strong>«Ссылка на форму отзыва»</strong>.</li>
+    <li>Сохраните шаблон и проверьте, что переменная присутствует в тексте.</li>
+  </ol>
+  <div class="warning"><strong>Важное различие:</strong> системная переменная ведёт на форму YPLACES, где можно оставить отзыв и чаевые. Произвольная ссылка на Яндекс Карты или 2ГИС не превращается в форму чаевых. Если клиент хочет направлять отзывы на внешние площадки, предложите использовать отдельный QR-код или прямую ссылку на чаевые.</div>
+  <h3>Проверьте, кого показывает общий QR-код</h3>
+  <p>Общий статический QR-код показывает доступных сотрудников филиала. Если сотрудника пока не нужно показывать гостям, закройте ему доступ через действия в настройках чаевых.</p>
+  <div class="warning"><strong>Не оставляйте в QR-коде сотрудников без привязанной карты без согласования с клиентом.</strong> Если гость отправит чаевые такому сотруднику, деньги не поступят на карту до её привязки. Средства хранятся до шести месяцев; если карта не будет привязана, деньги возвращаются отправителю.</div>
+</section>
+
+<section class="content-card" id="control">
+  <div class="section-head"><div class="num">✓</div><div><h2>Контроль результата и фиксация в amoCRM</h2><p class="lead">Подключение считается завершённым после подтверждённой привязки карты хотя бы одним сотрудником.</p></div></div>
+  <div class="success"><strong>Критерий успеха:</strong> хотя бы один сотрудник открыл персональную ссылку, добавил банковскую карту, и в настройках чаевых появился зелёный статус «Подключен». После этого увеличивается показатель количества мастеров с чаевыми в amoCRM.</div>
+  <div class="grid2">
+    <div class="panel green">
+      <h4>Можно считать подключённым</h4>
+      <ul>
+        <li>Карта сотрудника привязана.</li>
+        <li>Статус «Подключен» виден в YCLIENTS.</li>
+        <li>Показатель мастеров с чаевыми обновился.</li>
+      </ul>
+    </div>
+    <div class="panel red">
+      <h4>Пока не является результатом</h4>
+      <ul>
+        <li>Модуль просто включён.</li>
+        <li>Сотрудникам только отправили ссылки.</li>
+        <li>Сотрудник открыл ссылку, но не добавил карту.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Если сотрудник не подключился во время звонка</h3>
+  <ol>
+    <li>Зафиксируйте, кому отправлена ссылка и что осталось сделать.</li>
+    <li>Согласуйте с клиентом дату обратной связи.</li>
+    <li>Проведите первую проверку через 2–3 рабочих дня или в конце текущей недели.</li>
+    <li>Если подключения нет — уточните, возникли ли сложности, и согласуйте повторную проверку.</li>
+  </ol>
+  <div class="quote"><button class="copy" data-copy>Копировать</button><p>«Спасибо, модуль мы включили и отправили ссылку [имя сотрудника]. Остался последний шаг — сотруднику нужно добавить карту. Я проверю, появился ли статус “Подключен”, [дата]. Если возникнут сложности, напишите мне — подскажу, что проверить».</p></div>
+  <div class="checklist">
+    <label class="check"><input type="checkbox"><span>Модуль включён</span></label>
+    <label class="check"><input type="checkbox"><span>Выбранные сотрудники отмечены, телефоны проверены</span></label>
+    <label class="check"><input type="checkbox"><span>Персональные ссылки отправлены</span></label>
+    <label class="check"><input type="checkbox"><span>Хотя бы один сотрудник привязал карту — статус «Подключен»</span></label>
+    <label class="check"><input type="checkbox"><span>Клиенту показаны QR-код, ссылка и статистика</span></label>
+    <label class="check"><input type="checkbox"><span>Если привязки пока нет — поставлена задача на контроль</span></label>
+  </div>
+</section>
+
+<section class="content-card" id="faq">
+  <div class="section-head"><div class="num">?</div><div><h2>Частые вопросы и ситуации</h2><p class="lead">Короткие ответы, чтобы не теряться во время демонстрации.</p></div></div>
+  <details><summary>Где клиенту найти QR-код?</summary><p>В разделе «Расчёт зарплат» → «Чаевые» → «QR-код». Там доступны готовые макеты, отдельный QR-код и общая ссылка на форму чаевых.</p></details>
+  <details><summary>Нужен ли чат-бот для отправки ссылки сотруднику?</summary><p>Нет. Основной способ — SMS из YCLIENTS. Отправка SMS оплачивается YCLIENTS. Если SMS не приходит, проверьте номер телефона и передайте ссылку другим способом; доставка через WhatsApp может быть нестабильной.</p></details>
+  <details><summary>Почему не видны «QR-код», «Настройка чаевых» или «Статистика»?</summary><p>Вероятно, у пользователя недостаточно прав. Попросите владельца филиала выдать доступ или подключиться самому.</p></details>
+  <details><summary>Клиент работает только с телефона — можно подключить?</summary><p>Нужно открыть полную веб-версию YCLIENTS в браузере. Если клиенту неудобно, перенесите настройку на время, когда он будет за компьютером.</p></details>
+  <details><summary>SMS не отправляется или не приходит</summary><p>Проверьте, указан ли актуальный номер сотрудника в карточке. Если сообщение не приходит, скопируйте персональную ссылку и передайте её другим способом.</p></details>
+  <details><summary>Сотрудник открыл ссылку, но статус не изменился</summary><p>Открытие ссылки не завершает подключение. Сотрудник должен нажать «Добавить карту» и пройти процедуру привязки. После этого должен появиться зелёный статус «Подключен».</p></details>
+  <details><summary>Можно ли добавить чаевые в любой шаблон сообщения?</summary><p>Да, если использовать прямую ссылку на форму чаевых. Для системного запроса отзыва после визита используйте переменную «Ссылка на форму отзыва» — она ведёт в YPLACES, где доступны отзыв и чаевые.</p></details>
+  <details><summary>Что если сотрудник не привязал карту, но уже отображается в QR?</summary><p>Сотрудника можно скрыть в настройках. Если гость оставит ему чаевые до привязки карты, средства хранятся до шести месяцев; при отсутствии привязки возвращаются отправителю.</p></details>
+</section>
+<div class="footer">Тестовая самостоятельная страница. Не изменяет audit.html и не подключена к логике расширения.</div>
+</main>
+</div>
+<script>
+(function(){
+  const idInput=document.getElementById('branchId');
+  function updateLinks(){
+    const id=(idInput.value||'').trim();
+    document.querySelectorAll('.yclink').forEach(a=>{
+      const path=a.dataset.path||'';
+      a.href=id ? 'https://yclients.ru'+path+encodeURIComponent(id)+'/' : 'https://yclients.ru'+path;
+      a.style.opacity=id?'1':'.65';
+      a.title=id?'Открыть филиал #'+id:'Сначала укажите ID филиала';
+    });
+  }
+  idInput.addEventListener('input',updateLinks);
+  updateLinks();
+  document.querySelectorAll('[data-copy]').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const text=btn.parentElement.querySelector('p')?.innerText||'';
+      try{
+        await navigator.clipboard.writeText(text);
+        const old=btn.textContent;btn.textContent='Скопировано';
+        setTimeout(()=>btn.textContent=old,1300);
+      }catch(e){btn.textContent='Не удалось';}
+    });
+  });
+  const links=[...document.querySelectorAll('.nav-card a')];
+  const sections=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+entry.target.id));
+        }
+      });
+    },{rootMargin:'-15% 0px -70% 0px'});
+    sections.forEach(section=>observer.observe(section));
+  }
+})();
+</script>
+</body>
+</html>
