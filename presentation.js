@@ -24,6 +24,4 @@ const data=[
     byId("pres-problems").addEventListener("change",e=>{const c=e.target.closest("[data-check-id]");if(!c)return;if(c.checked)checkedProblems.add(c.dataset.checkId);else checkedProblems.delete(c.dataset.checkId)});
     byId("pres-problems").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;current=data.find(d=>d.id===b.dataset.id);render()});
     render();
-    
-    })();
 })();
