@@ -467,6 +467,16 @@
     function applySettings(saved) {
       const settings = { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
 
+      const savedOrder = Array.isArray(settings.order) ? settings.order : [];
+      const order = [...new Set([...savedOrder.filter((key) => Object.prototype.hasOwnProperty.call(defaults, key)), ...Object.keys(defaults)])];
+      const nav = navItems[0] && navItems[0].parentElement;
+      if (nav) {
+        const itemByKey = new Map(Array.from(navItems).map((item) => [item.dataset.partnerIntegration, item]));
+        order.forEach((key) => {
+          const item = itemByKey.get(key);
+          if (item) nav.appendChild(item);
+        });
+      }
       navItems.forEach((item) => {
         const key = item.dataset.partnerIntegration;
         if (Object.prototype.hasOwnProperty.call(defaults, key)) {
@@ -481,14 +491,22 @@
       }
     }
 
-    storage.get({ partnerIntegrations: defaults }, (result) => {
-      applySettings(result && result.partnerIntegrations);
+    storage.get({ partnerIntegrations: defaults, partnerIntegrationOrder: ['tbank', 'wahelp', 'chatbot', 'bq', 'tips'] }, (result) => {
+      applySettings({
+        ...(result && result.partnerIntegrations && typeof result.partnerIntegrations === 'object' ? result.partnerIntegrations : {}),
+        order: result && result.partnerIntegrationOrder
+      });
     });
 
     if (chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName === 'local' && changes.partnerIntegrations) {
-          applySettings(changes.partnerIntegrations.newValue);
+        if (areaName === 'local' && (changes.partnerIntegrations || changes.partnerIntegrationOrder)) {
+          storage.get({ partnerIntegrations: defaults, partnerIntegrationOrder: ['tbank', 'wahelp', 'chatbot', 'bq', 'tips'] }, (result) => {
+            applySettings({
+              ...(result && result.partnerIntegrations && typeof result.partnerIntegrations === 'object' ? result.partnerIntegrations : {}),
+              order: result && result.partnerIntegrationOrder
+            });
+          });
         }
       });
     }
