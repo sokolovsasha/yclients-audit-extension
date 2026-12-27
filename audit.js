@@ -1409,35 +1409,41 @@
     }
 
     if (noCall && messengerWrap) {
-      const syncMessengerField = () => { messengerWrap.hidden = !noCall.checked; };
+      const messengerLabel = messengerWrap.querySelector('label');
+      const syncMessengerField = () => {
+        if (messengerLabel) {
+          messengerLabel.textContent = noCall.checked
+            ? 'Обязательный мессенджер для связи (звонить нельзя)'
+            : 'Предпочтительный мессенджер для связи';
+        }
+      };
       noCall.addEventListener('change', syncMessengerField);
       syncMessengerField();
     }
 
     function buildRequest() {
-      const task     = '[задача]';
-      const service  = '[сервис / не использует бот]';
-      const interest = '[возврат клиентов / повторная запись / отзывы / рассылки / другое]';
-      const date     = val('reqDate') || '[дата]';
-      const time     = val('reqTime') || '[время]';
-      const name     = val('reqName') || ownerFirstName || '[имя]';
-      const context  = val('reqContext') || '[кратко]';
-      const phone    = val('reqPhone');
+      const activeTab = document.querySelector('.tab-pane.active');
+      const integration = activeTab && activeTab.id === 'tab-wahelp' ? 'Wahelp' : 'Бьюти Бот';
+      const date = val('reqDate') || '[дата]';
+      const time = val('reqTime') || '[временной интервал]';
+      const name = val('reqName') || ownerFirstName || '[имя]';
+      const context = val('reqContext') || '[краткая потребность и контекст]';
+      const phone = val('reqPhone') || '[телефон]';
+      const messenger = val('reqMessenger') || '[мессенджер]';
 
       let text =
-        `Клиент рассматривает автоматизацию ${task}. ` +
-        `Сейчас использует ${service}. ` +
-        `Основной интерес: ${interest}. ` +
-        `Просьба связаться ${date} в интервале ${time}. ` +
-        `Контактное лицо: ${name}. ` +
-        `Дополнительный контекст: ${context}.`;
+        `Интерес к интеграции: ${integration}.\n` +
+        `Контактное лицо: ${name}.\n` +
+        `Телефон: ${phone}.\n` +
+        `Удобная дата связи: ${date}.\n` +
+        `Удобный временной интервал: ${time}.\n` +
+        `Предпочтительный мессенджер: ${messenger}.\n` +
+        `Потребность и контекст: ${context}.`;
 
-      if (phone) text += `\n\nТелефон: ${phone}`;
       if (yclientsId) text += `\nID филиала: ${yclientsId}`;
       if (noCall && noCall.checked) {
-        text += `\n\nНе звонить; связаться через ${val('reqMessenger') || '[мессенджер]'}.`;
+        text += `\n\nКЛИЕНТ ПРОСИТ НЕ ЗВОНИТЬ. Связаться через ${messenger}.`;
       }
-
       return text;
     }
 
@@ -1934,6 +1940,48 @@ const data=[
     render();
 })();
 
+
+/* Навигатор диалога Wahelp — изолирован от остальных вкладок. */
+(function initWahelpNavigator() {
+  const root = document.querySelector('#tab-wahelp .wh-navigator');
+  if (!root) return;
+
+  const stageButtons = root.querySelectorAll('[data-wh-stage]');
+  const panels = root.querySelectorAll('[data-wh-panel]');
+  const needInputs = root.querySelectorAll('[data-wh-need]');
+  const diagnosticCards = root.querySelectorAll('[data-wh-diagnostic]');
+  const emptyState = root.querySelector('[data-wh-empty]');
+
+  function setStage(name) {
+    panels.forEach((panel) => { panel.hidden = panel.dataset.whPanel !== name; });
+    stageButtons.forEach((button) => {
+      const active = button.dataset.whStage === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncNeeds() {
+    const selected = new Set(
+      Array.from(needInputs).filter((input) => input.checked).map((input) => input.dataset.whNeed)
+    );
+    diagnosticCards.forEach((card) => {
+      card.hidden = !selected.has(card.dataset.whDiagnostic);
+    });
+    if (emptyState) emptyState.hidden = selected.size > 0;
+  }
+
+  stageButtons.forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.whStage));
+  });
+  root.querySelectorAll('[data-wh-go]').forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.whGo));
+  });
+  needInputs.forEach((input) => input.addEventListener('change', syncNeeds));
+
+  setStage('diagnosis');
+  syncNeeds();
+})();
 
 /* Навигатор диалога Бьюти Бот — изолирован от остальных вкладок. */
 (function initChatbotNavigator() {
