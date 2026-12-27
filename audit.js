@@ -442,6 +442,7 @@
   (function initPartnerIntegrations() {
     const defaults = {
       tbank: true,
+      wahelp: true,
       chatbot: true,
       bq: true,
       tips: true
@@ -503,9 +504,18 @@
     const faqBq = document.getElementById('sidebarFaqBq');
     if (!items.length || !panes.length) return;
 
+    const sharedRequestForm = document.getElementById('partnerRequestForm');
+    const requestSlots = {
+      chatbot: document.getElementById('partnerRequestSlot-chatbot'),
+      wahelp: document.getElementById('partnerRequestSlot-wahelp')
+    };
+
     function activate(name) {
       items.forEach((it) => it.classList.toggle('active', it.dataset.tab === name));
       panes.forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+      if (sharedRequestForm && requestSlots[name]) {
+        requestSlots[name].appendChild(sharedRequestForm);
+      }
       
       if (faqTips) faqTips.hidden = name !== 'tips';
       if (faqChatbot) faqChatbot.hidden = name !== 'chatbot';
@@ -1326,6 +1336,60 @@
       }
     });
   }
+
+  (function initPartnerPromoCodes() {
+    const storage = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+    const defaults = { wahelp: '', chatbot: '' };
+    const panels = document.querySelectorAll('.partner-handoff-panel[data-partner-code]');
+
+    function render(saved) {
+      const codes = { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
+      panels.forEach((panel) => {
+        const key = panel.dataset.partnerCode;
+        const code = String(codes[key] || '').trim();
+        const value = panel.querySelector('[data-partner-code-value]');
+        const link = panel.querySelector('[data-partner-link]');
+        const copy = panel.querySelector('[data-partner-copy]');
+        panel.hidden = !code;
+        if (value) value.textContent = code;
+        if (link && key === 'wahelp') link.href = 'https://wahelp.ru/add-partner-new';
+        if (link && key === 'chatbot') {
+          const url = new URL('https://лк.бьютибот.рф/add_leads');
+          url.searchParams.set('acc_id', code);
+          link.href = url.toString();
+        }
+        if (copy) {
+          copy.onclick = () => {
+            if (!code) return;
+            copyToClipboard(code).then(() => {
+              const original = copy.innerHTML;
+              copy.textContent = 'Скопировано ✓';
+              setTimeout(() => { copy.innerHTML = original; }, 1200);
+            }).catch(() => {
+              const temp = document.createElement('textarea');
+              temp.value = code;
+              temp.style.position = 'fixed';
+              temp.style.opacity = '0';
+              document.body.appendChild(temp);
+              temp.select();
+              try { document.execCommand('copy'); } catch (_) {}
+              temp.remove();
+            });
+          };
+        }
+      });
+    }
+
+    if (!storage) return;
+    storage.get({ partnerPromoCodes: defaults }, (result) => render(result && result.partnerPromoCodes));
+    if (chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === 'local' && changes.partnerPromoCodes) {
+          render(changes.partnerPromoCodes.newValue);
+        }
+      });
+    }
+  })();
 
   (function initRequestForm() {
     const btn = document.getElementById('requestBtn');
