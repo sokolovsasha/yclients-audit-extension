@@ -59,6 +59,11 @@
   .row:last-child { margin-bottom: 0; }
   .row-label { flex: 1; font-weight: 500; font-size: 15px; }
   .row-desc { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .partner-setting { margin-bottom: 16px; }
+  .partner-setting:last-child { margin-bottom: 0; }
+  .partner-setting .row { margin-bottom: 8px; }
+  .partner-code-label { display: block; color: var(--text2); font-size: 13px; margin-bottom: 6px; }
+  .partner-code-input { width: 100%; }
   
   /* Toggle */
   .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; cursor: pointer; }
@@ -131,9 +136,21 @@
       <div><div class="row-label">Эквайринг от Т-Банка</div></div>
       <label class="toggle"><input type="checkbox" id="set-partner-tbank"><span class="toggle-track"></span></label>
     </div>
-    <div class="row">
-      <div><div class="row-label">Бьюти Бот</div></div>
-      <label class="toggle"><input type="checkbox" id="set-partner-chatbot"><span class="toggle-track"></span></label>
+    <div class="partner-setting">
+      <div class="row">
+        <div><div class="row-label">Wahelp</div></div>
+        <label class="toggle"><input type="checkbox" id="set-partner-wahelp"><span class="toggle-track"></span></label>
+      </div>
+      <label class="partner-code-label" for="set-partner-wahelp-code">Промокод Wahelp</label>
+      <input type="text" id="set-partner-wahelp-code" class="partner-code-input" placeholder="Введите промокод Wahelp" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="partner-setting">
+      <div class="row">
+        <div><div class="row-label">Бьюти Бот</div></div>
+        <label class="toggle"><input type="checkbox" id="set-partner-chatbot"><span class="toggle-track"></span></label>
+      </div>
+      <label class="partner-code-label" for="set-partner-chatbot-code">Промокод Бьюти Бот</label>
+      <input type="text" id="set-partner-chatbot-code" class="partner-code-input" placeholder="Введите промокод Бьюти Бот" autocomplete="off" spellcheck="false">
     </div>
     <div class="row">
       <div><div class="row-label">BQ (Beaunique)</div></div>
