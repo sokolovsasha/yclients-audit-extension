@@ -1320,40 +1320,43 @@ max-width:70ch;
 #tab-bq .wh-internal a { color: var(--accent); text-decoration: underline; }
 #tab-bq .wh-internal p:last-child { margin-bottom: 0; }
 
+/* Стили обновлённого сценария «Чаевые» */
+#tab-tips .wh-intro { max-width: 820px; }
+#tab-tips .wh-intro > p { line-height: 1.55; }
+#tab-tips .wh-hint { color: var(--text-muted); font-size: 14px; margin: 10px 0 18px; line-height: 1.5; }
+#tab-tips .wh-needs-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+#tab-tips .wh-need { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-white); min-width: 0; }
+#tab-tips .wh-need span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+#tab-tips .wh-need strong { font-size: 15px; line-height: 1.35; }
+#tab-tips .wh-need small { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+#tab-tips .wh-pitch-card { margin: 14px 0; padding: 19px; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--bg-white); }
+#tab-tips .wh-pitch-card h3, #tab-tips .wh-branch h3, #tab-tips .wh-internal h3 { margin: 0 0 10px; font-size: 17px; }
+#tab-tips .wh-pitch-card p, #tab-tips .wh-branch p, #tab-tips .wh-internal p { margin: 0 0 12px; line-height: 1.55; font-size: 15px; max-width: 78ch; }
+#tab-tips .wh-pitch-card p:last-child, #tab-tips .wh-branch p:last-child, #tab-tips .wh-internal p:last-child { margin-bottom: 0; }
+#tab-tips .wh-pitch-card .wh-next-question { margin-bottom: 0; font-weight: 600; }
+#tab-tips .wh-note { margin-top: 12px !important; color: var(--text-muted); font-size: 13px !important; }
+#tab-tips .wh-branch, #tab-tips .wh-internal { margin: 22px 0; padding: 18px; background: var(--bg-body); border-radius: 12px; }
+#tab-tips .wh-branch h3:not(:first-child) { margin-top: 18px; }
+#tab-tips .wh-objection { margin: 10px 0; border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-white); overflow: hidden; }
+#tab-tips .wh-objection summary { padding: 15px 18px; cursor: pointer; font-weight: 650; font-size: 15px; list-style-position: inside; }
+#tab-tips .wh-objection[open] summary { border-bottom: 1px solid var(--border-color); color: var(--accent); }
+#tab-tips .wh-objection ol { margin: 0; padding: 16px 22px 16px 46px; }
+#tab-tips .wh-objection li { padding-left: 4px; margin: 0 0 13px; font-size: 14px; line-height: 1.55; }
+#tab-tips .wh-objection li:last-child { margin-bottom: 0; }
+#tab-tips .tips-sms-row, #tab-tips .tips-master-row { display: flex; gap: 12px; margin: 16px 0 0; flex-wrap: wrap; }
+#tab-tips .tips-sms-row input, #tab-tips .tips-master-row input { flex: 1 1 240px; min-width: 0; }
+#tab-tips .tips-sms-row button, #tab-tips .tips-master-row button { flex: 0 0 auto; }
+#tab-tips .tips-master-feedback { margin-top: 10px; }
+
 @media (max-width: 720px) {
-  /* Стили обновлённого сценария «Чаевые» */
-  #tab-tips .wh-intro { max-width: 820px; }
-  #tab-tips .wh-intro > p { line-height: 1.55; }
-  #tab-tips .wh-hint { color: var(--text-muted); font-size: 14px; margin: 10px 0 18px; line-height: 1.5; }
-  #tab-tips .wh-needs-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
-  #tab-tips .wh-need { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-white); min-width: 0; }
-  #tab-tips .wh-need span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  #tab-tips .wh-need strong { font-size: 15px; line-height: 1.35; }
-  #tab-tips .wh-need small { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
-  #tab-tips .wh-pitch-card { margin: 14px 0; padding: 19px; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--bg-white); }
-  #tab-tips .wh-pitch-card h3, #tab-tips .wh-branch h3, #tab-tips .wh-internal h3 { margin: 0 0 10px; font-size: 17px; }
-  #tab-tips .wh-pitch-card p, #tab-tips .wh-branch p, #tab-tips .wh-internal p { margin: 0 0 12px; line-height: 1.55; font-size: 15px; max-width: 78ch; }
-  #tab-tips .wh-pitch-card p:last-child, #tab-tips .wh-branch p:last-child, #tab-tips .wh-internal p:last-child { margin-bottom: 0; }
-  #tab-tips .wh-pitch-card .wh-next-question { margin-bottom: 0; font-weight: 600; }
-  #tab-tips .wh-note { margin-top: 12px !important; color: var(--text-muted); font-size: 13px !important; }
-  #tab-tips .wh-branch, #tab-tips .wh-internal { margin: 22px 0; padding: 18px; background: var(--bg-body); border-radius: 12px; }
-  #tab-tips .wh-branch h3:not(:first-child) { margin-top: 18px; }
-  #tab-tips .wh-objection { margin: 10px 0; border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-white); overflow: hidden; }
-  #tab-tips .wh-objection summary { padding: 15px 18px; cursor: pointer; font-weight: 650; font-size: 15px; list-style-position: inside; }
-  #tab-tips .wh-objection[open] summary { border-bottom: 1px solid var(--border-color); color: var(--accent); }
-  #tab-tips .wh-objection ol { margin: 0; padding: 16px 22px 16px 46px; }
-  #tab-tips .wh-objection li { padding-left: 4px; margin: 0 0 13px; font-size: 14px; line-height: 1.55; }
-  #tab-tips .wh-objection li:last-child { margin-bottom: 0; }
-  #tab-tips .tips-sms-row, #tab-tips .tips-master-row { display: flex; gap: 12px; margin: 16px 0 0; flex-wrap: wrap; }
-  #tab-tips .tips-sms-row input, #tab-tips .tips-master-row input { flex: 1 1 240px; min-width: 0; }
-  #tab-tips .tips-sms-row button, #tab-tips .tips-master-row button { flex: 0 0 auto; }
-  #tab-tips .tips-master-feedback { margin-top: 10px; }
   #tab-wahelp .wh-needs-grid { grid-template-columns: 1fr; }
   #tab-wahelp .wh-stage-nav { display: grid; grid-template-columns: 1fr 1fr; }
   #tab-wahelp .wh-stage-btn { text-align: left; }
   #tab-bq .wh-needs-grid { grid-template-columns: 1fr; }
   #tab-bq .wh-stage-nav { display: grid; grid-template-columns: 1fr 1fr; }
   #tab-bq .wh-stage-btn { text-align: left; }
+  #tab-tips .wh-needs-grid { grid-template-columns: 1fr; }
+  #tab-tips .tips-sms-row button, #tab-tips .tips-master-row button { flex: 1 1 100%; }
   #tab-wahelp .request-grid { grid-template-columns: 1fr; }
 }
 
