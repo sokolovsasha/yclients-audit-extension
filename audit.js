@@ -776,16 +776,6 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
     return el ? el.textContent.trim() : '';
   }
 
-  function getModuleName(checkbox) {
-    const label = checkbox.closest('label');
-    if (!label) return checkbox.name;
-
-    const link = label.querySelector('a');
-    if (link) return link.textContent.trim();
-
-    return label.textContent.trim();
-  }
-
   function copyToClipboard(text) {
     return navigator.clipboard.writeText(text);
   }
@@ -939,18 +929,76 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
 
     lines.push('');
 
-    const modCheckboxes = document.querySelectorAll('input[name^="mod_"]');
-    const checkedModules = [];
-    const uncheckedModules = [];
+    const checked = (name) => !!document.querySelector(`input[name="${name}"]`)?.checked;
+    const selected = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || '';
 
-    modCheckboxes.forEach((cb) => {
-      const name = getModuleName(cb);
-      if (cb.checked) checkedModules.push(name);
-      else uncheckedModules.push(name);
-    });
+    const scheduleMap = {
+      all: 'настроен у всех сотрудников',
+      some: 'настроен не у всех сотрудников',
+      none: 'не настроен'
+    };
+    const schedule = selected('audit_schedule');
+    lines.push(`График работы: ${scheduleMap[schedule] || 'не указано'}.`);
 
-    lines.push(`Используют модули: ${checkedModules.length ? checkedModules.join(', ') : '(не выбрано)'}`);
-    lines.push(`Не используют модули: ${uncheckedModules.length ? uncheckedModules.join(', ') : '(все отмечены)'}`);
+    lines.push(checked('audit_analytics_reports')
+      ? 'Аналитика: клиент формирует отчёты.'
+      : 'Аналитика: клиент не использует аналитику, отчёты не формирует.');
+    if (checked('audit_analytics_export')) {
+      lines.push('Обнаружена выгрузка клиентской базы.');
+    }
+
+    lines.push('Склад:');
+    lines.push(checked('audit_stock_goods') ? 'Товары заведены.' : 'Товары не заведены.');
+    lines.push(checked('audit_stock_subscriptions') ? 'Абонементы заведены.' : 'Абонементы не заведены.');
+    lines.push(checked('audit_stock_certificates') ? 'Сертификаты заведены.' : 'Сертификаты не заведены.');
+
+    lines.push('Журнал записи:');
+    lines.push(checked('audit_journal_entries') ? 'В журнале есть записи.' : 'Записей в журнале нет.');
+    lines.push(checked('audit_journal_arrivals')
+      ? 'Администраторы отмечают приход клиентов.'
+      : 'Администраторы не отмечают приход клиентов.');
+    lines.push(checked('audit_journal_payments')
+      ? 'Администраторы проводят оплату визитов через систему.'
+      : 'Администраторы не проводят оплату визитов через систему.');
+
+    lines.push('Финансы:');
+    lines.push(checked('audit_finance_operations') ? 'Финансовые операции фиксируются.' : 'Финансовые операции не фиксируются.');
+    lines.push(checked('audit_finance_cash') ? 'Наличная оплата принимается.' : 'Наличная оплата не принимается.');
+    lines.push(checked('audit_finance_cashless') ? 'Безналичная оплата принимается.' : 'Безналичная оплата не принимается.');
+
+    lines.push('Лояльность:');
+    lines.push(checked('audit_loyalty_cards') ? 'Карты лояльности созданы.' : 'Карты лояльности не созданы.');
+    lines.push(checked('audit_loyalty_certificates') ? 'Сертификаты созданы.' : 'Сертификаты лояльности не созданы.');
+    lines.push(checked('audit_loyalty_subscriptions') ? 'Абонементы созданы.' : 'Абонементы лояльности не созданы.');
+    lines.push(checked('audit_loyalty_transactions')
+      ? 'Есть транзакции по программе лояльности.'
+      : 'Транзакций по программе лояльности нет.');
+
+    const clientBaseMap = {
+      small: 'небольшая',
+      medium: 'средняя',
+      large: 'большая'
+    };
+    const clientBase = selected('audit_client_base');
+    lines.push(`Клиентская база: ${clientBaseMap[clientBase] || 'размер не указан'}.`);
+
+    lines.push('Расчёт заработной платы:');
+    lines.push(checked('audit_salary_rules')
+      ? 'Правила расчёта заработной платы созданы.'
+      : 'Правила расчёта заработной платы не созданы.');
+    lines.push(checked('audit_salary_used')
+      ? 'Правила расчёта заработной платы используются.'
+      : 'Правила расчёта заработной платы не используются.');
+
+    const integrations = [
+      ['audit_integration_maps', 'Картографические сервисы'],
+      ['audit_integration_bot', 'Чат-бот'],
+      ['audit_integration_vk', 'ВКонтакте'],
+      ['audit_integration_avito', 'Авито'],
+      ['audit_integration_kkm', 'ККМ-Сервер'],
+      ['audit_integration_yookassa', 'ЮKassa']
+    ].filter(([name]) => checked(name)).map(([, label]) => label);
+    lines.push(`Установленные интеграции: ${integrations.length ? integrations.join(', ') : 'не отмечены'}.`);
 
     buildPitchLines().forEach((l) => lines.push(l));
 
