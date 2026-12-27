@@ -171,50 +171,15 @@
       </div>
       <label class="toggle"><input type="checkbox" id="set-disable-eddy"><span class="toggle-track"></span></label>
     </div>
-  </div>
 
-  <div class="card">
-    <h2>AmoCRM</h2>
-    <div class="row">
-      <div>
-        <div class="row-label">Показывать Амму</div>
-        <div class="row-desc">Включено — штатная Амма и её чат. Выключено — вместо неё Думгай, по клику открывается окно DOOM.</div>
-      </div>
-      <label class="toggle"><input type="checkbox" id="set-amo-show-amma"><span class="toggle-track"></span></label>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>AmoCRM — Кот-помощник</h2>
-    <div class="row">
-      <div>
-        <div class="row-label">Включить кота</div>
-        <div class="row-desc">Показывает кнопку с котом рядом с Аммой для ведения личных заметок по сделке.</div>
-      </div>
-      <label class="toggle"><input type="checkbox" id="set-amo-cat-enabled"><span class="toggle-track"></span></label>
-    </div>
-    <div class="row">
-      <div class="row-label">Выбор кота</div>
-      <select id="set-amo-cat-image">
-        <option value="1.png">Кот 1</option>
-        <option value="2.png">Кот 2</option>
-        <option value="3.png">Кот 3</option>
-        <option value="4.png">Кот 4</option>
-        <option value="5.png">Кот 5</option>
-      </select>
-    </div>
-  </div>
-
-  <div class="card">
     <div class="row">
       <div class="row-label">Включить подсветку банвордов</div>
       <label class="toggle"><input type="checkbox" id="set-ban-enabled"><span class="toggle-track"></span></label>
     </div>
-  </div>
 
-  <div class="card">
+    <div style="border-top: 1px solid var(--border); margin: 20px 0;"></div>
     <h2>Свои слова и исключения</h2>
-    
+
     <div style="margin-bottom: 24px;">
       <div class="row-label" style="margin-bottom: 8px;">Добавить слово или фразу</div>
       <div style="display:flex; gap: 8px;">
@@ -232,11 +197,10 @@
       </div>
       <div class="chips" id="ban-excl-chips"></div>
     </div>
-  </div>
 
-  <div class="card">
+    <div style="border-top: 1px solid var(--border); margin: 24px 0 20px;"></div>
     <h2>Внешний вид</h2>
-    
+
     <div class="row">
       <div class="row-label">Стиль подчёркивания</div>
       <select id="set-ban-style">
@@ -298,6 +262,39 @@
       <div class="preview-box" id="ban-preview-box"></div>
     </div>
   </div>
+
+  <div class="card">
+    <h2>AmoCRM</h2>
+    <div class="row">
+      <div>
+        <div class="row-label">Показывать Амму</div>
+        <div class="row-desc">Включено — штатная Амма и её чат. Выключено — вместо неё Думгай, по клику открывается окно DOOM.</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="set-amo-show-amma"><span class="toggle-track"></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>AmoCRM — Кот-помощник</h2>
+    <div class="row">
+      <div>
+        <div class="row-label">Включить кота</div>
+        <div class="row-desc">Показывает кнопку с котом рядом с Аммой для ведения личных заметок по сделке.</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="set-amo-cat-enabled"><span class="toggle-track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-label">Выбор кота</div>
+      <select id="set-amo-cat-image">
+        <option value="1.png">Кот 1</option>
+        <option value="2.png">Кот 2</option>
+        <option value="3.png">Кот 3</option>
+        <option value="4.png">Кот 4</option>
+        <option value="5.png">Кот 5</option>
+      </select>
+    </div>
+  </div>
+
 </div>
 
 <script src="options.js"></script>
