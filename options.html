@@ -73,8 +73,11 @@
   .drag-handle {
     display: inline-flex; align-items: center; justify-content: center;
     width: 24px; min-width: 24px; color: var(--text2); cursor: grab;
-    font-size: 24px; line-height: 1; letter-spacing: -3px; user-select: none;
-    touch-action: none;
+    user-select: none; touch-action: none;
+  }
+  .drag-handle::before {
+    content: ''; display: block; width: 12px; height: 18px;
+    background: radial-gradient(circle, currentColor 1.5px, transparent 1.7px) 0 0 / 6px 6px repeat;
   }
   .drag-handle:active { cursor: grabbing; }
   .drag-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -153,14 +156,14 @@
     <div id="partner-integrations-list" class="partner-integrations-list">
       <div class="partner-setting partner-sort-item" data-partner-item="tbank">
         <div class="row">
-          <span class="drag-handle" aria-label="Перетащить РКО от Т-Банка" title="Перетащить">⠿</span>
+          <span class="drag-handle" aria-label="Перетащить РКО от Т-Банка" title="Перетащить"></span>
           <div class="row-label">РКО от Т-Банка</div>
           <label class="toggle"><input type="checkbox" id="set-partner-tbank"><span class="toggle-track"></span></label>
         </div>
       </div>
       <div class="partner-setting partner-sort-item" data-partner-item="wahelp">
         <div class="row">
-          <span class="drag-handle" aria-label="Перетащить Wahelp" title="Перетащить">⠿</span>
+          <span class="drag-handle" aria-label="Перетащить Wahelp" title="Перетащить"></span>
           <div class="row-label">Wahelp</div>
           <label class="toggle"><input type="checkbox" id="set-partner-wahelp"><span class="toggle-track"></span></label>
         </div>
@@ -169,7 +172,7 @@
       </div>
       <div class="partner-setting partner-sort-item" data-partner-item="chatbot">
         <div class="row">
-          <span class="drag-handle" aria-label="Перетащить Бьюти Бот" title="Перетащить">⠿</span>
+          <span class="drag-handle" aria-label="Перетащить Бьюти Бот" title="Перетащить"></span>
           <div class="row-label">Бьюти Бот</div>
           <label class="toggle"><input type="checkbox" id="set-partner-chatbot"><span class="toggle-track"></span></label>
         </div>
@@ -178,14 +181,14 @@
       </div>
       <div class="partner-setting partner-sort-item" data-partner-item="bq">
         <div class="row">
-          <span class="drag-handle" aria-label="Перетащить BQ (Beaunique)" title="Перетащить">⠿</span>
+          <span class="drag-handle" aria-label="Перетащить BQ (Beaunique)" title="Перетащить"></span>
           <div class="row-label">BQ (Beaunique)</div>
           <label class="toggle"><input type="checkbox" id="set-partner-bq"><span class="toggle-track"></span></label>
         </div>
       </div>
       <div class="partner-setting partner-sort-item" data-partner-item="tips">
         <div class="row">
-          <span class="drag-handle" aria-label="Перетащить Чаевые для сотрудников" title="Перетащить">⠿</span>
+          <span class="drag-handle" aria-label="Перетащить Чаевые для сотрудников" title="Перетащить"></span>
           <div class="row-label">Чаевые для сотрудников</div>
           <label class="toggle"><input type="checkbox" id="set-partner-tips"><span class="toggle-track"></span></label>
         </div>
