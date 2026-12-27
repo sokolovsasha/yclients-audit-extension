@@ -21,6 +21,7 @@
   const tzParam = urlParams.get('tz');
   const categoryParam = urlParams.get('category');
   const implResumeParam = urlParams.get('implResume');
+  const additionalCommentsParam = urlParams.get('additionalComments');
 
   const ownerFirstName = ownerParam ? ownerParam.trim().split(/\s+/)[0] : '';
 
@@ -174,12 +175,20 @@
 
   applyOwnerName(document.querySelector('.main') || document.body);
 
-  (function prefillImplResume() {
-    if (!implResumeParam) return;
-    const q4 = document.querySelector('textarea[name="q4"]');
-    if (q4 && !q4.value.trim()) {
-      q4.value = implResumeParam;
-      q4.dispatchEvent(new Event('input', { bubbles: true }));
+  (function prefillAuditNotes() {
+    if (additionalCommentsParam) {
+      const q3 = document.querySelector('textarea[name="q3"]');
+      if (q3 && !q3.value.trim()) {
+        q3.value = additionalCommentsParam;
+        q3.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    if (implResumeParam) {
+      const q4 = document.querySelector('textarea[name="q4"]');
+      if (q4 && !q4.value.trim()) {
+        q4.value = implResumeParam;
+        q4.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
   })();
 
@@ -1168,6 +1177,13 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
       
       if (typeof window.__renderRecordSources === 'function') window.__renderRecordSources();
 
+      if (additionalCommentsParam) {
+        const q3 = document.querySelector('textarea[name="q3"]');
+        if (q3 && !q3.value.trim()) {
+          q3.value = additionalCommentsParam;
+          q3.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
       if (implResumeParam) {
         const q4 = document.querySelector('textarea[name="q4"]');
         if (q4 && !q4.value.trim()) {
