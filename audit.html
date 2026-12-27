@@ -1225,6 +1225,57 @@ max-width:70ch;
 .partner-code-copy:hover { border-color: var(--accent); color: var(--accent); }
 .partner-request-slot { width: 100%; }
 
+/* --- Wahelp conversation navigator --- */
+#tab-wahelp .wh-intro { max-width: 820px; }
+#tab-wahelp .wh-intro__label, #tab-wahelp .wh-card-label { color: var(--text-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 14px 0 6px; }
+#tab-wahelp .wh-intro > p { line-height: 1.55; }
+#tab-wahelp .wh-hint { color: var(--text-muted); font-size: 14px; margin: 10px 0 18px; line-height: 1.5; }
+#tab-wahelp .wh-stage-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; padding: 8px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 12px; }
+#tab-wahelp .wh-stage-btn { border: 1px solid transparent; background: transparent; color: var(--text-muted); border-radius: 9px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#tab-wahelp .wh-stage-btn:hover { background: var(--bg-white); color: var(--text-main); }
+#tab-wahelp .wh-stage-btn.is-active { background: var(--bg-white); border-color: var(--border-color); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+#tab-wahelp .wh-stage-panel[hidden], #tab-wahelp .wh-diagnostic-card[hidden], #tab-wahelp .wh-empty[hidden], #tab-wahelp .partner-code-line[hidden] { display: none !important; }
+#tab-wahelp .wh-stage-panel > h2 { margin-top: 20px; }
+#tab-wahelp .wh-needs-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+#tab-wahelp .wh-need { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-white); cursor: pointer; min-width: 0; }
+#tab-wahelp .wh-need:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--bg-white)); }
+#tab-wahelp .wh-need input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--accent); }
+#tab-wahelp .wh-need span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+#tab-wahelp .wh-need strong { font-size: 15px; line-height: 1.35; }
+#tab-wahelp .wh-need small { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+#tab-wahelp .wh-empty { padding: 18px; border: 1px dashed var(--border-color); border-radius: 12px; color: var(--text-muted); font-size: 14px; }
+#tab-wahelp .wh-diagnostic-card, #tab-wahelp .wh-pitch-card { margin: 14px 0; padding: 19px; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--bg-white); }
+#tab-wahelp .wh-diagnostic-card h3, #tab-wahelp .wh-pitch-card h3, #tab-wahelp .wh-branch h3, #tab-wahelp .wh-internal h3 { margin: 0 0 10px; font-size: 17px; }
+#tab-wahelp .wh-diagnostic-card p, #tab-wahelp .wh-pitch-card p, #tab-wahelp .wh-branch p, #tab-wahelp .wh-internal p { margin: 0 0 12px; line-height: 1.55; font-size: 15px; max-width: 78ch; }
+#tab-wahelp .wh-diagnostic-card details { margin: 12px 0 16px; padding: 10px 12px; background: var(--bg-body); border-radius: 9px; }
+#tab-wahelp .wh-diagnostic-card details summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); }
+#tab-wahelp .wh-diagnostic-card details ul { margin: 10px 0 0; padding-left: 20px; }
+#tab-wahelp .wh-diagnostic-card details li { margin: 6px 0; font-size: 14px; line-height: 1.45; }
+#tab-wahelp .wh-pitch-card .wh-next-question { margin-bottom: 0; font-weight: 600; }
+#tab-wahelp .wh-note { margin-top: 12px !important; color: var(--text-muted); font-size: 13px !important; }
+#tab-wahelp .wh-branch, #tab-wahelp .wh-compare, #tab-wahelp .wh-internal { margin: 22px 0; padding: 18px; background: var(--bg-body); border-radius: 12px; }
+#tab-wahelp .wh-branch h3:not(:first-child) { margin-top: 18px; }
+#tab-wahelp .wh-branch ul, #tab-wahelp .wh-internal ol { margin: 8px 0 0; padding-left: 22px; }
+#tab-wahelp .wh-branch li, #tab-wahelp .wh-internal li { margin: 7px 0; font-size: 14px; line-height: 1.5; }
+#tab-wahelp .wh-compare { border: 1px solid var(--border-color); }
+#tab-wahelp .wh-objection { margin: 10px 0; border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-white); overflow: hidden; }
+#tab-wahelp .wh-objection summary { padding: 15px 18px; cursor: pointer; font-weight: 650; font-size: 15px; list-style-position: inside; }
+#tab-wahelp .wh-objection[open] summary { border-bottom: 1px solid var(--border-color); color: var(--accent); }
+#tab-wahelp .wh-objection ol { margin: 0; padding: 16px 22px 16px 46px; }
+#tab-wahelp .wh-objection li { padding-left: 4px; margin: 0 0 13px; font-size: 14px; line-height: 1.55; }
+#tab-wahelp .wh-objection li:last-child { margin-bottom: 0; }
+#tab-wahelp .wh-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+#tab-wahelp .wh-primary-action { background: var(--accent); }
+#tab-wahelp .wh-secondary-action { max-width: 280px; background: #64748b; }
+#tab-wahelp .wh-internal a { color: var(--accent); text-decoration: underline; }
+#tab-wahelp .wh-internal p:last-child { margin-bottom: 0; }
+@media (max-width: 720px) {
+  #tab-wahelp .wh-needs-grid { grid-template-columns: 1fr; }
+  #tab-wahelp .wh-stage-nav { display: grid; grid-template-columns: 1fr 1fr; }
+  #tab-wahelp .wh-stage-btn { text-align: left; }
+  #tab-wahelp .request-grid { grid-template-columns: 1fr; }
+}
+
 /* --- Beauty Bot conversation navigator --- */
 #tab-chatbot .bb-intro { max-width: 760px; }
 #tab-chatbot .bb-intro__label, #tab-chatbot .bb-card-label { color: var(--text-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 14px 0 6px; }
@@ -1869,7 +1920,7 @@ max-width:70ch;
               <div class="request-field"><label for="reqTime">Удобное время связи</label><input type="text" id="reqTime" placeholder="Например, после 16:00"></div>
               <div class="request-field full-width"><label for="reqContext">Потребности и контекст обращения</label><textarea id="reqContext" placeholder="Что хочет улучшить клиент, какие вопросы и договорённости..." style="min-height:80px;"></textarea></div>
               <div class="request-field full-width"><label for="reqId">ID филиала</label><input type="text" id="reqId" readonly class="req-readonly"></div>
-              <div class="request-field full-width bb-no-call-field"><label class="bb-no-call-label"><input type="checkbox" id="reqNoCall"> Клиент просит не звонить</label><div id="reqMessengerWrap" hidden><label for="reqMessenger">Через какой мессенджер связаться?</label><input type="text" id="reqMessenger" placeholder="Например, Telegram или MAX"></div></div>
+              <div class="request-field full-width bb-no-call-field"><label class="bb-no-call-label"><input type="checkbox" id="reqNoCall"> Клиент просит не звонить</label><div id="reqMessengerWrap"><label for="reqMessenger">Предпочтительный мессенджер для связи</label><input type="text" id="reqMessenger" placeholder="Например, Telegram или MAX"></div></div>
             </div>
             <button type="button" class="btn" id="requestBtn" style="background:#3b82f6;margin-top:16px;">Сформировать комментарий для партнёра</button>
             <div class="result-box" id="reqResultBox" style="margin-top:20px;background:#fff;">
@@ -1891,10 +1942,219 @@ max-width:70ch;
     </section>
 
     <section id="tab-wahelp" class="tab-pane">
-      <div class="container script-content wahelp-navigator">
+      <div class="container script-content wh-navigator">
         <h1>Продажа интеграции «Wahelp»</h1>
-        <p class="section-subhead">Сценарий работы с клиентом и передача заявки партнёру.</p>
-        <div id="partnerRequestSlot-wahelp" class="partner-request-slot"></div>
+        <div class="wh-intro">
+          <div class="wh-intro__label">Цель разговора</div>
+          <p>Понять, как компания общается с клиентами, где теряются обращения и какие процессы можно упростить. Показать только те возможности Wahelp, которые связаны с задачами клиента.</p>
+          <div class="manager-says manager-says--standalone">«Хочу немного узнать, как сейчас у вас организована работа с обращениями. Возможно, найдём точки, где можно упростить работу команды или не терять потенциальных клиентов».</div>
+          <p class="wh-hint">Начните с открытого вопроса. Ниже можно отметить несколько направлений и раскрыть подходящие вопросы.</p>
+        </div>
+
+        <nav class="wh-stage-nav" aria-label="Этапы разговора с клиентом">
+          <button type="button" class="wh-stage-btn is-active" data-wh-stage="diagnosis" aria-pressed="true">1. Диагностика</button>
+          <button type="button" class="wh-stage-btn" data-wh-stage="presentation" aria-pressed="false">2. Презентация</button>
+          <button type="button" class="wh-stage-btn" data-wh-stage="objections" aria-pressed="false">3. Возражения</button>
+          <button type="button" class="wh-stage-btn" data-wh-stage="handoff" aria-pressed="false">4. Передача лида</button>
+        </nav>
+
+        <div class="wh-stage-panel" data-wh-panel="diagnosis">
+          <h2 class="h2-plain"><span class="stage-num">1</span> Выявление потребностей</h2>
+          <p class="wh-hint">Не задавайте все вопросы подряд. Выберите те, которые подходят ответам клиента.</p>
+          <div class="wh-needs-grid">
+            <label class="wh-need"><input type="checkbox" data-wh-need="channels"><span><strong>Много каналов общения</strong><small>Мессенджеры, сообщения и единое окно</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="inbox"><span><strong>Обращения теряются</strong><small>Контроль новых диалогов и скорости ответа</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="afterhours"><span><strong>Обращения вне графика</strong><small>Вечер, выходные и типовые вопросы</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="admin"><span><strong>Высокая нагрузка на администратора</strong><small>Рутина, переписки и повторяющиеся задачи</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="booking"><span><strong>Запись через переписку</strong><small>Подбор услуги, мастера и времени</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="repeat"><span><strong>Повторные продажи и лояльность</strong><small>Возврат клиентов, бонусы и рекомендации</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="analytics"><span><strong>Не хватает аналитики</strong><small>Конверсия обращений и работа сотрудников</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="funnel"><span><strong>Нет контроля этапов продажи</strong><small>Клиенты перестают отвечать или не записываются</small></span></label>
+            <label class="wh-need"><input type="checkbox" data-wh-need="campaigns"><span><strong>Рассылки и уведомления</strong><small>Напоминания, отзывы и сегментированные сообщения</small></span></label>
+          </div>
+          <div class="wh-empty" data-wh-empty>Отметьте потребности — ниже появятся вопросы для диагностики.</div>
+
+          <div class="wh-diagnostic-card" data-wh-diagnostic="channels" hidden>
+            <h3>Много каналов общения</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Через какие мессенджеры клиенты чаще всего обращаются к вам? Администратору приходится переключаться между приложениями?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Какие каналы используете регулярно?</li><li>Есть ли единая история переписки с клиентом?</li><li>Удобно ли контролировать все обращения?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Если переписки распределены по разным приложениям, покажите единое окно мессенджеров Wahelp.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="inbox" hidden>
+            <h3>Обращения теряются</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Бывает, что сообщение остаётся без ответа или к нему возвращаются слишком поздно?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Как руководитель понимает, что все обращения обработаны?</li><li>Можно ли увидеть скорость ответа сотрудников?</li><li>Как контролируете диалоги, в которых клиент перестал отвечать?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Подойдут единое окно, задачи по диалогам, аналитика и воронки продаж.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="afterhours" hidden>
+            <h3>Обращения вне графика</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Что происходит с сообщениями, которые поступают вечером, ночью или в выходные?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Клиенту приходится ждать начала рабочего дня?</li><li>Кто отвечает на типовые вопросы вне графика?</li><li>Бывают ли обращения, до которых команда уже не возвращается?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Можно обсудить чат-бота и ИИ-ассистента, который работает на основе базы знаний компании. Не обещайте, что он полностью заменит администратора.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="admin" hidden>
+            <h3>Высокая нагрузка на администратора</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Какие задачи отнимают у администратора больше всего времени помимо непосредственного общения с клиентами?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Много ли повторяющихся вопросов?</li><li>Сколько времени уходит на перенос информации между системами?</li><li>Какие действия хотелось бы автоматизировать в первую очередь?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Свяжите задачу с единым окном, автоматизацией типовых ответов, созданием задач и ИИ-инструментами.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="booking" hidden>
+            <h3>Запись через переписку</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Как сейчас клиент записывается, если обращается к вам в мессенджере?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Администратор вручную уточняет услугу, мастера и время?</li><li>Приходится ли переносить данные из переписки в YCLIENTS?</li><li>Как клиент узнаёт, что запись подтверждена?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Покажите сценарий чат-бота: выбор услуги, мастера и времени с передачей записи в журнал YCLIENTS.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="repeat" hidden>
+            <h3>Повторные продажи и лояльность</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Как вы возвращаете клиентов, которые давно не были у вас, и стимулируете повторные визиты?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Используете ли бонусные или накопительные карты?</li><li>Есть ли реферальная программа?</li><li>Как выбираете клиентов для персональных предложений?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Подойдут цифровые карты лояльности, реферальная программа и сегментированные рассылки.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="analytics" hidden>
+            <h3>Не хватает аналитики</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Можете понять, сколько обращений превращается в запись и как быстро сотрудники отвечают клиентам?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Отслеживаете ли конверсию из переписки в запись?</li><li>Видно ли количество диалогов и скорость ответа по сотрудникам?</li><li>Оцениваете ли результат рассылок?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Покажите отчёты по диалогам, конверсии, сотрудникам и результатам массовых рассылок.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="funnel" hidden>
+            <h3>Нет контроля этапов продажи</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Отслеживаете ли вы, на каком этапе клиент перестаёт отвечать или не доходит до записи?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Есть ли понятные этапы обработки обращения?</li><li>Получает ли сотрудник задачу, если клиенту нужно написать повторно?</li><li>Можно ли увидеть, сколько клиентов находится на каждом этапе?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Покажите воронки, автоматическое перемещение по этапам, триггерные сообщения и задачи.</p>
+          </div>
+          <div class="wh-diagnostic-card" data-wh-diagnostic="campaigns" hidden>
+            <h3>Рассылки и уведомления</h3>
+            <p class="wh-card-label">Основной вопрос</p>
+            <p>«Как сейчас напоминаете клиентам о визитах, собираете отзывы и сообщаете о предложениях?»</p>
+            <details><summary>Уточняющие вопросы</summary><ul><li>Отправляете ли сообщения по сегментам базы?</li><li>Какие каналы используете для уведомлений?</li><li>Можете оценить открытия, ответы и результат рассылки?</li></ul></details>
+            <p class="wh-card-label">На что обратить внимание</p>
+            <p>Подойдут шаблоны сообщений, сегментированные и каскадные рассылки. Важно учитывать согласия клиентов и требования законодательства.</p>
+          </div>
+
+          <div class="wh-branch">
+            <h3>Если клиент уже использует Бьюти Бот или другой сервис</h3>
+            <p>«Какие задачи он сейчас закрывает? Всё ли устраивает или есть направления, которых не хватает?»</p>
+            <h3>Если клиент не видит проблемы</h3>
+            <p>«Понимаю. А если посмотреть на повторные продажи, аналитику и работу с переписками — есть ли что-то, что хотелось бы упростить?»</p>
+          </div>
+          <div class="wh-actions"><button type="button" class="btn wh-primary-action" data-wh-go="presentation">Перейти к презентации →</button></div>
+        </div>
+
+        <div class="wh-stage-panel" data-wh-panel="presentation" hidden>
+          <h2 class="h2-plain"><span class="stage-num">2</span> Презентация подходящих возможностей</h2>
+          <p class="wh-hint">Выберите карточки, которые отвечают выявленным потребностям. Не нужно рассказывать обо всём сразу.</p>
+
+          <div class="wh-pitch-card">
+            <h3>1. Единое окно мессенджеров</h3>
+            <p>«Wahelp объединяет переписки из разных каналов в одном интерфейсе. Администратору не приходится постоянно переключаться между приложениями, а история общения с клиентом доступна в одном месте».</p>
+            <p class="wh-next-question">«Насколько полезно было бы видеть все обращения команды в одном окне? Или есть ещё задача, которую хотелось бы решить?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>2. Автоматизация обращений и записи</h3>
+            <p>«Чат-бот может отвечать на типовые вопросы, собирать информацию о запросе, квалифицировать обращение и передавать заинтересованного клиента менеджеру. В сценариях записи клиент может выбрать услугу, мастера и время, а данные попадут в журнал YCLIENTS».</p>
+            <p class="wh-next-question">«Какие вопросы или действия вы хотели бы автоматизировать в первую очередь?»</p>
+            <p class="wh-note">Чат-боты платные; дополнительные сценарии могут оплачиваться отдельно.</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>3. Воронки и контроль обращений</h3>
+            <p>«Можно выстроить путь клиента по этапам. Если человек перестал отвечать, диалог может перейти в этап, требующий внимания, а менеджер получит задачу. Так проще контролировать обращения, которые иначе могли бы затеряться».</p>
+            <p class="wh-next-question">«Было бы полезно видеть, на каком этапе находится каждый потенциальный клиент?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>4. Лояльность и повторные продажи</h3>
+            <p>«Wahelp поддерживает цифровые бонусные и штамп-карты в мессенджерах. Начисление и списание бонусов синхронизируются с кассой YCLIENTS, а клиент может получать уведомления об изменении баланса. Также можно использовать реферальную программу и сегментированные предложения».</p>
+            <p class="wh-next-question">«Какие инструменты возврата клиентов и лояльности были бы актуальны для вашего бизнеса?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>5. Аналитика</h3>
+            <p>«Платформа позволяет анализировать скорость ответов сотрудников, количество диалогов, конверсию из переписки в запись, этапы отказов и результаты рассылок. Можно лучше понимать, что происходит с обращениями и какие действия дают результат».</p>
+            <p class="wh-next-question">«Каких показателей вам сейчас не хватает для контроля работы команды и маркетинга?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>6. Инструменты искусственного интеллекта</h3>
+            <p>«В Wahelp есть ИИ-инструменты: ассистент, который может работать на основе базы знаний компании, ИИ-копирайтер для подготовки ответов и краткое содержание длинных переписок. Это может помочь сотрудникам быстрее ориентироваться в диалогах и обрабатывать обращения».</p>
+            <p class="wh-next-question">«Было бы полезно автоматизировать часть типовых ответов и быстрее разбирать длинные переписки?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>7. Связка с YCLIENTS</h3>
+            <p>«Wahelp получает данные о клиенте из YCLIENTS: имя, историю визитов, бонусный баланс и предпочтения. Можно создавать задачи по итогам переписки и синхронизировать статусы записей между системой и мессенджерами».</p>
+            <p class="wh-next-question">«Насколько важно, чтобы администратор видел историю клиента и договорённости в одном рабочем процессе?»</p>
+          </div>
+          <div class="wh-pitch-card">
+            <h3>8. Рассылки и уведомления</h3>
+            <p>«Можно отправлять сообщения по сегментам клиентской базы, использовать шаблоны для записей, напоминаний, сообщений после визита и запросов отзывов. Для каскадных рассылок предусмотрена последовательная отправка через разные каналы, а также инструменты учёта согласий».</p>
+            <p class="wh-next-question">«Какие сообщения вы хотели бы автоматизировать или отправлять отдельным группам клиентов?»</p>
+          </div>
+
+          <div class="wh-compare">
+            <h3>Если клиент сравнивает Wahelp и Бьюти Бот</h3>
+            <p>«Оба решения помогают автоматизировать коммуникации с клиентами и работают с YCLIENTS. Wahelp предлагает более широкий набор инструментов для управления переписками и продажами: единое окно мессенджеров, расширенную аналитику, воронки, цифровые карты лояльности, ИИ-копирайтер и саммари переписок».</p>
+            <p>«Поэтому вопрос не в том, какой продукт лучше вообще, а в том, каких возможностей вам сейчас не хватает. Если хотите сравнить оба решения или рассмотреть подключение обоих, можно организовать отдельные консультации».</p>
+          </div>
+          <div class="wh-branch">
+            <h3>Проверка интереса</h3>
+            <p>«Из того, что мы обсудили, какие возможности показались вам наиболее полезными? Что хотелось бы решить в первую очередь?»</p>
+          </div>
+          <div class="wh-actions"><button type="button" class="btn wh-primary-action" data-wh-go="objections">Перейти к реакции клиента →</button></div>
+        </div>
+
+        <div class="wh-stage-panel" data-wh-panel="objections" hidden>
+          <h2 class="h2-plain"><span class="stage-num">3</span> Работа с возражениями</h2>
+          <p class="wh-hint">Три последовательные попытки — не три одинаковых уговорa. Выясните причину, ответьте на неё и предложите подходящий следующий шаг. При ясном отказе не давите.</p>
+          <details class="wh-objection"><summary>«У нас уже есть Бьюти Бот»</summary><ol><li><strong>Выяснить, что уже работает.</strong> «Какие задачи вы сейчас решаете с его помощью? Всё ли устраивает?»</li><li><strong>Найти незакрытые потребности.</strong> «Есть ли задачи, которых сейчас не хватает — например, аналитика переписок, воронки, цифровая лояльность или единое окно мессенджеров?»</li><li><strong>Предложить сравнение без давления.</strong> «Можно попросить менеджера показать именно те возможности, которые могут быть полезны в вашем случае. Вы сравните решения и сами решите, есть ли смысл что-то менять или дополнять».</li></ol></details>
+          <details class="wh-objection"><summary>«У нас и так всё работает»</summary><ol><li><strong>Присоединиться и уточнить.</strong> «Это хорошо. А есть ли процессы, которые пока выполняются вручную, хотя их хотелось бы автоматизировать?»</li><li><strong>Проверить смежные задачи.</strong> «Например, возвращение клиентов, контроль обращений или аналитика. Есть ли среди них что-то, что хотелось бы упростить?»</li><li><strong>Предложить посмотреть без обязательств.</strong> «Можно просто посмотреть, какие варианты существуют. Консультация ни к чему не обязывает, зато поможет понять, есть ли возможность улучшить уже работающую систему».</li></ol></details>
+          <details class="wh-objection"><summary>«У нас мало обращений»</summary><ol><li><strong>Уточнить приоритет.</strong> «Вы хотели бы в будущем увеличить количество обращений или сейчас важнее качество обслуживания текущих клиентов?»</li><li><strong>Показать подходящие задачи.</strong> «Даже при небольшом потоке может быть полезна автоматизация напоминаний, повторных визитов и работы с клиентской базой».</li><li><strong>Не предлагать лишнего.</strong> «Можно посмотреть только те сценарии, которые подходят вашему объёму работы. Если существенной пользы не будет, подключать дополнительные инструменты необязательно».</li></ol></details>
+          <details class="wh-objection"><summary>«Администраторы и так справляются»</summary><ol><li><strong>Уточнить загрузку.</strong> «Отлично. А сколько времени уходит на повторяющиеся сообщения, подтверждения записей и напоминания?»</li><li><strong>Показать поддержку, а не замену.</strong> «Возможно, нет необходимости менять работу администратора. Некоторые процессы можно снять с него: автоматизировать уведомления, подтверждения и типовые ответы».</li><li><strong>Предложить разобрать конкретные задачи.</strong> «Можно посмотреть, какие именно задачи получится разгрузить без изменения привычного процесса работы команды».</li></ol></details>
+          <details class="wh-objection"><summary>«Это дорого»</summary><ol><li><strong>Выяснить причину.</strong> «Вы сравниваете с каким-то конкретным решением или пока не видите достаточной пользы?»</li><li><strong>Вернуться к ценности.</strong> «Давайте сначала определим, какие задачи действительно важны. Нет смысла подключать весь набор возможностей, если вам нужны только отдельные сценарии».</li><li><strong>Предложить консультацию.</strong> «У Wahelp есть тестовый период. Менеджер партнёра расскажет подробные условия на консультации, а вы сможете оценить, подходит ли решение».</li></ol></details>
+          <details class="wh-objection"><summary>«Не хотим ещё одну систему»</summary><ol><li><strong>Уточнить опасение.</strong> «Что именно вызывает опасение: обучение сотрудников, перенос данных или работа сразу в нескольких интерфейсах?»</li><li><strong>Показать связку.</strong> «Wahelp предназначен для объединения коммуникаций и интеграции с YCLIENTS. Часть информации о клиенте подтягивается из YCLIENTS, а задачи можно создавать по итогам переписки».</li><li><strong>Предложить демонстрацию.</strong> «Давайте попросим менеджера показать это на конкретном примере. Тогда вы оцените, упростит ли это процессы или добавит лишние действия».</li></ol></details>
+          <details class="wh-objection"><summary>«Нам нужно подумать»</summary><ol><li><strong>Выяснить, что останавливает.</strong> «Конечно. Подскажите, над чем именно хотите подумать: пока не видите необходимости, сомневаетесь в возможностях или хотите оценить условия?»</li><li><strong>Снять конкретный вопрос.</strong> «Если есть конкретный вопрос, давайте попробуем разобраться сейчас, чтобы вам было проще принять решение».</li><li><strong>Предложить следующий шаг.</strong> «Можно начать не с подключения, а с консультации. Менеджер покажет возможности и ответит на вопросы. Вы ничего не обязаны подключать после разговора».</li></ol></details>
+          <div class="wh-branch">
+            <h3>Если клиент прямо отказывается</h3>
+            <p>Не продолжайте убеждать. Поблагодарите за время и завершите разговор корректно. Не воспринимайте три попытки как обязательство спорить с клиентом.</p>
+          </div>
+          <div class="wh-actions"><button type="button" class="btn wh-primary-action" data-wh-go="handoff">Перейти к передаче лида →</button></div>
+        </div>
+
+        <div class="wh-stage-panel" data-wh-panel="handoff" hidden>
+          <h2 class="h2-plain"><span class="stage-num">4</span> Передача партнёру</h2>
+          <p class="wh-hint">Не называйте точные цены, скидки, количество месяцев в подарок и другие финансовые условия. Подробности сообщает менеджер Wahelp.</p>
+          <div class="manager-says manager-says--standalone">«У Wahelp есть тестовый период, а все подробности по условиям подключения и возможностям платформы менеджер расскажет вам во время консультации. Сама консультация вас ни к чему не обязывает. Но если есть вероятность, что мы сможем подобрать для вашего бизнеса более подходящее решение и помочь решить текущие задачи, — это замечательно! Когда вам было бы удобно принять звонок?»</div>
+          <div class="wh-branch">
+            <h3>Подтверждение передачи контакта</h3>
+            <p>«Тогда я передам ваш контакт партнёру. Он покажет продукт, доступные сценарии и условия. Когда вам удобно принять звонок?»</p>
+            <h3>Что важно уточнить</h3>
+            <ul><li>Имя контактного лица и актуальный телефон.</li><li>Удобную дату и временной интервал связи.</li><li>Предпочтительный мессенджер для связи.</li><li>Краткую потребность и контекст обращения.</li><li>ID филиала YCLIENTS.</li><li>Если клиент просит не звонить — обязательно зафиксировать это и указать мессенджер.</li></ul>
+          </div>
+          <div id="partnerRequestSlot-wahelp" class="partner-request-slot"></div>
+          <div class="wh-internal">
+            <h3>Внутренний порядок передачи заявки</h3>
+            <ol>
+              <li>Откройте <a href="https://wahelp.ru/add-partner-new" target="_blank" rel="noopener">форму регистрации лида Wahelp</a> и заполните её с личным промокодом.</li>
+              <li>В комментарии укажите задачу клиента, мессенджер и удобное время связи.</li>
+              <li>Для срочной заявки после регистрации продублируйте информацию в рабочем чате MAX «Wahelp.Cards x YCLIENTS». Чат не заменяет заявку.</li>
+              <li>Статус «Проект» означает вход клиента в тестовый период. Простая передача заявки ещё не является успешным результатом.</li>
+            </ol>
+            <p><a href="https://disk.yandex.ru/i/E9EZtTl81FCnPw" target="_blank" rel="noopener">Видеоинструкция по регистрации клиента в личном кабинете</a> — обязательна к просмотру.</p>
+          </div>
+          <div class="wh-actions"><button type="button" class="btn wh-secondary-action" data-wh-go="diagnosis">Вернуться к диагностике</button></div>
+        </div>
+
         <div class="partner-handoff-panel" data-partner-code="wahelp" hidden>
           <a class="partner-handoff-link" data-partner-link="wahelp" href="https://wahelp.ru/add-partner-new" target="_blank" rel="noopener">Передать лид в Wahelp</a>
           <div class="partner-code-line">
