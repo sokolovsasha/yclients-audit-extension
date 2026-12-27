@@ -1354,9 +1354,7 @@
         if (value) value.textContent = code;
         if (link && key === 'wahelp') link.href = 'https://wahelp.ru/add-partner-new';
         if (link && key === 'chatbot') {
-          const url = new URL('https://лк.бьютибот.рф/add_leads');
-          url.searchParams.set('acc_id', code);
-          link.href = url.toString();
+          link.setAttribute('href', 'https://лк.бьютибот.рф/add_leads?acc_id=' + encodeURIComponent(code));
         }
         if (copy) {
           copy.onclick = () => {
