@@ -415,7 +415,7 @@
 
     const tipsText = '🎯 Твоя цель в звонке: Подключить хотя бы одного мастера прямо сейчас. Чаевые для сотрудников не только помогают клиенту мотивировать команду, но и приносят тебе бонус за выполнение KPI по интеграциям!';
     const chatbotText = '🎯 Твоя цель в звонке: Передать контакт партнёру и вывести клиента на тестовый период Бьюти Бота. Подключение интеграции и старт тестового периода приносят тебе бонус за выполнение KPI по интеграциям!';
-    const tbankText = '🎯 Твоя цель в звонке: Не пытаться подключить эквайринг самому, а передать контакт клиента в финтех-отдел. Специалисты сделают всю работу, а ты получишь премию за успешно переданный лид!';
+    const tbankText = '🎯 Твоя цель в звонке: проверить, подходит ли клиент под бонус за открытие РКО, подготовить заявку и проконтролировать её выполнение.';
     const bqText = '🎯 Твоя цель в звонке: Передать контакт партнёру Beaunique через форму. Подключение BQ приносит бонус за выполнение KPI по интеграциям!';
 
     const tipsBtn = document.querySelector('.sidebar-item[data-tab="tips"]');
@@ -2028,4 +2028,74 @@ const data=[
   setStage('diagnosis');
   syncNeeds();
 })();
+/* Инструмент подключения РКО от Т-Банка — без автоматической отправки данных. */
+(function initTbankNavigator() {
+  const root = document.querySelector('#tab-tbank.tb-navigator');
+  if (!root) return;
+  const buttons = root.querySelectorAll('[data-tb-stage]');
+  const panels = root.querySelectorAll('[data-tb-panel]');
+  const setStage = (name) => {
+    panels.forEach((panel) => { panel.hidden = panel.dataset.tbPanel !== name; });
+    buttons.forEach((button) => {
+      const active = button.dataset.tbStage === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  };
+  buttons.forEach((button) => button.addEventListener('click', () => setStage(button.dataset.tbStage)));
+  root.querySelectorAll('[data-tb-go]').forEach((button) => button.addEventListener('click', () => setStage(button.dataset.tbGo)));
+
+  const business = root.querySelector('#tb-business-type');
+  const residency = root.querySelector('#tb-residency');
+  const status = root.querySelector('#tb-client-status');
+  const formerClosed = root.querySelector('#tb-former-closed');
+  const result = root.querySelector('#tb-eligibility');
+  function checkEligibility() {
+    const type = business.value;
+    const resident = residency.value;
+    const client = status.value;
+    const closed = formerClosed.checked;
+    let message = 'Заполните форму: форма бизнеса, резидентство и история отношений с Т-Банком.';
+    let ok = null;
+    if (type && resident && client) {
+      if (type === 'Самозанятый без ИП') { ok = false; message = 'Не подходит: самозанятый без статуса ИП не может открыть расчётный счёт по этой схеме.'; }
+      else if (resident === 'no') { ok = false; message = 'Не подходит: по текущим условиям предложение действует для резидентов РФ.'; }
+      else if (client === 'current') { ok = false; message = 'Не подходит под бонус: у клиента уже открыт счёт в Т-Банке.'; }
+      else if (client === 'former' && !closed) { ok = null; message = 'Уточните и подтвердите, что прежний счёт действительно закрыт. После этого бывший клиент подходит под бонус.'; }
+      else { ok = true; message = client === 'former' ? 'Подходит под бонус: бывший клиент закрыл счёт и возвращается в Т-Банк.' : 'Предварительно подходит под бонус: новый клиент Т-Банка.'; }
+    }
+    result.textContent = message;
+    result.classList.toggle('is-ok', ok === true);
+    result.classList.toggle('is-no', ok === false);
+    formerClosed.disabled = client !== 'former';
+  }
+  [business, residency, status, formerClosed].forEach((el) => el.addEventListener('change', checkEligibility));
+  checkEligibility();
+
+  const fields = ['tb-company','tb-inn','tb-contact','tb-phone','tb-branch','tb-manager'];
+  const output = root.querySelector('#tb-lead-output');
+  function buildLead() {
+    const labels = ['Компания / ИП','ИНН','Контактное лицо','Телефон','Филиал / ID YCLIENTS','Менеджер'];
+    const values = fields.map((id) => root.querySelector('#'+id).value.trim());
+    output.value = ['Заявка в Т-Банк — РКО', 'Продукт: Расчётный счёт (РКО)', ...labels.map((label,i) => label+': '+(values[i] || 'не заполнено'))].join('\n');
+    return output.value;
+  }
+  const buildButton = root.querySelector('#tb-build-lead');
+  const copyButton = root.querySelector('#tb-copy-lead');
+  if (buildButton) buildButton.addEventListener('click', buildLead);
+  if (copyButton) copyButton.addEventListener('click', async () => {
+    const value = output.value || buildLead();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+      else { output.focus(); output.select(); document.execCommand('copy'); }
+      copyButton.textContent = 'Скопировано';
+      window.setTimeout(() => { copyButton.textContent = 'Копировать данные'; }, 1800);
+    } catch (error) {
+      output.focus(); output.select();
+      copyButton.textContent = 'Выделите текст и скопируйте';
+    }
+  });
+  setStage('check');
+})();
+
 })();
