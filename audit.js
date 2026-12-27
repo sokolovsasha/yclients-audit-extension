@@ -2049,6 +2049,52 @@ const data=[
   setStage('diagnosis');
   syncNeeds();
 })();
+/* Навигатор диалога BQ — изолирован от остальных вкладок. */
+(function initBqNavigator() {
+  const root = document.querySelector('#tab-bq .bq-navigator');
+  if (!root) return;
+
+  const stageButtons = root.querySelectorAll('[data-bq-stage]');
+  const panels = root.querySelectorAll('[data-bq-panel]');
+  const needInputs = root.querySelectorAll('[data-bq-need]');
+  const diagnosticCards = root.querySelectorAll('[data-bq-diagnostic]');
+  const emptyState = root.querySelector('[data-bq-empty]');
+
+  function setStage(name) {
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.bqPanel !== name;
+    });
+    stageButtons.forEach((button) => {
+      const active = button.dataset.bqStage === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncNeeds() {
+    const selected = new Set(
+      Array.from(needInputs)
+        .filter((input) => input.checked)
+        .map((input) => input.dataset.bqNeed)
+    );
+    diagnosticCards.forEach((card) => {
+      card.hidden = !selected.has(card.dataset.bqDiagnostic);
+    });
+    if (emptyState) emptyState.hidden = selected.size > 0;
+  }
+
+  stageButtons.forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.bqStage));
+  });
+  root.querySelectorAll('[data-bq-go]').forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.bqGo));
+  });
+  needInputs.forEach((input) => input.addEventListener('change', syncNeeds));
+
+  setStage('diagnosis');
+  syncNeeds();
+})();
+
 /* Инструмент подключения РКО от Т-Банка — без автоматической отправки данных. */
 (function initTbankNavigator() {
   const root = document.querySelector('#tab-tbank .tb-navigator');
