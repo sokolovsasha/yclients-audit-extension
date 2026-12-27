@@ -1367,6 +1367,16 @@ max-width:70ch;
 #tab-tbank .tb-objection{padding:14px 16px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-white);margin:12px 0}
 #tab-tbank .tb-objection summary{font-weight:700;cursor:pointer}#tab-tbank .tb-objection p{line-height:1.55;margin:12px 0 0}
 @media(max-width:700px){#tab-tbank .tb-form-grid,#tab-tbank .tb-two-col{grid-template-columns:1fr}#tab-tbank .tb-field-wide{grid-column:auto}#tab-tbank .tb-stage-btn{flex:1 1 auto}}
+
+/* Уточнение интерфейса проверки клиента Т-Банка */
+#tab-tbank .tb-intro .tb-note{padding:0;margin-top:10px;border:0;border-radius:0;background:transparent;color:var(--text-muted)!important}
+#tab-tbank .tb-question{margin:14px 0 20px;line-height:1.55}
+#tab-tbank .tb-radio-group{display:flex;flex-direction:column;gap:10px;min-width:0;margin:0;padding:14px 16px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-white)}
+#tab-tbank .tb-radio-group legend{padding:0 5px;font-weight:700}
+#tab-tbank .tb-radio-group label{display:flex;flex-direction:row;align-items:flex-start;gap:9px;font-weight:400;font-size:14px;cursor:pointer}
+#tab-tbank .tb-radio-group input[type="radio"]{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent)}
+#tab-tbank #tb-former-closed-wrap[hidden]{display:none!important}
+#tab-tbank #tb-former-closed-wrap{display:flex;flex-direction:row;align-items:center;gap:9px;padding:12px 14px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-body);font-weight:500}
 </style>
 </head>
 <body>
@@ -1681,7 +1691,6 @@ max-width:70ch;
       <div class="container script-content tb-navigator">
         <h1>РКО от Т-Банка</h1>
         <div class="tb-intro">
-          <strong>Инструмент подключения клиента</strong>
           <p>Проведите клиента по этапам: проверьте право на бонус, расскажите об РКО, подготовьте заявку и проконтролируйте выполнение условий.</p>
           <p class="tb-note">Бонус 10 000 ₽ на продление YCLIENTS — после подключения РКО, оплаты от 3 000 ₽ и подтверждения условий банком.</p>
         </div>
@@ -1697,31 +1706,29 @@ max-width:70ch;
 
         <div class="tb-stage-panel" data-tb-panel="check">
           <h2 class="h2-plain"><span class="stage-num">1</span> Проверка клиента</h2>
-          <div class="section-subhead">Сначала убедитесь, что клиент подходит под акцию. Действующий клиент с открытым счётом бонус не получает.</div>
+          <p class="tb-question">«Подскажите, пожалуйста, у вас сейчас есть открытый расчётный счёт в Т-Банке или вы раньше обслуживались там, но закрыли счёт?»</p>
           <div class="tb-form-grid">
-            <label>Форма бизнеса
-              <select id="tb-business-type">
-                <option value="">Выберите</option><option>ИП</option><option>ООО</option><option>АО</option><option>Самозанятый без ИП</option>
-              </select>
-            </label>
-            <label>Резидентство
-              <select id="tb-residency"><option value="">Выберите</option><option value="yes">Резидент РФ</option><option value="no">Не резидент РФ</option></select>
-            </label>
-            <label class="tb-field-wide">История отношений с Т-Банком
-              <select id="tb-client-status">
-                <option value="">Выберите</option>
-                <option value="new">Новый клиент — никогда не было счёта</option>
-                <option value="former">Бывший клиент — счёт закрыт</option>
-                <option value="current">Действующий клиент — счёт открыт</option>
-              </select>
-            </label>
-            <label class="tb-check tb-field-wide"><input type="checkbox" id="tb-former-closed"> Для бывшего клиента подтверждено, что прежний счёт закрыт</label>
+            <fieldset class="tb-radio-group">
+              <legend>Форма бизнеса</legend>
+              <label><input type="radio" name="tb-business-type" value="ИП"> ИП</label>
+              <label><input type="radio" name="tb-business-type" value="ООО"> ООО</label>
+              <label><input type="radio" name="tb-business-type" value="АО"> АО</label>
+              <label><input type="radio" name="tb-business-type" value="Самозанятый без ИП"> Самозанятый без ИП</label>
+            </fieldset>
+            <fieldset class="tb-radio-group">
+              <legend>Резидентство</legend>
+              <label><input type="radio" name="tb-residency" value="yes"> Резидент РФ</label>
+              <label><input type="radio" name="tb-residency" value="no"> Не резидент РФ</label>
+            </fieldset>
+            <fieldset class="tb-radio-group tb-field-wide">
+              <legend>История отношений с Т-Банком</legend>
+              <label><input type="radio" name="tb-client-status" value="new"> Новый клиент — счёта раньше не было</label>
+              <label><input type="radio" name="tb-client-status" value="former"> Бывший клиент — прежний счёт закрыт</label>
+              <label><input type="radio" name="tb-client-status" value="current"> Действующий клиент — счёт открыт</label>
+            </fieldset>
+            <label class="tb-check tb-field-wide" id="tb-former-closed-wrap" hidden><input type="checkbox" id="tb-former-closed" disabled> Подтверждаю, что прежний счёт закрыт</label>
           </div>
-          <div id="tb-eligibility" class="tb-result" role="status" aria-live="polite">Заполните поля, чтобы проверить возможность участия в акции.</div>
-          <div class="tb-script">
-            <strong>Вопрос клиенту</strong>
-            <p>«Подскажите, пожалуйста, у вас сейчас есть открытый расчётный счёт в Т-Банке или вы раньше обслуживались там, но закрыли счёт?»</p>
-          </div>
+          <div id="tb-eligibility" class="tb-result" role="status" aria-live="polite">Выберите варианты, чтобы проверить возможность участия в акции.</div>
           <button type="button" class="btn" data-tb-go="offer">Перейти к офферу</button>
         </div>
 
