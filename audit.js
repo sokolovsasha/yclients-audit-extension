@@ -414,11 +414,13 @@
     }
 
     const tipsText = '🎯 Твоя цель в звонке: Подключить хотя бы одного мастера прямо сейчас. Чаевые для сотрудников не только помогают клиенту мотивировать команду, но и приносят тебе бонус за выполнение KPI по интеграциям!';
+    const wahelpText = '🎯 Твоя цель в звонке: Передать контакт партнёру и вывести клиента на тестовый период Wahelp. Подключение интеграции и старт тестового периода приносят тебе бонус за выполнение KPI по интеграциям!';
     const chatbotText = '🎯 Твоя цель в звонке: Передать контакт партнёру и вывести клиента на тестовый период Бьюти Бота. Подключение интеграции и старт тестового периода приносят тебе бонус за выполнение KPI по интеграциям!';
     const tbankText = '🎯 Твоя цель в звонке: проверить, подходит ли клиент под бонус за открытие РКО, подготовить заявку и проконтролировать её выполнение.';
     const bqText = '🎯 Твоя цель в звонке: Передать контакт партнёру Beaunique через форму. Подключение BQ приносит бонус за выполнение KPI по интеграциям!';
 
     const tipsBtn = document.querySelector('.sidebar-item[data-tab="tips"]');
+    const wahelpBtn = document.querySelector('.sidebar-item[data-tab="wahelp"]');
     const chatbotBtn = document.querySelector('.sidebar-item[data-tab="chatbot"]');
     const tbankBtn = document.querySelector('.sidebar-item[data-tab="tbank"]');
     const bqBtn = document.querySelector('.sidebar-item[data-tab="bq"]');
@@ -432,6 +434,7 @@
     }
 
     bind(tipsBtn, tipsText);
+    bind(wahelpBtn, wahelpText);
     bind(chatbotBtn, chatbotText);
     bind(tbankBtn, tbankText);
     bind(bqBtn, bqText);
