@@ -3,9 +3,14 @@
 const DEFAULTS = {
   partnerIntegrations: {
     tbank: true,
+    wahelp: true,
     chatbot: true,
     bq: true,
     tips: true
+  },
+  partnerPromoCodes: {
+    wahelp: '',
+    chatbot: ''
   },
   sunaDisableEddy: false,
   amoCatEnabled: true,
@@ -44,6 +49,10 @@ function loadSettings() {
       partnerIntegrations: {
         ...DEFAULTS.partnerIntegrations,
         ...(r.partnerIntegrations && typeof r.partnerIntegrations === 'object' ? r.partnerIntegrations : {})
+      },
+      partnerPromoCodes: {
+        ...DEFAULTS.partnerPromoCodes,
+        ...(r.partnerPromoCodes && typeof r.partnerPromoCodes === 'object' ? r.partnerPromoCodes : {})
       }
     };
     renderUI();
@@ -57,7 +66,10 @@ function saveSettings() {
 
 function renderUI() {
   document.getElementById('set-partner-tbank').checked = state.partnerIntegrations.tbank !== false;
+  document.getElementById('set-partner-wahelp').checked = state.partnerIntegrations.wahelp !== false;
   document.getElementById('set-partner-chatbot').checked = state.partnerIntegrations.chatbot !== false;
+  document.getElementById('set-partner-wahelp-code').value = state.partnerPromoCodes.wahelp || '';
+  document.getElementById('set-partner-chatbot-code').value = state.partnerPromoCodes.chatbot || '';
   document.getElementById('set-partner-bq').checked = state.partnerIntegrations.bq !== false;
   document.getElementById('set-partner-tips').checked = state.partnerIntegrations.tips !== false;
   document.getElementById('set-disable-eddy').checked = !!state.sunaDisableEddy;
@@ -146,10 +158,21 @@ function updatePreview() {
   </style><p>${html}</p>`;
 }
 
-['tbank', 'chatbot', 'bq', 'tips'].forEach((key) => {
+['tbank', 'wahelp', 'chatbot', 'bq', 'tips'].forEach((key) => {
   const input = document.getElementById('set-partner-' + key);
   input.addEventListener('change', (e) => {
     state.partnerIntegrations[key] = e.target.checked;
+    saveSettings();
+  });
+});
+
+[
+  ['wahelp', 'set-partner-wahelp-code'],
+  ['chatbot', 'set-partner-chatbot-code']
+].forEach(([key, id]) => {
+  const input = document.getElementById(id);
+  input.addEventListener('input', (e) => {
+    state.partnerPromoCodes[key] = e.target.value.trim();
     saveSettings();
   });
 });
