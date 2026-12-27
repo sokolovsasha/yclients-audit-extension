@@ -1214,6 +1214,17 @@ max-width:70ch;
 @media(max-width:560px){#tab-presentation .presentation-v2 .objections-section-nav{grid-template-columns:minmax(0,1fr)}#tab-presentation .presentation-v2 .problem-item{justify-content:flex-start}#tab-presentation .presentation-v2 .problem{white-space:normal;text-align:left;justify-content:flex-start}#tab-presentation .presentation-v2 .soltop{align-items:flex-start;flex-direction:column}#tab-presentation .presentation-v2 .chatgrid{grid-template-columns:1fr}}
 
 
+/* --- Partner lead handoff --- */
+.partner-handoff-panel { margin-top: 16px; padding: 16px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-white); }
+.partner-handoff-panel[hidden] { display: none !important; }
+.partner-handoff-link { color: var(--accent); font-weight: 700; text-decoration: none; }
+.partner-handoff-link:hover { text-decoration: underline; }
+.partner-code-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.partner-code-line strong { padding: 6px 10px; border-radius: 7px; background: var(--bg-body); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.partner-code-copy { border: 1px solid var(--border-color); border-radius: 8px; padding: 7px 10px; background: var(--bg-white); color: var(--text-main); font: inherit; font-size: 13px; cursor: pointer; }
+.partner-code-copy:hover { border-color: var(--accent); color: var(--accent); }
+.partner-request-slot { width: 100%; }
+
 /* --- Beauty Bot conversation navigator --- */
 #tab-chatbot .bb-intro { max-width: 760px; }
 #tab-chatbot .bb-intro__label, #tab-chatbot .bb-card-label { color: var(--text-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 14px 0 6px; }
