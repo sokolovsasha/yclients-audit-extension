@@ -64,6 +64,24 @@
   .partner-setting .row { margin-bottom: 8px; }
   .partner-code-label { display: block; color: var(--text2); font-size: 13px; margin-bottom: 6px; }
   .partner-code-input { width: 100%; }
+  .partner-integrations-list { display: flex; flex-direction: column; gap: 2px; }
+  .partner-sort-item { padding: 2px 0 8px; border-radius: 9px; transition: background .15s, opacity .15s; }
+  .partner-sort-item .row { margin-bottom: 8px; }
+  .partner-sort-item:last-child { padding-bottom: 0; }
+  .partner-sort-item.is-dragging { opacity: .4; }
+  .partner-sort-item.is-drop-target { background: var(--accent-25); }
+  .drag-handle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; min-width: 24px; color: var(--text2); cursor: grab;
+    font-size: 24px; line-height: 1; letter-spacing: -3px; user-select: none;
+    touch-action: none;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  .drag-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .partner-sort-item .row-label { min-width: 0; }
+  @media (max-width: 520px) {
+    .partner-sort-item .row { gap: 10px; }
+  }
   
   /* Toggle */
   .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; cursor: pointer; }
@@ -131,34 +149,47 @@
 
   <div class="card">
     <h2>Партнёрские интеграции</h2>
-    <p class="desc">Выберите, какие интеграции показывать в боковой панели чек-листа. Настройки сохраняются только в этом браузере и никуда не передаются.</p>
-    <div class="row">
-      <div><div class="row-label">Эквайринг от Т-Банка</div></div>
-      <label class="toggle"><input type="checkbox" id="set-partner-tbank"><span class="toggle-track"></span></label>
-    </div>
-    <div class="partner-setting">
-      <div class="row">
-        <div><div class="row-label">Wahelp</div></div>
-        <label class="toggle"><input type="checkbox" id="set-partner-wahelp"><span class="toggle-track"></span></label>
+    <p class="desc">Выберите, какие интеграции показывать в боковой панели чек-листа. Перетаскивайте пункты за шесть точек, чтобы изменить их порядок. Настройки сохраняются только в этом браузере и никуда не передаются.</p>
+    <div id="partner-integrations-list" class="partner-integrations-list">
+      <div class="partner-setting partner-sort-item" data-partner-item="tbank">
+        <div class="row">
+          <span class="drag-handle" aria-label="Перетащить РКО от Т-Банка" title="Перетащить">⠿</span>
+          <div class="row-label">РКО от Т-Банка</div>
+          <label class="toggle"><input type="checkbox" id="set-partner-tbank"><span class="toggle-track"></span></label>
+        </div>
       </div>
-      <label class="partner-code-label" for="set-partner-wahelp-code">Промокод Wahelp</label>
-      <input type="text" id="set-partner-wahelp-code" class="partner-code-input" placeholder="Введите промокод Wahelp" autocomplete="off" spellcheck="false">
-    </div>
-    <div class="partner-setting">
-      <div class="row">
-        <div><div class="row-label">Бьюти Бот</div></div>
-        <label class="toggle"><input type="checkbox" id="set-partner-chatbot"><span class="toggle-track"></span></label>
+      <div class="partner-setting partner-sort-item" data-partner-item="wahelp">
+        <div class="row">
+          <span class="drag-handle" aria-label="Перетащить Wahelp" title="Перетащить">⠿</span>
+          <div class="row-label">Wahelp</div>
+          <label class="toggle"><input type="checkbox" id="set-partner-wahelp"><span class="toggle-track"></span></label>
+        </div>
+        <label class="partner-code-label" for="set-partner-wahelp-code">Промокод Wahelp</label>
+        <input type="text" id="set-partner-wahelp-code" class="partner-code-input" placeholder="Введите промокод Wahelp" autocomplete="off" spellcheck="false">
       </div>
-      <label class="partner-code-label" for="set-partner-chatbot-code">Промокод Бьюти Бот</label>
-      <input type="text" id="set-partner-chatbot-code" class="partner-code-input" placeholder="Введите промокод Бьюти Бот" autocomplete="off" spellcheck="false">
-    </div>
-    <div class="row">
-      <div><div class="row-label">BQ (Beaunique)</div></div>
-      <label class="toggle"><input type="checkbox" id="set-partner-bq"><span class="toggle-track"></span></label>
-    </div>
-    <div class="row">
-      <div><div class="row-label">Чаевые для сотрудников</div></div>
-      <label class="toggle"><input type="checkbox" id="set-partner-tips"><span class="toggle-track"></span></label>
+      <div class="partner-setting partner-sort-item" data-partner-item="chatbot">
+        <div class="row">
+          <span class="drag-handle" aria-label="Перетащить Бьюти Бот" title="Перетащить">⠿</span>
+          <div class="row-label">Бьюти Бот</div>
+          <label class="toggle"><input type="checkbox" id="set-partner-chatbot"><span class="toggle-track"></span></label>
+        </div>
+        <label class="partner-code-label" for="set-partner-chatbot-code">Промокод Бьюти Бот</label>
+        <input type="text" id="set-partner-chatbot-code" class="partner-code-input" placeholder="Введите промокод Бьюти Бот" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="partner-setting partner-sort-item" data-partner-item="bq">
+        <div class="row">
+          <span class="drag-handle" aria-label="Перетащить BQ (Beaunique)" title="Перетащить">⠿</span>
+          <div class="row-label">BQ (Beaunique)</div>
+          <label class="toggle"><input type="checkbox" id="set-partner-bq"><span class="toggle-track"></span></label>
+        </div>
+      </div>
+      <div class="partner-setting partner-sort-item" data-partner-item="tips">
+        <div class="row">
+          <span class="drag-handle" aria-label="Перетащить Чаевые для сотрудников" title="Перетащить">⠿</span>
+          <div class="row-label">Чаевые для сотрудников</div>
+          <label class="toggle"><input type="checkbox" id="set-partner-tips"><span class="toggle-track"></span></label>
+        </div>
+      </div>
     </div>
   </div>
 
