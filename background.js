@@ -6,7 +6,7 @@ function getYclientsData() {
     id: null, active: null, sleeping: null, licenseEnd: null, 
     registrationDate: null, dealName: null, ownerName: null, 
     ownerPhone: null, city: null, timezone: null, category: null, 
-    implResume: null 
+    implResume: null, additionalComments: null 
   };
 
   // 1. Получаем название сделки
@@ -55,6 +55,47 @@ function getYclientsData() {
           const hidden = field.querySelector('.js-text-input-textarea-value');
           if (hidden && hidden.textContent.trim()) {
             data.implResume = hidden.textContent.trim();
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Получаем «Дополнительные комментарии» (по аналогии с «Резюме внедрения»)
+  let commentsTa = document.querySelector('textarea[name="CFV[447799]"]');
+  if (commentsTa && commentsTa.value.trim()) {
+    data.additionalComments = commentsTa.value.trim();
+  }
+
+  if (!data.additionalComments) {
+    const commentsField = document.querySelector('.linked-form__field[data-id="447799"]');
+    if (commentsField) {
+      const ta = commentsField.querySelector('textarea');
+      if (ta && ta.value.trim()) {
+        data.additionalComments = ta.value.trim();
+      } else {
+        const hidden = commentsField.querySelector('.js-text-input-textarea-value');
+        if (hidden && hidden.textContent.trim()) {
+          data.additionalComments = hidden.textContent.trim();
+        }
+      }
+    }
+  }
+
+  if (!data.additionalComments) {
+    for (const label of labels) {
+      if (label.textContent.trim().toLowerCase().includes('дополнительные комментарии')) {
+        const field = label.closest('.linked-form__field');
+        if (field) {
+          const ta = field.querySelector('textarea');
+          if (ta && ta.value.trim()) {
+            data.additionalComments = ta.value.trim();
+            break;
+          }
+          const hidden = field.querySelector('.js-text-input-textarea-value');
+          if (hidden && hidden.textContent.trim()) {
+            data.additionalComments = hidden.textContent.trim();
             break;
           }
         }
@@ -124,6 +165,7 @@ function buildAuditUrl(data) {
   if (data.timezone) url += `&tz=${encodeURIComponent(data.timezone)}`;
   if (data.category) url += `&category=${encodeURIComponent(data.category)}`;
   if (data.implResume) url += `&implResume=${encodeURIComponent(data.implResume)}`;
+  if (data.additionalComments) url += `&additionalComments=${encodeURIComponent(data.additionalComments)}`;
   return url;
 }
 
