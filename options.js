@@ -8,6 +8,7 @@ const DEFAULTS = {
     bq: true,
     tips: true
   },
+  partnerIntegrationOrder: ['tbank', 'wahelp', 'chatbot', 'bq', 'tips'],
   partnerPromoCodes: {
     wahelp: '',
     chatbot: ''
@@ -41,6 +42,85 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+const PARTNER_KEYS = ['tbank', 'wahelp', 'chatbot', 'bq', 'tips'];
+
+function normalizePartnerOrder(order) {
+  const saved = Array.isArray(order) ? order.filter((key) => PARTNER_KEYS.includes(key)) : [];
+  return [...new Set([...saved, ...PARTNER_KEYS])];
+}
+
+function renderPartnerOrder() {
+  const list = document.getElementById('partner-integrations-list');
+  if (!list) return;
+  const items = new Map(
+    Array.from(list.querySelectorAll('[data-partner-item]')).map((item) => [item.dataset.partnerItem, item])
+  );
+  normalizePartnerOrder(state.partnerIntegrationOrder).forEach((key) => {
+    const item = items.get(key);
+    if (item) list.appendChild(item);
+  });
+}
+
+function initPartnerSorting() {
+  const list = document.getElementById('partner-integrations-list');
+  if (!list) return;
+  let dragged = null;
+
+  function persistOrder() {
+    state.partnerIntegrationOrder = Array.from(list.querySelectorAll('[data-partner-item]'))
+      .map((item) => item.dataset.partnerItem);
+    saveSettings();
+  }
+
+  list.querySelectorAll('.drag-handle').forEach((handle) => {
+    handle.setAttribute('draggable', 'true');
+    handle.setAttribute('tabindex', '0');
+    handle.setAttribute('role', 'button');
+    handle.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      const item = handle.closest('[data-partner-item]');
+      const sibling = event.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+      if (!sibling) return;
+      if (event.key === 'ArrowUp') list.insertBefore(item, sibling);
+      else list.insertBefore(sibling, item);
+      persistOrder();
+      handle.focus();
+    });
+    handle.addEventListener('dragstart', (event) => {
+      dragged = handle.closest('[data-partner-item]');
+      if (!dragged) return;
+      dragged.classList.add('is-dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', dragged.dataset.partnerItem);
+    });
+    handle.addEventListener('dragend', () => {
+      if (dragged) dragged.classList.remove('is-dragging');
+      list.querySelectorAll('.is-drop-target').forEach((item) => item.classList.remove('is-drop-target'));
+      dragged = null;
+    });
+  });
+
+  list.addEventListener('dragover', (event) => {
+    if (!dragged) return;
+    event.preventDefault();
+    const target = event.target.closest('[data-partner-item]');
+    if (!target || target === dragged) return;
+    const rect = target.getBoundingClientRect();
+    const after = event.clientY > rect.top + rect.height / 2;
+    list.querySelectorAll('.is-drop-target').forEach((item) => item.classList.remove('is-drop-target'));
+    target.classList.add('is-drop-target');
+    list.insertBefore(dragged, after ? target.nextElementSibling : target);
+  });
+
+  list.addEventListener('drop', (event) => {
+    if (!dragged) return;
+    event.preventDefault();
+    list.querySelectorAll('.is-drop-target').forEach((item) => item.classList.remove('is-drop-target'));
+    persistOrder();
+  });
+}
+
 function loadSettings() {
   chrome.storage.local.get(DEFAULTS, (r) => {
     state = {
@@ -53,7 +133,8 @@ function loadSettings() {
       partnerPromoCodes: {
         ...DEFAULTS.partnerPromoCodes,
         ...(r.partnerPromoCodes && typeof r.partnerPromoCodes === 'object' ? r.partnerPromoCodes : {})
-      }
+      },
+      partnerIntegrationOrder: normalizePartnerOrder(r.partnerIntegrationOrder)
     };
     renderUI();
   });
@@ -65,6 +146,7 @@ function saveSettings() {
 }
 
 function renderUI() {
+  renderPartnerOrder();
   document.getElementById('set-partner-tbank').checked = state.partnerIntegrations.tbank !== false;
   document.getElementById('set-partner-wahelp').checked = state.partnerIntegrations.wahelp !== false;
   document.getElementById('set-partner-chatbot').checked = state.partnerIntegrations.chatbot !== false;
@@ -242,4 +324,5 @@ document.getElementById('ban-excl-chips').addEventListener('click', (e) => {
   }
 });
 
+initPartnerSorting();
 loadSettings();
