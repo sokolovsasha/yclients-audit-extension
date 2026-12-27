@@ -1440,7 +1440,7 @@
         `Предпочтительный мессенджер: ${messenger}.\n` +
         `Потребность и контекст: ${context}.`;
 
-      if (yclientsId) text += `\nID филиала: ${yclientsId}`;
+      text += `\nID филиала: ${val('reqId') || yclientsId || '[ID филиала]'}`;
       if (noCall && noCall.checked) {
         text += `\n\nКЛИЕНТ ПРОСИТ НЕ ЗВОНИТЬ. Связаться через ${messenger}.`;
       }
