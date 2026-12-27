@@ -1279,6 +1279,8 @@
     const resultBox = document.getElementById('reqResultBox');
     const resultText = document.getElementById('reqResultText');
     const reqId = document.getElementById('reqId');
+    const noCall = document.getElementById('reqNoCall');
+    const messengerWrap = document.getElementById('reqMessengerWrap');
     if (!btn || !resultBox || !resultText) return;
 
     if (reqId) reqId.value = yclientsId || '';
@@ -1288,13 +1290,19 @@
       return el ? el.value.trim() : '';
     }
 
+    if (noCall && messengerWrap) {
+      const syncMessengerField = () => { messengerWrap.hidden = !noCall.checked; };
+      noCall.addEventListener('change', syncMessengerField);
+      syncMessengerField();
+    }
+
     function buildRequest() {
       const task     = '[задача]';
       const service  = '[сервис / не использует бот]';
       const interest = '[возврат клиентов / повторная запись / отзывы / рассылки / другое]';
-      const date     = val('reqDate')    || '[дата]';
-      const time     = val('reqTime')    || '[время]';
-      const name     = val('reqName')    || ownerFirstName || '[имя]';
+      const date     = val('reqDate') || '[дата]';
+      const time     = val('reqTime') || '[время]';
+      const name     = val('reqName') || ownerFirstName || '[имя]';
       const context  = val('reqContext') || '[кратко]';
       const phone    = val('reqPhone');
 
@@ -1308,6 +1316,9 @@
 
       if (phone) text += `\n\nТелефон: ${phone}`;
       if (yclientsId) text += `\nID филиала: ${yclientsId}`;
+      if (noCall && noCall.checked) {
+        text += `\n\nНе звонить; связаться через ${val('reqMessenger') || '[мессенджер]'}.`;
+      }
 
       return text;
     }
@@ -1805,4 +1816,50 @@ const data=[
     render();
 })();
 
+
+/* Навигатор диалога Бьюти Бот — изолирован от остальных вкладок. */
+(function initChatbotNavigator() {
+  const root = document.querySelector('#tab-chatbot .bb-navigator');
+  if (!root) return;
+
+  const stageButtons = root.querySelectorAll('[data-bb-stage]');
+  const panels = root.querySelectorAll('[data-bb-panel]');
+  const needInputs = root.querySelectorAll('[data-bb-need]');
+  const topicCards = root.querySelectorAll('[data-bb-topic]');
+  const emptyState = root.querySelector('[data-bb-empty]');
+
+  function setStage(name) {
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.bbPanel !== name;
+    });
+    stageButtons.forEach((button) => {
+      const active = button.dataset.bbStage === name;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncNeeds() {
+    const selected = new Set(
+      Array.from(needInputs).filter((input) => input.checked).map((input) => input.dataset.bbNeed)
+    );
+    topicCards.forEach((card) => {
+      card.hidden = !selected.has(card.dataset.bbTopic);
+    });
+    if (emptyState) emptyState.hidden = selected.size > 0;
+  }
+
+  stageButtons.forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.bbStage));
+  });
+
+  root.querySelectorAll('[data-bb-go]').forEach((button) => {
+    button.addEventListener('click', () => setStage(button.dataset.bbGo));
+  });
+
+  needInputs.forEach((input) => input.addEventListener('change', syncNeeds));
+
+  setStage('diagnosis');
+  syncNeeds();
+})();
 })();
