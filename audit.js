@@ -439,6 +439,51 @@
     window.addEventListener('scroll', hideTooltip, true);
   })();
 
+  (function initPartnerIntegrations() {
+    const defaults = {
+      tbank: true,
+      chatbot: true,
+      bq: true,
+      tips: true
+    };
+    const storage = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+    const navItems = document.querySelectorAll('.sidebar-item[data-partner-integration]');
+    const settingsLink = document.getElementById('partner-integrations-settings');
+
+    if (settingsLink) {
+      settingsLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
+          chrome.runtime.openOptionsPage();
+        } else if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {
+          window.open(chrome.runtime.getURL('options.html'), '_blank');
+        }
+      });
+    }
+
+    if (!storage || !navItems.length) return;
+
+    storage.get({ partnerIntegrations: defaults }, (result) => {
+      const saved = result && result.partnerIntegrations && typeof result.partnerIntegrations === 'object'
+        ? result.partnerIntegrations
+        : {};
+      const settings = { ...defaults, ...saved };
+
+      navItems.forEach((item) => {
+        const key = item.dataset.partnerIntegration;
+        if (Object.prototype.hasOwnProperty.call(defaults, key)) {
+          item.hidden = settings[key] === false;
+        }
+      });
+
+      const activeItem = document.querySelector('.sidebar-item.active[hidden]');
+      if (activeItem) {
+        const auditTab = document.querySelector('.sidebar-deal-header[data-tab="audit"]');
+        if (auditTab) auditTab.click();
+      }
+    });
+  })();
+
   (function initTabs() {
     // Теперь мы ищем и .sidebar-item и .sidebar-deal-header
     const items = document.querySelectorAll('.sidebar-item, .sidebar-deal-header');
