@@ -163,6 +163,8 @@ body{
   margin-top: 4px;
 }
 .discount-link:hover { text-decoration: underline; }
+.partner-settings-link { margin: 4px 8px 8px; }
+.partner-settings-link span { display: inline-block; margin-right: 4px; font-size: 15px; vertical-align: -1px; }
 
 .sidebar-nav {
   display: flex;
@@ -1297,13 +1299,14 @@ max-width:70ch;
         
         <div class="sidebar-block" style="padding: 8px;">
           <nav class="sidebar-nav">
-            <button type="button" class="sidebar-item" data-tab="tbank">Эквайринг от Т-Банка</button>
-            <button type="button" class="sidebar-item" data-tab="chatbot">Бьюти Бот</button>
-            <button type="button" class="sidebar-item" data-tab="bq">BQ (Beaunique)</button>
-            <button type="button" class="sidebar-item" data-tab="tips">Чаевые для сотрудников</button>
+            <button type="button" class="sidebar-item" data-tab="tbank" data-partner-integration="tbank">Эквайринг от Т-Банка</button>
+            <button type="button" class="sidebar-item" data-tab="chatbot" data-partner-integration="chatbot">Бьюти Бот</button>
+            <button type="button" class="sidebar-item" data-tab="bq" data-partner-integration="bq">BQ (Beaunique)</button>
+            <button type="button" class="sidebar-item" data-tab="tips" data-partner-integration="tips">Чаевые для сотрудников</button>
             <button type="button" class="sidebar-item" data-tab="presentation">Презентация решения</button>
             <button type="button" class="sidebar-item" data-tab="objections">Работа с возражениями</button>
           </nav>
+          <a href="#" class="discount-link partner-settings-link" id="partner-integrations-settings" aria-label="Изменить список партнёрских интеграций"><span aria-hidden="true">⚙</span> Изменить список партнёрских интеграций</a>
         </div>
       </div>
 
