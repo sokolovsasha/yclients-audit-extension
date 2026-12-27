@@ -2099,6 +2099,8 @@ const data=[
   checkEligibility();
 
   const fields = ['tb-company','tb-inn','tb-contact','tb-phone','tb-branch','tb-manager'];
+  const branchField = root.querySelector('#tb-branch');
+  if (branchField && yclientsId) branchField.value = yclientsId;
   const output = root.querySelector('#tb-lead-output');
   function buildLead() {
     const labels = ['Компания / ИП','ИНН','Контактное лицо','Телефон','Филиал / ID YCLIENTS','Менеджер'];
