@@ -1350,7 +1350,9 @@
         const value = panel.querySelector('[data-partner-code-value]');
         const link = panel.querySelector('[data-partner-link]');
         const copy = panel.querySelector('[data-partner-copy]');
-        panel.hidden = !code;
+        panel.hidden = key === 'chatbot' && !code;
+        const codeLine = panel.querySelector('.partner-code-line');
+        if (codeLine) codeLine.hidden = !code;
         if (value) value.textContent = code;
         if (link && key === 'wahelp') link.href = 'https://wahelp.ru/add-partner-new';
         if (link && key === 'chatbot') {
