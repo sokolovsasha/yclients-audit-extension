@@ -472,9 +472,12 @@
       const nav = navItems[0] && navItems[0].parentElement;
       if (nav) {
         const itemByKey = new Map(Array.from(navItems).map((item) => [item.dataset.partnerIntegration, item]));
+        const fixedNavStart = nav.querySelector('.sidebar-item[data-tab="presentation"]');
         order.forEach((key) => {
           const item = itemByKey.get(key);
-          if (item) nav.appendChild(item);
+          if (!item) return;
+          if (fixedNavStart) nav.insertBefore(item, fixedNavStart);
+          else nav.appendChild(item);
         });
       }
       navItems.forEach((item) => {
