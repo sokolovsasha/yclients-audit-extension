@@ -1301,6 +1301,7 @@ max-width:70ch;
         <div class="sidebar-block" style="padding: 8px;">
           <nav class="sidebar-nav">
             <button type="button" class="sidebar-item" data-tab="tbank" data-partner-integration="tbank">Эквайринг от Т-Банка</button>
+            <button type="button" class="sidebar-item" data-tab="wahelp" data-partner-integration="wahelp">Wahelp</button>
             <button type="button" class="sidebar-item" data-tab="chatbot" data-partner-integration="chatbot">Бьюти Бот</button>
             <button type="button" class="sidebar-item" data-tab="bq" data-partner-integration="bq">BQ (Beaunique)</button>
             <button type="button" class="sidebar-item" data-tab="tips" data-partner-integration="tips">Чаевые для сотрудников</button>
@@ -1847,7 +1848,8 @@ max-width:70ch;
             <p>«У вас будет 4 дня тестового периода, чтобы всё настроить и проверить на своём примере отправку сообщений. Если всё работает корректно, тогда уже можно принимать решение об оплате».</p>
           </div>
 
-          <div class="request-form-wrap">
+          <div id="partnerRequestSlot-chatbot" class="partner-request-slot">
+          <div class="request-form-wrap" id="partnerRequestForm">
             <h3>Комментарий к заявке</h3>
             <div class="request-grid">
               <div class="request-field"><label for="reqName">Имя контактного лица</label><input type="text" id="reqName" placeholder="Имя (если пусто, подставится имя клиента)"></div>
@@ -1863,6 +1865,31 @@ max-width:70ch;
               <textarea id="reqResultText" placeholder="Можно отредактировать текст перед копированием"></textarea>
               <div class="result-actions"><button type="button" class="copy-btn" id="reqCopyBtn" title="Скопировать">Копировать</button></div>
             </div>
+          </div>
+          </div>
+          <div class="partner-handoff-panel" data-partner-code="chatbot" hidden>
+            <a class="partner-handoff-link" data-partner-link="chatbot" href="https://лк.бьютибот.рф/add_leads" target="_blank" rel="noopener">Передать лид в Бьюти Бот</a>
+            <div class="partner-code-line">
+              <span>Промокод:</span>
+              <strong data-partner-code-value="chatbot"></strong>
+              <button type="button" class="partner-code-copy" data-partner-copy="chatbot" title="Скопировать промокод" aria-label="Скопировать промокод Бьюти Бот">Копировать <span aria-hidden="true">⧉</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-wahelp" class="tab-pane">
+      <div class="container script-content wahelp-navigator">
+        <h1>Продажа интеграции «Wahelp»</h1>
+        <p class="section-subhead">Сценарий работы с клиентом и передача заявки партнёру.</p>
+        <div id="partnerRequestSlot-wahelp" class="partner-request-slot"></div>
+        <div class="partner-handoff-panel" data-partner-code="wahelp" hidden>
+          <a class="partner-handoff-link" data-partner-link="wahelp" href="https://wahelp.ru/add-partner-new" target="_blank" rel="noopener">Передать лид в Wahelp</a>
+          <div class="partner-code-line">
+            <span>Промокод:</span>
+            <strong data-partner-code-value="wahelp"></strong>
+            <button type="button" class="partner-code-copy" data-partner-copy="wahelp" title="Скопировать промокод" aria-label="Скопировать промокод Wahelp">Копировать <span aria-hidden="true">⧉</span></button>
           </div>
         </div>
       </div>
