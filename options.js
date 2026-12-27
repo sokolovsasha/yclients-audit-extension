@@ -1,6 +1,12 @@
 // options.js — настройки банвордов и кота (без горячих клавиш)
 
 const DEFAULTS = {
+  partnerIntegrations: {
+    tbank: true,
+    chatbot: true,
+    bq: true,
+    tips: true
+  },
   sunaDisableEddy: false,
   amoCatEnabled: true,
   showAmma: true,
@@ -32,7 +38,14 @@ function esc(s) {
 
 function loadSettings() {
   chrome.storage.local.get(DEFAULTS, (r) => {
-    state = r;
+    state = {
+      ...DEFAULTS,
+      ...r,
+      partnerIntegrations: {
+        ...DEFAULTS.partnerIntegrations,
+        ...(r.partnerIntegrations && typeof r.partnerIntegrations === 'object' ? r.partnerIntegrations : {})
+      }
+    };
     renderUI();
   });
 }
@@ -43,6 +56,10 @@ function saveSettings() {
 }
 
 function renderUI() {
+  document.getElementById('set-partner-tbank').checked = state.partnerIntegrations.tbank !== false;
+  document.getElementById('set-partner-chatbot').checked = state.partnerIntegrations.chatbot !== false;
+  document.getElementById('set-partner-bq').checked = state.partnerIntegrations.bq !== false;
+  document.getElementById('set-partner-tips').checked = state.partnerIntegrations.tips !== false;
   document.getElementById('set-disable-eddy').checked = !!state.sunaDisableEddy;
   document.getElementById('set-amo-cat-enabled').checked = !!state.amoCatEnabled;
   document.getElementById('set-amo-show-amma').checked = state.showAmma !== false;
@@ -128,6 +145,14 @@ function updatePreview() {
     }
   </style><p>${html}</p>`;
 }
+
+['tbank', 'chatbot', 'bq', 'tips'].forEach((key) => {
+  const input = document.getElementById('set-partner-' + key);
+  input.addEventListener('change', (e) => {
+    state.partnerIntegrations[key] = e.target.checked;
+    saveSettings();
+  });
+});
 
 document.getElementById('set-disable-eddy').addEventListener('change', (e) => {
   state.sunaDisableEddy = e.target.checked;
