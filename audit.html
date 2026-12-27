@@ -1334,6 +1334,39 @@ max-width:70ch;
   #tab-chatbot .bb-stage-btn { text-align: left; }
   #tab-chatbot .request-grid { grid-template-columns: 1fr; }
 }
+
+/* Рабочий инструмент РКО от Т-Банка */
+#tab-tbank .tb-intro{padding:18px 20px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-white);margin:16px 0;line-height:1.55}
+#tab-tbank .tb-intro p{margin:7px 0 0;color:var(--text-muted)}
+#tab-tbank .tb-note{padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,var(--bg-white));color:var(--text-main)!important}
+#tab-tbank .tb-stage-nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0;padding:8px;background:var(--bg-body);border:1px solid var(--border-color);border-radius:12px}
+#tab-tbank .tb-stage-btn{border:1px solid transparent;background:transparent;color:var(--text-muted);border-radius:9px;padding:10px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#tab-tbank .tb-stage-btn.is-active{background:var(--bg-white);border-color:var(--border-color);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+#tab-tbank .tb-stage-panel[hidden]{display:none!important}
+#tab-tbank .tb-stage-panel{padding-bottom:24px}
+#tab-tbank .tb-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+#tab-tbank .tb-form-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;min-width:0}
+#tab-tbank .tb-form-grid input,#tab-tbank .tb-form-grid select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-white);color:var(--text-main);font:inherit;font-weight:400}
+#tab-tbank .tb-field-wide{grid-column:1/-1}
+#tab-tbank .tb-check{display:flex!important;flex-direction:row!important;align-items:center;font-weight:400!important}
+#tab-tbank .tb-check input,#tab-tbank .tb-checklist input{width:17px;height:17px;accent-color:var(--accent)}
+#tab-tbank .tb-result{margin:14px 0;padding:14px 16px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-body);line-height:1.5}
+#tab-tbank .tb-result.is-ok{border-color:#86b99a;background:#effaf2}#tab-tbank .tb-result.is-no{border-color:#e4a0a0;background:#fff3f3}
+#tab-tbank .tb-script,#tab-tbank .tb-info-card{padding:16px 18px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-white);margin:14px 0;line-height:1.55}
+#tab-tbank .tb-script p,#tab-tbank .tb-info-card p{margin:7px 0 0}
+#tab-tbank .tb-offer-highlight{display:flex;flex-direction:column;gap:5px;padding:18px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,var(--bg-white));border:1px solid var(--border-color);margin:16px 0}
+#tab-tbank .tb-offer-highlight strong{font-size:19px;color:var(--accent)}
+#tab-tbank .tb-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tab-tbank .tb-warning{margin:16px 0;padding:13px 15px;border:1px solid #e8cf83;border-radius:9px;background:#fff9e7;line-height:1.5}
+#tab-tbank .tb-steps{padding-left:22px;line-height:1.65}#tab-tbank .tb-steps li{margin:8px 0}
+#tab-tbank .tb-checklist{display:grid;gap:10px;margin:16px 0}
+#tab-tbank .tb-checklist label{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-white);line-height:1.45}
+#tab-tbank .tb-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#tab-tbank .tb-output{width:100%;padding:12px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-body);color:var(--text-main);font:13px/1.5 monospace}
+#tab-tbank .tb-hint{font-size:13px;color:var(--text-muted);line-height:1.5}
+#tab-tbank .tb-objection{padding:14px 16px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-white);margin:12px 0}
+#tab-tbank .tb-objection summary{font-weight:700;cursor:pointer}#tab-tbank .tb-objection p{line-height:1.55;margin:12px 0 0}
+@media(max-width:700px){#tab-tbank .tb-form-grid,#tab-tbank .tb-two-col{grid-template-columns:1fr}#tab-tbank .tb-field-wide{grid-column:auto}#tab-tbank .tb-stage-btn{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -1368,7 +1401,7 @@ max-width:70ch;
         
         <div class="sidebar-block" style="padding: 8px;">
           <nav class="sidebar-nav">
-            <button type="button" class="sidebar-item" data-tab="tbank" data-partner-integration="tbank">Эквайринг от Т-Банка</button>
+            <button type="button" class="sidebar-item" data-tab="tbank" data-partner-integration="tbank">РКО от Т-Банка</button>
             <button type="button" class="sidebar-item" data-tab="wahelp" data-partner-integration="wahelp">Wahelp</button>
             <button type="button" class="sidebar-item" data-tab="chatbot" data-partner-integration="chatbot">Бьюти Бот</button>
             <button type="button" class="sidebar-item" data-tab="bq" data-partner-integration="bq">BQ (Beaunique)</button>
@@ -1435,14 +1468,13 @@ max-width:70ch;
         <summary>💡 FAQ по Т-Банку</summary>
         <div class="sidebar-faq-content">
           <ul>
-            <li><strong>Бонус:</strong> При подключении торгового эквайринга — бонус до 10 000 ₽ на продление лицензии YCLIENTS.</li>
-            <li><strong>Стоимость:</strong> Для карт — от 1,2%, для оплаты по QR-коду (СБП) — от 0,4%.</li>
-            <li><strong>Оборудование:</strong> Терминалы и кассы в аренду за 0 ₽. Нужен только фискальный накопитель.</li>
-            <li><strong>Совместимость:</strong> Терминалы совместимы с YCLIENTS, МойСклад и 1С.</li>
-            <li><strong>Зачисление:</strong> Деньги поступают на счёт на следующий день.</li>
+            <li><strong>Бонус:</strong> 10 000 ₽ на продление YCLIENTS после подключения РКО, платежей от 3 000 ₽ и подтверждения банком.</li>
+            <li><strong>Кто подходит:</strong> новые клиенты и бывшие клиенты, которые закрыли счёт и возвращаются в Т-Банк.</li>
+            <li><strong>Кто не подходит:</strong> действующие клиенты с открытым счётом; самозанятые без статуса ИП.</li>
+            <li><strong>Основной банк:</strong> менять не нужно — можно открыть дополнительный расчётный счёт.</li>
+            <li><strong>Начисление:</strong> только после проверки выполнения условий банком и оформления внутреннего запроса.</li>
           </ul>
-        </div>
-      </details>
+        </div></details>
     </div>
   </aside>
 
@@ -1646,158 +1678,151 @@ max-width:70ch;
     </section>
 
     <section id="tab-tbank" class="tab-pane">
-      <div class="container script-content">
-        <h1>Эквайринг и РКО от Т-Банка</h1>
-
-        <h2 class="h2-plain"><span class="stage-num">1</span> Диагностика до презентации</h2>
-        <div class="section-subhead">Задача: собрать 4–5 фактов и не обещать условия до проверки. Только после этого переходить к офферу.</div>
-
-        <div class="manager-says manager-says--standalone">
-          [Имя], прежде чем рассказывать про условия, задам пару коротких вопросов, чтобы не тратить ваше время. Скажите, вы сейчас работаете как ИП или как ООО? И какой банк и тариф у вас по счёту?
+      <div class="container script-content tb-navigator">
+        <h1>РКО от Т-Банка</h1>
+        <div class="tb-intro">
+          <strong>Инструмент подключения клиента</strong>
+          <p>Проведите клиента по этапам: проверьте право на бонус, расскажите об РКО, подготовьте заявку и проконтролируйте выполнение условий.</p>
+          <p class="tb-note">Бонус 10 000 ₽ на продление YCLIENTS — после подключения РКО, оплаты от 3 000 ₽ и подтверждения условий банком.</p>
         </div>
 
-        <div class="manager-says manager-says--standalone">
-          И ещё: сколько в среднем проходит по картам за месяц и отдельно — по СБП? Есть ли терминалы в аренде или собственности, какая касса и до какого срока оплачен фискальный накопитель?
-        </div>
+        <nav class="tb-stage-nav" aria-label="Этапы подключения РКО">
+          <button type="button" class="tb-stage-btn is-active" data-tb-stage="check" aria-pressed="true">1. Проверка</button>
+          <button type="button" class="tb-stage-btn" data-tb-stage="offer" aria-pressed="false">2. Оффер</button>
+          <button type="button" class="tb-stage-btn" data-tb-stage="lead" aria-pressed="false">3. Заявка</button>
+          <button type="button" class="tb-stage-btn" data-tb-stage="handoff" aria-pressed="false">4. Передача</button>
+          <button type="button" class="tb-stage-btn" data-tb-stage="bonus" aria-pressed="false">5. Бонус</button>
+          <button type="button" class="tb-stage-btn" data-tb-stage="objections" aria-pressed="false">6. Возражения</button>
+        </nav>
 
-        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;">
-          <strong>Что фиксируем для расчёта:</strong>
-          <br>• ИП или ООО — от этого зависят сценарии по бизнес-карте и выводам на личные счета.
-          <br>• Текущий банк и полная стоимость: счёт + операции + эквайринг + терминалы + касса.
-          <br>• Оборот по картам и отдельно по СБП.
-          <br>• Количество терминалов, модель кассы, срок фискального накопителя.
-          <br>• Приоритет: стоимость, оборудование, обслуживание, интеграция с YCLIENTS или скорость подключения.
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">2</span> Основной оффер — РКО с бонусом 10 000 ₽</h2>
-        <div class="section-subhead">Клиент продлевает лицензию. Если это новый клиент Т-Банка — есть смысл предложить РКО и получить бонус на продление.</div>
-
-        <div class="manager-says manager-says--standalone">
-          [Имя], у Т-Банка есть партнёрская программа с YCLIENTS. Если у вас нет счёта в Т-Банке, вы можете открыть его — удалённо, без визита в отделение — и после первого платежа от 3 000 ₽ на этот счёт получить 10 000 ₽ на продление лицензии YCLIENTS. По сути, часть расходов на систему вам компенсируют.
-        </div>
-
-        <div class="manager-says manager-says--standalone">
-          Основной банк менять не нужно. Это второй счёт, обслуживание от 0 ₽, реквизиты выдаются в день подачи заявки. Вам останется провести с него один платёж — например, поставщику или за аренду — от 3 000 ₽. После этого банк подтвердит условия, и бонус придёт на продление.
-        </div>
-
-        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;">
-          <strong>Что проверить, прежде чем обещать бонус:</strong>
-          <br>• Клиент — новый для Т-Банка (не действующий, не закрывший счёт ранее).
-          <br>• Готов открыть именно расчётный счёт и провести оплату от 3 000 ₽.
-          <br>• Понимает, что бонус придёт после проверки банком, а не в день подключения.
-          <br>• <em>Не обещайте «за 5 минут», «за один клик» и «гарантированно получите».</em>
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">3</span> Спецоффер — эквайринг Т-Банка</h2>
-        <div class="section-subhead">Предлагаем только если клиент не принимает карты или его текущий эквайринг не устраивает. Если всё работает и устраивает — не предлагаем.</div>
-
-        <div class="manager-says manager-says--standalone">
-          [Имя], по эквайрингу вижу, что вы либо не принимаете карты, либо вас не устраивают условия. У Т-Банка есть спецпредложение для клиентов YCLIENTS: первые 2 месяца ставка 1%, терминал бесплатный, деньги приходят на счёт на следующий день. Далее ставка 1,9%. Плюс, если у вас нет счёта в Т-Банке, к этому же офферу идёт бонус 10 000 ₽ на продление лицензии.
-        </div>
-
-        <div class="manager-says manager-says--standalone">
-          Скажите, что для вас важнее: снизить процент за приём платежей, получить терминал без аренды или объединить всё — счёт, эквайринг и бонус — в одну заявку?
-        </div>
-
-        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;">
-          <strong>Ограничения по ставке 1%:</strong>
-          <br>• Только для новых и действующих клиентов, впервые подключающих торговый эквайринг по <strong>процентной схеме</strong>.
-          <br>• Оборот не должен превысить 1 млн ₽ за 2 месяца — иначе банк вправе досрочно прекратить акцию.
-          <br>• Участие 1 раз. Не суммируется с другими бонусами.
-          <br>• Бывшим клиентам Т-Банка (кто закрывал счёт ранее) ставка 1% <strong>не действует</strong> — для них от 1,59%, но бонус 10 000 ₽ сохраняется.
-          <br>• НДС 22% начисляется на комиссию банка. По СБП и T-Pay НДС не начисляется.
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">4</span> Отработка возражений</h2>
-        <div class="section-subhead">3 попытки на каждое возражение. Техника: присоединение → уточняющий вопрос → аргумент под потребность.</div>
-
-        <div class="objections-red">
-          <div class="objection-col">
-            <div class="client-says">«Не хочу менять банк»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> К своему банку привыкаешь, это нормально.
-              <br><br><strong>Уточнение:</strong> Что именно не хотите менять — счёт, кассу или привычные платежи?
-              <br><br><strong>Аргумент:</strong> Основной банк и не нужно менять. Это <em>второй</em> счёт, удалённый, обслуживание от 0 ₽. Один платёж от 3 000 ₽ с него — и после проверки банком бонус 10 000 ₽ на продление. Оформляем заявку, а решение примете после консультации банка?
-            </div>
+        <div class="tb-stage-panel" data-tb-panel="check">
+          <h2 class="h2-plain"><span class="stage-num">1</span> Проверка клиента</h2>
+          <div class="section-subhead">Сначала убедитесь, что клиент подходит под акцию. Действующий клиент с открытым счётом бонус не получает.</div>
+          <div class="tb-form-grid">
+            <label>Форма бизнеса
+              <select id="tb-business-type">
+                <option value="">Выберите</option><option>ИП</option><option>ООО</option><option>АО</option><option>Самозанятый без ИП</option>
+              </select>
+            </label>
+            <label>Резидентство
+              <select id="tb-residency"><option value="">Выберите</option><option value="yes">Резидент РФ</option><option value="no">Не резидент РФ</option></select>
+            </label>
+            <label class="tb-field-wide">История отношений с Т-Банком
+              <select id="tb-client-status">
+                <option value="">Выберите</option>
+                <option value="new">Новый клиент — никогда не было счёта</option>
+                <option value="former">Бывший клиент — счёт закрыт</option>
+                <option value="current">Действующий клиент — счёт открыт</option>
+              </select>
+            </label>
+            <label class="tb-check tb-field-wide"><input type="checkbox" id="tb-former-closed"> Для бывшего клиента подтверждено, что прежний счёт закрыт</label>
           </div>
-          <div class="objection-col">
-            <div class="client-says">«В другом банке дешевле»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Вполне возможно, у вас хорошие условия.
-              <br><br><strong>Уточнение:</strong> Какая сейчас ставка с учётом НДС? Есть ли отдельная плата за терминал, кассу и счёт?
-              <br><br><strong>Аргумент:</strong> Давайте сравним полную стоимость на вашем обороте. Не только процент, а счёт + операции + эквайринг + терминалы + касса. Часто «дешевле» оказывается дороже после акции. Отправим сравнение и короткий разбор?
-            </div>
+          <div id="tb-eligibility" class="tb-result" role="status" aria-live="polite">Заполните поля, чтобы проверить возможность участия в акции.</div>
+          <div class="tb-script">
+            <strong>Вопрос клиенту</strong>
+            <p>«Подскажите, пожалуйста, у вас сейчас есть открытый расчётный счёт в Т-Банке или вы раньше обслуживались там, но закрыли счёт?»</p>
           </div>
+          <button type="button" class="btn" data-tb-go="offer">Перейти к офферу</button>
         </div>
 
-        <div class="objections-red" style="margin-top:20px;">
-          <div class="objection-col">
-            <div class="client-says">«У нас уже есть счёт в Т-Банке»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Отлично, что работаете с Т-Банком.
-              <br><br><strong>Уточнение:</strong> Какой тариф и эквайринг подключены сейчас?
-              <br><br><strong>Аргумент:</strong> Тогда сначала проверим ваш текущий тариф. Бонус 10 000 ₽ — только для новых клиентов Т-Банка, но по эквайрингу может быть интереснее ставка или оборудование. Давайте посмотрим, есть ли смысл что-то менять.
-            </div>
-          </div>
-          <div class="objection-col">
-            <div class="client-says">«Пришлите на почту / некогда»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Понимаю, время дорого.
-              <br><br><strong>Уточнение:</strong> Чтобы прислать не общий буклет, а расчёт — подскажите оборот по картам и СБП и текущую стоимость терминала?
-              <br><br><strong>Аргумент:</strong> Специалист за 10–15 минут голосом объяснит условия под ваш бизнес быстрее, чем вы будете читать письмо. Вас это ни к чему не обязывает. В какой день удобнее звонок?
-            </div>
-          </div>
-        </div>
-
-        <div class="objections-red" style="margin-top:20px;">
-          <div class="objection-col">
-            <div class="client-says">«Не хочу менять кассу»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Разумно, касса — это расходы и время на перерегистрацию.
-              <br><br><strong>Уточнение:</strong> Какая у вас касса и до какого срока оплачен фискальный накопитель?
-              <br><br><strong>Аргумент:</strong> Не будем считать замену автоматически выгодной. Учтём остаточный срок накопителя и сравним полную стоимость двух вариантов — оставить кассу и подключить только эквайринг, или перейти на кассу Т-Банка. Покажу цифры — решение примете сами.
-            </div>
-          </div>
-          <div class="objection-col">
-            <div class="client-says">«Бонус — это развод, ничего не придёт»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Осторожность правильная — многие акции с подвохом.
-              <br><br><strong>Уточнение:</strong> Что именно смущает: условия, сроки начисления или сам банк?
-              <br><br><strong>Аргумент:</strong> Бонус действительно не мгновенный: клиент подключает счёт, проводит платёж от 3 000 ₽, банк подтверждает условия — и в течение 5 рабочих дней начисляет бонус на продление. Прозрачная механика. Если условия не подойдут — вы ничего не теряете. Оставляю заявку?
-            </div>
-          </div>
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">5</span> Что не обещать</h2>
-        <div class="section-subhead">Каждая из этих фраз может стать причиной жалобы или претензии.</div>
-
-        <div class="manager-says manager-says--standalone" style="background:#fef2f2;border:1px solid #fecaca;">
-          <ul style="margin:0 0 0 20px;padding:0;">
-            <li><strong>Гарантию бонуса</strong> — только «после проверки банком».</li>
-            <li><strong>Ставку 1% навсегда</strong> — только первые 2 месяца, далее 1,9%.</li>
-            <li><strong>Бонус действующим клиентам Т-Банка</strong> — только новым.</li>
-            <li><strong>Ставку 1% бывшим клиентам Т-Банка</strong> — для них от 1,59%.</li>
-            <li><strong>Сниженную ставку за большой объём</strong> — после 2 месяцев 1,9% для всех.</li>
-            <li><strong>«Откройте счёт ради бонуса и закройте»</strong> — если клиент заговорил первым, не препятствуйте, но и не обещайте, что так «можно» по правилам.</li>
-            <li><strong>Мгновенное зачисление</strong> — отчёт обновляется после 15:00 МСК, бонус до 5 рабочих дней.</li>
+        <div class="tb-stage-panel" data-tb-panel="offer" hidden>
+          <h2 class="h2-plain"><span class="stage-num">2</span> Короткая презентация РКО</h2>
+          <div class="tb-offer-highlight"><strong>10 000 ₽ на продление лицензии YCLIENTS</strong><span>После открытия РКО, платежа от 3 000 ₽ и подтверждения условий банком.</span></div>
+          <div class="manager-says manager-says--standalone">«У YCLIENTS есть партнёрская программа с Т-Банком. Вы можете открыть расчётный счёт удалённо и получить 10 000 ₽ на продление лицензии после выполнения условий акции. Основной банк менять не нужно — счёт в Т-Банке может быть дополнительным».</div>
+          <h3>Что можно рассказать о счёте</h3>
+          <ul>
+            <li>Открытие онлайн, без посещения офиса; реквизиты — в день подачи заявки.</li>
+            <li>Обслуживание — от 0 ₽, в зависимости от тарифа и условий банка.</li>
+            <li>Платежи внутри Т-Банка — круглосуточно; в другие банки — с 01:00 до 21:00 по Москве.</li>
+            <li>Бизнес-карта и управление счётом в приложении.</li>
           </ul>
+          <div class="tb-two-col">
+            <div class="tb-info-card"><strong>Для ИП</strong><p>Переводы на личные карты Т-Банка — с учётом лимитов выбранного тарифа; онлайн-бухгалтерия и бизнес-карта.</p></div>
+            <div class="tb-info-card"><strong>Для ООО и АО</strong><p>Валютные счета, проверка контрагентов, управление платежами из 1С и других бухгалтерских программ — доступность зависит от условий банка.</p></div>
+          </div>
+          <div class="tb-warning">Не обещайте гарантированное начисление. Корректная формулировка: «После выполнения условий банк проверит операцию и подтвердит право на бонус».</div>
+          <button type="button" class="btn" data-tb-go="lead">Подготовить заявку</button>
         </div>
 
-        <h2 class="h2-plain"><span class="stage-num">6</span> Следующий шаг</h2>
-        <div class="section-subhead">Снимаем с себя ответственность за технические детали и передаём контакт в финтех.</div>
-
-        <div class="manager-says manager-says--standalone">
-          Давайте я не буду вас утомлять техническими деталями — я в них не самый большой эксперт. Наш специалист из финтех-отдела свяжется с вами, проверит условия под ваш бизнес и поможет с бонусом. Вас это ни к чему не обязывает. Когда удобно принять звонок?
+        <div class="tb-stage-panel" data-tb-panel="lead" hidden>
+          <h2 class="h2-plain"><span class="stage-num">3</span> Подготовка заявки</h2>
+          <div class="section-subhead">Заполните данные, которые понадобятся для создания заявки в партнёрском кабинете. Поля остаются только на этой странице и не отправляются автоматически.</div>
+          <div class="tb-form-grid">
+            <label>Компания / ИП<input type="text" id="tb-company" autocomplete="organization" placeholder="Название компании или ФИО ИП"></label>
+            <label>ИНН<input type="text" id="tb-inn" inputmode="numeric" placeholder="ИНН"></label>
+            <label>ФИО контактного лица<input type="text" id="tb-contact" autocomplete="name" placeholder="ФИО"></label>
+            <label>Телефон<input type="tel" id="tb-phone" autocomplete="tel" placeholder="+7 ___ ___-__-__"></label>
+            <label>Филиал / ID YCLIENTS<input type="text" id="tb-branch" placeholder="Название филиала или ID"></label>
+            <label>Кто передаёт заявку<input type="text" id="tb-manager" placeholder="ФИО менеджера"></label>
+          </div>
+          <div class="tb-info-card"><strong>Продукт в заявке</strong><p>Расчётный счёт (РКО). Не выбирайте торговый эквайринг вместо РКО.</p></div>
+          <div class="tb-actions">
+            <button type="button" class="btn" id="tb-build-lead">Сформировать карточку лида</button>
+            <button type="button" class="copy-btn" id="tb-copy-lead">Копировать данные</button>
+          </div>
+          <textarea id="tb-lead-output" class="tb-output" rows="7" readonly placeholder="Здесь появится подготовленная карточка лида для переноса в партнёрский кабинет."></textarea>
+          <p class="tb-hint">Проверьте данные перед переносом. Создание карточки здесь не отправляет заявку в банк.</p>
+          <button type="button" class="btn" data-tb-go="handoff">Перейти к передаче</button>
         </div>
 
-        <div class="manager-says manager-says--standalone" style="background:#ecfdf5;border:1px solid #a7f3d0;">
-          <strong>После согласия:</strong>
-          <br>1. Создать заявку в партнёрском кабинете Т-Банка: «Партнёрская программа» → «Заявки» → «Создать заявку».
-          <br>2. Заполнить данные: компания, ИНН, ФИО, телефон. Проверить продукт.
-          <br>3. Зафиксировать в «Реестре передачи лидов».
-          <br>4. Когда клиент подключил и оплатил от 3 000 ₽ — подтвердить у менеджера Т-Банка в рабочем Telegram-канале.
-          <br>5. Заполнить «Реестр применений сертификатов».
-          <br>6. Создать тикет в Эдди по шаблону «Сопровождение: Обращение на сопровождение» с причиной: «необходимо начислить бонус 10000 рублей по партнерской акции с ТБанком».
+        <div class="tb-stage-panel" data-tb-panel="handoff" hidden>
+          <h2 class="h2-plain"><span class="stage-num">4</span> Передача лида</h2>
+          <ol class="tb-steps">
+            <li>Откройте партнёрский кабинет Т-Банка.</li>
+            <li>Перейдите: <strong>«Партнёрская программа» → «Заявки» → «Создать заявку»</strong>.</li>
+            <li>Выберите продукт <strong>«Расчётный счёт (РКО)»</strong>, заполните компанию, ИНН, ФИО контактного лица и телефон.</li>
+            <li>Проверьте данные и оформите заявку.</li>
+            <li>Зафиксируйте передачу в <a href="https://docs.google.com/spreadsheets/d/1gkH9znB6RM8w_ZugUfEOOweIaKF_yvCZ8mHdPZSp2ro/edit?gid=1015902991#gid=1015902991" target="_blank" rel="noopener">«Реестре передачи лидов»</a>: ID и название филиала, продукт, контакт, телефон, дата и менеджер.</li>
+          </ol>
+          <div class="tb-warning">Статусы в партнёрском кабинете обновляются автоматически, но уведомления могут не приходить. Проверяйте статус заявки самостоятельно.</div>
+          <div class="tb-script"><strong>Сообщение клиенту после передачи</strong><p>«Спасибо за разговор! Я передал заявку в Т-Банк. Представитель банка свяжется с вами, уточнит детали и расскажет об условиях. Решение об открытии счёта вы примете после консультации».</p></div>
+          <button type="button" class="btn" data-tb-go="bonus">К контролю бонуса</button>
+        </div>
+
+        <div class="tb-stage-panel" data-tb-panel="bonus" hidden>
+          <h2 class="h2-plain"><span class="stage-num">5</span> Контроль подключения и бонуса</h2>
+          <p>Заявка сама по себе не означает, что бонус заработан. После подключения РКО клиенту нужно провести квалифицируемые операции на общую сумму от 3 000 ₽.</p>
+          <div class="tb-checklist">
+            <label><input type="checkbox"> Клиент подключил расчётный счёт в Т-Банке.</label>
+            <label><input type="checkbox"> По счёту прошли платежи на общую сумму от 3 000 ₽.</label>
+            <label><input type="checkbox"> Операция соответствует правилам акции: например, входящий платёж от контрагента или от стороннего физлица через поддерживаемый банком сервис.</label>
+            <label><input type="checkbox"> Уточнил у закреплённого менеджера Т-Банка по ИНН, выполнены ли условия и доступен ли бонус.</label>
+            <label><input type="checkbox"> После подтверждения банка заполнил «Реестр применений сертификатов».</label>
+            <label><input type="checkbox"> Создал тикет в Эдди на начисление бонуса и приложил ссылку на строку реестра.</label>
+          </div>
+          <div class="tb-warning">Не считайте статус «Активный клиент с бизнес-операцией» подтверждением суммы. Кабинет может не показывать размер платежей. Дождитесь ответа менеджера Т-Банка.</div>
+          <p><a href="https://docs.google.com/spreadsheets/d/1gkH9znB6RM8w_ZugUfEOOweIaKF_yvCZ8mHdPZSp2ro/edit?gid=717653314#gid=717653314" target="_blank" rel="noopener">Открыть «Реестр применений сертификатов»</a></p>
+          <ol class="tb-steps">
+            <li>После подтверждения банка заполните реестр применений сертификатов.</li>
+            <li>Создайте тикет в Эдди по шаблону «Сопровождение: Обращение на сопровождение».</li>
+            <li>Укажите: «Необходимо начислить бонус 10 000 рублей по партнёрской акции с Т-Банком» и приложите ссылку на заполненную строку.</li>
+          </ol>
+          <p class="tb-hint">Внутренний регламент указывает срок начисления до 5 рабочих дней после подтверждения. Не обещайте клиенту мгновенное зачисление.</p>
+        </div>
+
+        <div class="tb-stage-panel" data-tb-panel="objections" hidden>
+          <h2 class="h2-plain"><span class="stage-num">6</span> Работа с возражениями</h2>
+          <p class="tb-hint">Не спорьте. Присоединитесь, уточните причину и предложите следующий шаг. При явном отказе остановитесь.</p>
+          <details class="tb-objection" open><summary>«Не хочу менять банк»</summary>
+            <p><strong>1.</strong> «И не нужно менять основной банк. Это дополнительный счёт. Подскажите, вы готовы рассмотреть второй счёт, если он не повлияет на привычную работу?»</p>
+            <p><strong>2.</strong> «Понимаю, переходить действительно неудобно. Мы не предлагаем переход — можно оставить всё как есть и использовать отдельный счёт для платежей. Это было бы полезно?»</p>
+            <p><strong>3.</strong> «Тогда не буду настаивать. Могу передать заявку на консультацию, а вы сами решите после разговора с банком. Хотите так поступить?»</p>
+          </details>
+          <details class="tb-objection"><summary>«Мне не нужен ещё один счёт»</summary>
+            <p><strong>1.</strong> «Понимаю. Подскажите, дело в том, что не хотите открывать дополнительный счёт, или в том, что не видите для себя пользы?»</p>
+            <p><strong>2.</strong> «Основной банк можно оставить. Дополнительный счёт рассматривают ради партнёрского бонуса и отдельных операций. Есть ли у вас регулярные платежи поставщикам, которые можно было бы проводить с него?»</p>
+            <p><strong>3.</strong> «Если второй счёт всё равно не нужен, не буду убеждать. Можем вернуться к вопросу позже, если потребность появится».</p>
+          </details>
+          <details class="tb-objection"><summary>«Я уже клиент Т-Банка»</summary>
+            <p><strong>1.</strong> «Отлично, что уже пользуетесь банком. Уточню только: счёт сейчас открыт или вы его закрыли?»</p>
+            <p><strong>2.</strong> «Если счёт закрыт и вы возвращаетесь, вы можете подходить под бонус. Давайте уточним статус у банка».</p>
+            <p><strong>3.</strong> «Если счёт действующий, бонус по этой акции не предусмотрен. Не буду обещать то, что вам недоступно».</p>
+          </details>
+          <details class="tb-objection"><summary>«Не хочу тратить время»</summary>
+            <p><strong>1.</strong> «Понимаю. Что кажется самым долгим — заполнение заявки или общение с банком?»</p>
+            <p><strong>2.</strong> «Заявка оформляется онлайн, а после передачи с вами свяжется представитель банка и объяснит дальнейшие действия».</p>
+            <p><strong>3.</strong> «Могу заранее подготовить данные, чтобы не искать их во время оформления. Если сейчас неудобно — выберем другое время».</p>
+          </details>
         </div>
       </div>
     </section>
