@@ -463,11 +463,8 @@
 
     if (!storage || !navItems.length) return;
 
-    storage.get({ partnerIntegrations: defaults }, (result) => {
-      const saved = result && result.partnerIntegrations && typeof result.partnerIntegrations === 'object'
-        ? result.partnerIntegrations
-        : {};
-      const settings = { ...defaults, ...saved };
+    function applySettings(saved) {
+      const settings = { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
 
       navItems.forEach((item) => {
         const key = item.dataset.partnerIntegration;
@@ -481,7 +478,19 @@
         const auditTab = document.querySelector('.sidebar-deal-header[data-tab="audit"]');
         if (auditTab) auditTab.click();
       }
+    }
+
+    storage.get({ partnerIntegrations: defaults }, (result) => {
+      applySettings(result && result.partnerIntegrations);
     });
+
+    if (chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === 'local' && changes.partnerIntegrations) {
+          applySettings(changes.partnerIntegrations.newValue);
+        }
+      });
+    }
   })();
 
   (function initTabs() {
