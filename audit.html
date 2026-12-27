@@ -1210,6 +1210,59 @@ max-width:70ch;
 @media(max-width:740px){#tab-presentation .presentation-v2 .top{display:block}#tab-presentation .presentation-v2 .card{padding:16px}#tab-presentation .presentation-v2 .objections-section-nav{margin-bottom:8px}#tab-presentation .presentation-v2 .hint{display:none}}
 @media(max-width:560px){#tab-presentation .presentation-v2 .objections-section-nav{grid-template-columns:minmax(0,1fr)}#tab-presentation .presentation-v2 .problem-item{justify-content:flex-start}#tab-presentation .presentation-v2 .problem{white-space:normal;text-align:left;justify-content:flex-start}#tab-presentation .presentation-v2 .soltop{align-items:flex-start;flex-direction:column}#tab-presentation .presentation-v2 .chatgrid{grid-template-columns:1fr}}
 
+
+/* --- Beauty Bot conversation navigator --- */
+#tab-chatbot .bb-intro { max-width: 760px; }
+#tab-chatbot .bb-intro__label, #tab-chatbot .bb-card-label { color: var(--text-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 14px 0 6px; }
+#tab-chatbot .bb-intro > p { line-height: 1.55; }
+#tab-chatbot .bb-intro .manager-says { font-size: 15px; }
+#tab-chatbot .bb-hint { color: var(--text-muted); font-size: 14px; margin: 10px 0 18px; line-height: 1.5; }
+#tab-chatbot .bb-stage-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; padding: 8px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 12px; }
+#tab-chatbot .bb-stage-btn { border: 1px solid transparent; background: transparent; color: var(--text-muted); border-radius: 9px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#tab-chatbot .bb-stage-btn:hover { background: var(--bg-white); color: var(--text-main); }
+#tab-chatbot .bb-stage-btn.is-active { background: var(--bg-white); border-color: var(--border-color); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+#tab-chatbot .bb-stage-panel[hidden], #tab-chatbot .bb-topic-card[hidden], #tab-chatbot .bb-empty[hidden], #tab-chatbot #reqMessengerWrap[hidden] { display: none !important; }
+#tab-chatbot .bb-stage-panel > h2 { margin-top: 20px; }
+#tab-chatbot .bb-needs-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+#tab-chatbot .bb-need { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-white); cursor: pointer; min-width: 0; }
+#tab-chatbot .bb-need:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--bg-white)); }
+#tab-chatbot .bb-need input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--accent); }
+#tab-chatbot .bb-need span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+#tab-chatbot .bb-need strong { font-size: 15px; line-height: 1.35; }
+#tab-chatbot .bb-need small { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+#tab-chatbot .bb-empty { padding: 18px; border: 1px dashed var(--border-color); border-radius: 12px; color: var(--text-muted); font-size: 14px; }
+#tab-chatbot .bb-topic-card { margin: 14px 0; padding: 20px; border: 1px solid var(--border-color); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--bg-white); }
+#tab-chatbot .bb-topic-card h3, #tab-chatbot .bb-common-branch h3, #tab-chatbot .bb-test-card h3 { margin: 0 0 10px; font-size: 17px; }
+#tab-chatbot .bb-topic-card p, #tab-chatbot .bb-common-branch p, #tab-chatbot .bb-test-card p { margin: 0 0 12px; line-height: 1.55; font-size: 15px; max-width: 70ch; }
+#tab-chatbot .bb-topic-card .bb-next-question { margin-bottom: 0; font-weight: 600; }
+#tab-chatbot .bb-clarify { margin: 12px 0 16px; padding: 10px 12px; background: var(--bg-body); border-radius: 9px; }
+#tab-chatbot .bb-clarify summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); }
+#tab-chatbot .bb-clarify ul { margin: 10px 0 0; padding-left: 20px; }
+#tab-chatbot .bb-clarify li { margin: 6px 0; font-size: 14px; line-height: 1.45; }
+#tab-chatbot .bb-common-branch { margin: 22px 0; padding: 18px; background: var(--bg-body); border-radius: 12px; }
+#tab-chatbot .bb-common-branch h3:not(:first-child) { margin-top: 18px; }
+#tab-chatbot .bb-stage-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+#tab-chatbot .bb-primary-action { background: var(--accent); }
+#tab-chatbot .bb-objection { margin: 10px 0; border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-white); overflow: hidden; }
+#tab-chatbot .bb-objection summary { padding: 15px 18px; cursor: pointer; font-weight: 650; font-size: 15px; list-style-position: inside; }
+#tab-chatbot .bb-objection[open] summary { border-bottom: 1px solid var(--border-color); color: var(--accent); }
+#tab-chatbot .bb-objection ol { margin: 0; padding: 16px 22px 16px 46px; }
+#tab-chatbot .bb-objection li { padding-left: 4px; margin: 0 0 13px; font-size: 14px; line-height: 1.55; }
+#tab-chatbot .bb-objection li:last-child { margin-bottom: 0; }
+#tab-chatbot .bb-test-card { margin: 22px 0; padding: 20px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-body); }
+#tab-chatbot .bb-test-card h3:not(:first-child) { margin-top: 18px; }
+#tab-chatbot .bb-test-card p:last-child { margin-bottom: 0; }
+#tab-chatbot .bb-no-call-field { padding-top: 4px; }
+#tab-chatbot .bb-no-call-label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+#tab-chatbot .bb-no-call-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#tab-chatbot #reqMessengerWrap { margin-top: 12px; }
+#tab-chatbot #reqMessengerWrap label { display: block; margin-bottom: 7px; }
+@media (max-width: 720px) {
+  #tab-chatbot .bb-needs-grid { grid-template-columns: 1fr; }
+  #tab-chatbot .bb-stage-nav { display: grid; grid-template-columns: 1fr; }
+  #tab-chatbot .bb-stage-btn { text-align: left; }
+  #tab-chatbot .request-grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -1276,13 +1329,12 @@ max-width:70ch;
         <summary>💡 FAQ по Бьюти Бот</summary>
         <div class="sidebar-faq-content">
           <ul>
-            <li><strong>Тест:</strong> 4 дня бесплатно.</li>
-            <li><strong>Оплата:</strong> Тарифы обсуждаются с партнёром; Нейроадмин тарифицируется пакетами ответов.</li>
-            <li><strong>Бонус:</strong> При оплате на 1, 3, 6 или 12 месяцев — 1 месяц в подарок.</li>
-            <li><strong>Задачи на день:</strong> расписание с чек-листами и фотоотчётами. Дублирование в TG/MAX.</li>
-            <li><strong>Возврат:</strong> поиск «спящих» клиентов. Постановка задач на обзвон.</li>
-            <li><strong>Отзывы:</strong> сразу сообщит руководителю, если кто-то поставил 1–3.</li>
-            <li><strong>Нейроадмин:</strong> ИИ 24/7 в мессенджерах, передача сложных вопросов живому админу.</li>
+            <li><strong>Тестовый период:</strong> 4 дня на настройку и проверку отправки сообщений.</li>
+            <li><strong>Консультация:</strong> ни к чему не обязывает. Клиент может ознакомиться с возможностями интеграции.</li>
+            <li><strong>Финансовые условия:</strong> актуальные тарифы и условия подключения для клиентов YCLIENTS сообщает менеджер интеграции.</li>
+            <li><strong>Возврат клиентов:</strong> Бьюти Бот помогает работать с клиентской базой и возвращать тех, кто давно не записывался.</li>
+            <li><strong>Отзывы:</strong> помогает автоматизировать сбор обратной связи после визита.</li>
+            <li><strong>Нейроадмин:</strong> ИИ-помощник для обработки обращений и части типовых вопросов.</li>
           </ul>
           <div class="sidebar-faq-links">
             <a href="https://wiki.yandex.ru/commercial-department/otdelposoprovozhdenijuklientov/reglament-prodazhi-i-peredachi-platnyx-integracijj/podkljuchenie-chat-botov/" target="_blank" rel="noopener">Подключение Бьюти Бот</a>
@@ -1678,162 +1730,136 @@ max-width:70ch;
     </section>
 
     <section id="tab-chatbot" class="tab-pane">
-      <div class="container script-content">
+      <div class="container script-content bb-navigator">
         <h1>Продажа интеграции «Бьюти Бот»</h1>
-
-        <h2 class="h2-plain"><span class="stage-num">1</span> Диагностика перед презентацией</h2>
-        <div class="section-subhead">Задача: выяснить, есть ли боль, которую закрывает именно Бьюти Бот. Не презентовать, пока не нашли боль.</div>
-
-        <div class="manager-says manager-says--standalone">
-          [Имя], пара коротких вопросов, чтобы не предлагать лишнего. Скажите, как сейчас напоминаете клиентам о записи? Админ делает это вручную или что-то настроено автоматически?
+        <div class="bb-intro">
+          <div class="bb-intro__label">Цель разговора</div>
+          <p>Выяснить потребности клиента, показать подходящие возможности Бьюти Бота и, если есть интерес, передать контакт партнёру.</p>
+          <div class="manager-says manager-says--standalone">
+            «Чтобы не предлагать вам лишнего, расскажите, пожалуйста, как сейчас у вас организована работа с клиентами? Что хотелось бы улучшить в первую очередь?»
+          </div>
+          <p class="bb-hint">Если клиенту сложно выбрать направление, предложите варианты ниже. Можно отметить несколько.</p>
         </div>
 
-        <div class="manager-says manager-says--standalone">
-          И ещё: бывает, что клиент записался и не пришёл? И как сейчас собираете отзывы после визита — просите вручную?
+        <nav class="bb-stage-nav" aria-label="Этапы разговора">
+          <button type="button" class="bb-stage-btn is-active" data-bb-stage="diagnosis" aria-pressed="true">1. Диагностика</button>
+          <button type="button" class="bb-stage-btn" data-bb-stage="objections" aria-pressed="false">2. Реакция клиента</button>
+          <button type="button" class="bb-stage-btn" data-bb-stage="handoff" aria-pressed="false">3. Передача лида</button>
+        </nav>
+
+        <div class="bb-stage-panel" data-bb-panel="diagnosis">
+          <h2 class="h2-plain"><span class="stage-num">1</span> Что актуально клиенту?</h2>
+          <div class="bb-needs-grid">
+            <label class="bb-need"><input type="checkbox" data-bb-need="missed"><span><strong>Неявки и подтверждение записей</strong><small>Напоминания, подтверждения, отмены и пропущенные визиты</small></span></label>
+            <label class="bb-need"><input type="checkbox" data-bb-need="admin"><span><strong>Нагрузка администратора</strong><small>Обращения, звонки, сообщения и работа вне графика</small></span></label>
+            <label class="bb-need"><input type="checkbox" data-bb-need="return"><span><strong>Возврат клиентов</strong><small>Работа с клиентами, которые давно не записывались</small></span></label>
+            <label class="bb-need"><input type="checkbox" data-bb-need="reviews"><span><strong>Отзывы и репутация</strong><small>Сбор обратной связи после посещения</small></span></label>
+          </div>
+
+          <div class="bb-empty" data-bb-empty>Отметьте одну или несколько потребностей — здесь появятся вопросы и короткие презентации.</div>
+
+          <div class="bb-topic-card" data-bb-topic="missed" hidden>
+            <h3>Неявки и подтверждение записей</h3>
+            <div class="bb-card-label">Основной вопрос</div>
+            <p>«Как сейчас напоминаете клиентам о записи и подтверждаете их визит?»</p>
+            <details class="bb-clarify"><summary>Уточняющие вопросы</summary><ul><li>Напоминания отправляются вручную или автоматически?</li><li>Что происходит, если клиент не подтверждает визит?</li><li>Часто ли бывают отмены и неявки?</li></ul></details>
+            <div class="bb-card-label">Короткая презентация</div>
+            <p>«Бьюти Бот помогает автоматизировать напоминания и подтверждения записей, чтобы администратору не приходилось делать всё вручную».</p>
+            <div class="bb-card-label">Вопрос после презентации</div>
+            <p class="bb-next-question">«Насколько полезно было бы сократить ручную работу и заранее понимать, кто не подтвердил визит?»</p>
+          </div>
+
+          <div class="bb-topic-card" data-bb-topic="admin" hidden>
+            <h3>Нагрузка администратора</h3>
+            <div class="bb-card-label">Основной вопрос</div>
+            <p>«Успевает ли администратор обрабатывать все обращения клиентов или иногда сообщения и звонки накапливаются?»</p>
+            <details class="bb-clarify"><summary>Уточняющие вопросы</summary><ul><li>Какие задачи отнимают больше всего времени?</li><li>Кто отвечает клиентам после рабочего дня?</li><li>Бывают ли пропущенные обращения?</li></ul></details>
+            <div class="bb-card-label">Короткая презентация</div>
+            <p>«В Бьюти Боте есть Нейроадмин — ИИ-помощник для обработки обращений. Он может взять на себя часть типовых вопросов, освободив время администратора».</p>
+            <div class="bb-card-label">Вопрос после презентации</div>
+            <p class="bb-next-question">«Какие задачи вы бы в первую очередь хотели разгрузить?»</p>
+          </div>
+
+          <div class="bb-topic-card" data-bb-topic="return" hidden>
+            <h3>Возврат клиентов</h3>
+            <div class="bb-card-label">Основной вопрос</div>
+            <p>«Работаете ли сейчас с клиентами, которые давно не посещали салон?»</p>
+            <details class="bb-clarify"><summary>Уточняющие вопросы</summary><ul><li>Как находите таких клиентов?</li><li>Делаете ли им специальные предложения?</li><li>Удаётся ли возвращать их на повторные визиты?</li></ul></details>
+            <div class="bb-card-label">Короткая презентация</div>
+            <p>«Бьюти Бот помогает работать с клиентской базой и возвращать тех, кто давно не записывался. Это возможность получать повторные визиты от уже существующих клиентов».</p>
+            <div class="bb-card-label">Вопрос после презентации</div>
+            <p class="bb-next-question">«Как думаете, насколько полезно было бы системно возвращать таких клиентов?»</p>
+          </div>
+
+          <div class="bb-topic-card" data-bb-topic="reviews" hidden>
+            <h3>Отзывы и репутация</h3>
+            <div class="bb-card-label">Основной вопрос</div>
+            <p>«Как сейчас собираете обратную связь и отзывы после посещения?»</p>
+            <details class="bb-clarify"><summary>Уточняющие вопросы</summary><ul><li>Просите ли оставить отзыв после каждого визита?</li><li>Где клиенты обычно оставляют отзывы?</li><li>Как узнаёте, если клиент остался недоволен?</li></ul></details>
+            <div class="bb-card-label">Короткая презентация</div>
+            <p>«Бьюти Бот помогает автоматизировать сбор обратной связи после визита, чтобы салон системнее получал отзывы и своевременно узнавал о проблемах».</p>
+            <div class="bb-card-label">Вопрос после презентации</div>
+            <p class="bb-next-question">«Было бы полезно получать обратную связь регулярно, а не только когда клиент сам решит написать?»</p>
+          </div>
+
+          <div class="bb-common-branch">
+            <h3>Если клиент уже использует похожий сервис</h3>
+            <p>«Подскажите, пожалуйста, какие задачи сейчас закрывает ваш сервис? Всё ли вас устраивает или есть что-то, чего не хватает?»</p>
+            <h3>Если клиент не видит проблемы</h3>
+            <p>«А если посмотреть на другие процессы: есть ли что-то, что хотелось бы упростить или улучшить?»</p>
+          </div>
+          <div class="bb-stage-actions"><button type="button" class="btn bb-primary-action" data-bb-go="objections">Перейти к реакции клиента →</button></div>
         </div>
 
-        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;">
-          <strong>Триггеры для Бьюти Бота:</strong>
-          <br>• Ручные напоминания, много неявок.
-          <br>• Админ тратит много времени на рутину и звонки.
-          <br>• Нет сбора отзывов и работы с негативом.
-          <br>• Есть «спящая» база, но нет возврата.
-          <br>• Хочется разгрузить персонал.
+        <div class="bb-stage-panel" data-bb-panel="objections" hidden>
+          <h2 class="h2-plain"><span class="stage-num">2</span> Как реагирует клиент?</h2>
+          <p class="bb-hint">Выберите возражение. Не повторяйте один аргумент: двигайтесь от присоединения к уточнению и следующему шагу.</p>
+
+          <details class="bb-objection"><summary>«Администратор справляется»</summary><ol><li><strong>Присоединиться и уточнить.</strong> «Это здорово. А в часы пик или после рабочего дня администратор тоже успевает обработать все обращения?»</li><li><strong>Показать дополнительную возможность.</strong> «Бьюти Бот не заменяет администратора, а помогает снять с него часть типовых задач».</li><li><strong>Предложить следующий шаг.</strong> «Можем посмотреть, какие процессы реально получится упростить именно у вас, и проверить это на тестовом периоде».</li></ol></details>
+
+          <details class="bb-objection"><summary>«У нас уже есть ЧатПуш или другой сервис»</summary><ol><li><strong>Выяснить, что уже работает.</strong> «Какие задачи сейчас закрывает ваш сервис? Всё ли вас устраивает?»</li><li><strong>Найти незакрытые задачи.</strong> «А работа с возвратом клиентов, обратной связью и другими процессами тоже полностью закрыта?»</li><li><strong>Не предлагать замену всего сервиса.</strong> «Можно отдельно посмотреть, есть ли задачи, которые получится решить дополнительной интеграцией».</li></ol></details>
+
+          <details class="bb-objection"><summary>«Боюсь, что бот ответит неправильно»</summary><ol><li><strong>Уточнить опасение.</strong> «Что именно вызывает опасения — информация о ценах, запись клиентов или сам стиль общения?»</li><li><strong>Обсудить настройку.</strong> «Важно, чтобы ответы соответствовали информации вашего салона. Поэтому стоит отдельно посмотреть, как настраивается работа помощника».</li><li><strong>Предложить разобрать примеры.</strong> «На консультации можно разобрать ваши примеры и уточнить, как контролируется корректность ответов. А затем проверить отправку сообщений в тестовый период».</li></ol></details>
+
+          <details class="bb-objection"><summary>«Это дорого»</summary><ol><li><strong>Выяснить причину.</strong> «Вопрос именно в размере расходов или пока непонятно, какую пользу интеграция принесёт салону?»</li><li><strong>Вернуться к задаче.</strong> «Давайте сначала определим, какие задачи она сможет закрыть и что именно вы хотите улучшить».</li><li><strong>Предложить консультацию.</strong> «Можно узнать актуальные условия для клиентов YCLIENTS и уже после этого решить, подходит ли вам предложение».</li></ol></details>
+
+          <details class="bb-objection"><summary>«Давайте потом, сейчас некогда»</summary><ol><li><strong>Согласовать время.</strong> «Когда вам будет удобнее вернуться к этому вопросу?»</li><li><strong>Уточнить причину.</strong> «Сама тема вам интересна, просто сейчас нет времени, или пока не совсем актуально?»</li><li><strong>Зафиксировать следующий контакт.</strong> «Давайте согласуем конкретный день и удобный способ связи, чтобы не отвлекать вас в неподходящий момент».</li></ol></details>
+
+          <div class="bb-test-card">
+            <h3>Тестовый период — 4 дня</h3>
+            <p>«В любом случае у вас будет 4 дня тестового периода, чтобы всё настроить и посмотреть на своём примере, как отправляются сообщения и всё ли корректно работает. Если всё хорошо, тогда уже можно оплачивать».</p>
+            <h3>Консультация ни к чему не обязывает</h3>
+            <p>«Сам факт консультации с менеджером по этой интеграции вас ни к чему не обязывает — просто посмотрите презентацию, какие возможности даст для вас эта интеграция, и узнайте, какие финансовые условия подключения действуют сейчас для клиентов YCLIENTS».</p>
+          </div>
+          <div class="bb-stage-actions"><button type="button" class="btn bb-primary-action" data-bb-go="handoff">Перейти к передаче лида →</button></div>
         </div>
 
-        <h2 class="h2-plain"><span class="stage-num">2</span> Презентация: 5 болей × 5 решений</h2>
-        <div class="section-subhead">Показываем конкретную пользу под каждую боль — не перечисляем все функции.</div>
+        <div class="bb-stage-panel" data-bb-panel="handoff" hidden>
+          <h2 class="h2-plain"><span class="stage-num">3</span> Передача партнёру</h2>
+          <p class="bb-hint">Если клиент заинтересован, предложите консультацию. Актуальные финансовые условия сообщает менеджер интеграции.</p>
+          <div class="manager-says manager-says--standalone">«Подключение можно обсудить с менеджером интеграции. Консультация ни к чему вас не обязывает: вы посмотрите возможности, узнаете актуальные условия и сможете принять решение после этого».</div>
+          <div class="bb-test-card">
+            <h3>Что важно сказать о тесте</h3>
+            <p>«У вас будет 4 дня тестового периода, чтобы всё настроить и проверить на своём примере отправку сообщений. Если всё работает корректно, тогда уже можно принимать решение об оплате».</p>
+          </div>
 
-        <div class="columns">
-          <div class="col col-green">
-            <div class="client-says">Клиенты забывают о записи, много неявок</div>
-            <div class="manager-says">
-              <strong>Решение:</strong> автоматические напоминания и подтверждения через каскадную отправку — Telegram → MAX → WhatsApp → SMS. Сообщение дойдёт, даже если клиент закрыл один мессенджер.
-              <br><br><strong>Выгода:</strong> рост доходимости, снижение неявок, свободные окна можно заполнять.
-              <br><br><strong>Вопрос:</strong> Если бы напоминания доходили автоматически, сколько клиентов вернулось в расписание?
+          <div class="request-form-wrap">
+            <h3>Комментарий к заявке</h3>
+            <div class="request-grid">
+              <div class="request-field"><label for="reqName">Имя контактного лица</label><input type="text" id="reqName" placeholder="Имя (если пусто, подставится имя клиента)"></div>
+              <div class="request-field"><label for="reqPhone">Номер телефона</label><input type="text" id="reqPhone" placeholder="+7 (999) 123-45-67"></div>
+              <div class="request-field"><label for="reqDate">Удобная дата связи (ДД.ММ.ГГГГ)</label><input type="text" id="reqDate" placeholder="ДД.ММ.ГГГГ" maxlength="10" inputmode="numeric" autocomplete="off"></div>
+              <div class="request-field"><label for="reqTime">Удобное время связи</label><input type="text" id="reqTime" placeholder="Например, после 16:00"></div>
+              <div class="request-field full-width"><label for="reqContext">Потребности и контекст обращения</label><textarea id="reqContext" placeholder="Что хочет улучшить клиент, какие вопросы и договорённости..." style="min-height:80px;"></textarea></div>
+              <div class="request-field full-width"><label for="reqId">ID филиала</label><input type="text" id="reqId" readonly class="req-readonly"></div>
+              <div class="request-field full-width bb-no-call-field"><label class="bb-no-call-label"><input type="checkbox" id="reqNoCall"> Клиент просит не звонить</label><div id="reqMessengerWrap" hidden><label for="reqMessenger">Через какой мессенджер связаться?</label><input type="text" id="reqMessenger" placeholder="Например, Telegram или MAX"></div></div>
+            </div>
+            <button type="button" class="btn" id="requestBtn" style="background:#3b82f6;margin-top:16px;">Сформировать комментарий для партнёра</button>
+            <div class="result-box" id="reqResultBox" style="margin-top:20px;background:#fff;">
+              <textarea id="reqResultText" placeholder="Можно отредактировать текст перед копированием"></textarea>
+              <div class="result-actions"><button type="button" class="copy-btn" id="reqCopyBtn" title="Скопировать">Копировать</button></div>
             </div>
           </div>
-          <div class="col col-red">
-            <div class="client-says">Админ перегружен рутиной</div>
-            <div class="manager-says">
-              <strong>Решение:</strong> Нейроадмин (ИИ-админ) отвечает 24/7, записывает и переносит записи, понимает живую речь. Сложные вопросы передаёт живому админу.
-              <br><br><strong>Выгода:</strong> админ занимается гостями, а не переписками. Записи идут даже ночью.<br><br><strong>Вопрос:</strong> Если бы админ утром видел готовые записи, а не 15 непрочитанных сообщений — насколько проще была бы смена?
-            </div>
-          </div>
-        </div>
-
-        <div class="columns" style="margin-top:20px;">
-          <div class="col col-green">
-            <div class="client-says">База есть, но клиенты не возвращаются</div>
-            <div class="manager-says">
-              <strong>Решение:</strong> умный возврат «потеряшек». Сервис находит в CRM клиентов, которые не были полгода, и приглашает их к их мастеру.
-              <br><br><strong>Выгода:</strong> дополнительная выручка из старой базы без затрат на рекламу.
-              <br><br><strong>Вопрос:</strong> Сколько клиентов в базе не было 3+ месяца? Если вернуть даже часть — это сколько визитов?
-            </div>
-          </div>
-          <div class="col col-red">
-            <div class="client-says">Нет отзывов, рейтинг на картах низкий</div>
-            <div class="manager-says">
-              <strong>Решение:</strong> автоматический сбор отзывов после визита. Хорошие оценки идут на Яндекс.Карты и 2ГИС, негатив перехватывается до публикации и приходит руководителю.
-              <br><br><strong>Выгода:</strong> рост рейтинга на картах, приток новых клиентов, работа с негативом до того, как он попадёт в публичное поле.
-              <br><br><strong>Вопрос:</strong> Если бы вы видели негатив до публикации — это помогло бы?
-            </div>
-          </div>
-        </div>
-
-        <h2 class="h2-plain" style="margin-top:24px;"><span class="stage-num">3</span> Презентация через одну связку</h2>
-        <div class="section-subhead">Если у клиента одна яркая боль — ведите через неё.</div>
-
-        <div class="manager-says manager-says--standalone">
-          Вы говорили, что [боль]. Бьюти Бот — это виртуальный администратор внутри YCLIENTS. Он [свойство]. Для вас это значит [выгода]. Без этого вы продолжаете терять [последствия]. Как вам такой вариант?
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">4</span> Отработка возражений</h2>
-        <div class="section-subhead">3 попытки на каждое. Не давить, но и не соглашаться с первого «нет».</div>
-
-        <div class="objections-red">
-          <div class="objection-col">
-            <div class="client-says">«Нам не надо, админ справляется»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Хорошо, что справляется.
-              <br><br><strong>Уточнение:</strong> А в пиковые часы или в выходные — бывает, что не успевает?
-              <br><br><strong>Аргумент:</strong> Вопрос не в том, что админ плохой. Вопрос в том, чтобы не терять клиентов, которые не дождались ответа. Бот берёт рутину на себя, а админ занимается гостями в зале. Это не замена, а разгрузка. Давайте посмотрим 4 дня бесплатно — решите сами?
-            </div>
-          </div>
-          <div class="objection-col">
-            <div class="client-says">«Дорого, у нас уже есть ЧатПуш»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Уже что-то настроено — это лучше, чем с нуля.
-              <br><br><strong>Уточнение:</strong> А что ЧатПуш не закрывает — возврат «спящих», сбор отзывов, работу 24/7?
-              <br><br><strong>Аргумент:</strong> 4 дня теста бесплатно, 20 ответов Нейроадмина бесплатно. Дальше от 999 ₽/мес — это, например, стоимость одной процедуры. Один возвращённый клиент окупает месяц. Давайте протестируем и сравним?
-            </div>
-          </div>
-        </div>
-
-        <div class="objections-red" style="margin-top:20px;">
-          <div class="objection-col">
-            <div class="client-says">«Боюсь, что бот напишет что-то не то»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Опасение понятное, репутация важнее.
-              <br><br><strong>Уточнение:</strong> Сложные вопросы бот может передавать вам — как раз для этого есть режим подстраховки. Что именно беспокоит: тон общения, ошибки в ценах или запись не туда?
-              <br><br><strong>Аргумент:</strong> Бот обучается на базе знаний компании. Сложные вопросы уходят админу. Есть «светофор безопасности» — проверяет текст перед рассылкой. На тесте вы всё видите. Если что-то не так — просто отключаете. Попробуем?
-            </div>
-          </div>
-          <div class="objection-col">
-            <div class="client-says">«Давайте потом, сейчас некогда»</div>
-            <div class="manager-says">
-              <strong>Присоединение:</strong> Понимаю, время — ресурс.
-              <br><br><strong>Уточнение:</strong> Что именно откладываете — тест, настройку или разговор с партнёром?
-              <br><br><strong>Аргумент:</strong> Партнёр сам позвонит в удобное время и запустит тест за 10–15 минут. Вам не нужно разбираться самому. Давайте зафиксируем удобный день и время — а дальше уже не ваша задача.
-            </div>
-          </div>
-        </div>
-
-        <h2 class="h2-plain"><span class="stage-num">5</span> Передача партнёру</h2>
-        <div class="section-subhead">Клиент уходит со звонка с назначенным слотом, а не с «подумаю».</div>
-
-        <div class="manager-says manager-says--standalone">
-          Подключить можно через нашего партнёра. Это сторонняя интеграция, оплачивается по тарифам партнёра, но для вас есть тестовый период. Учитывая ваши задачи — неявки и загрузку админа — я бы посмотрел на это вживую. Когда удобно принять звонок: сегодня после 16:00 или завтра до обеда?
-        </div>
-
-        <div class="request-form-wrap">
-          <h3>Комментарий к заявке</h3>
-          <div class="request-grid">
-            <div class="request-field">
-              <label>Имя контактного лица</label>
-              <input type="text" id="reqName" placeholder="Имя (если пусто, подставится имя клиента)">
-            </div>
-            <div class="request-field">
-              <label>Номер телефона</label>
-              <input type="text" id="reqPhone" placeholder="+7 (999) 123-45-67">
-            </div>
-            <div class="request-field">
-              <label>Удобная дата связи (ДД.ММ.ГГГГ)</label>
-              <input type="text" id="reqDate" placeholder="ДД.ММ.ГГГГ" maxlength="10" inputmode="numeric" autocomplete="off">
-            </div>
-            <div class="request-field">
-              <label>Удобный временной интервал (ЧЧ:ММ)</label>
-              <input type="text" id="reqTime" placeholder="ЧЧ:ММ" maxlength="5" inputmode="numeric" autocomplete="off">
-            </div>
-            <div class="request-field full-width">
-              <label>Короткий контекст и задача клиента</label>
-              <textarea id="reqContext" placeholder="Что хочет клиент, какая задача..." style="min-height:60px;"></textarea>
-            </div>
-            <div class="request-field full-width">
-              <label>ID филиала</label>
-              <input type="text" id="reqId" readonly class="req-readonly">
-            </div>
-          </div>
-          <button type="button" class="btn" id="requestBtn" style="background:#3b82f6;margin-top:16px;">Комментарий для передачи лида в ББ</button>
-          <div class="result-box" id="reqResultBox" style="margin-top:20px;background:#fff;">
-            <textarea id="reqResultText" placeholder="Можно отредактировать текст перед копированием"></textarea>
-            <div class="result-actions"><button type="button" class="copy-btn" id="reqCopyBtn" title="Скопировать">Копировать</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="manager-says manager-says--standalone" style="background:#fef9c3;border:1px solid #fde047;margin-top:24px;">
-          <strong>Важно:</strong> оффер «+1 месяц Бьюти Бота и 200 ответов Нейроадмина» сейчас <strong>не предлагаем</strong>. Планируется к Чёрной пятнице, дата не подтверждена. Если клиент просит не звонить — обязательно указываем в комментарии: «Не звонить; связаться через [мессенджер]».
         </div>
       </div>
     </section>
