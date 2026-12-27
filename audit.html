@@ -192,59 +192,6 @@ body{
 .sidebar-item.active { background: #e8f4f8; color: var(--accent); font-weight: 600; }
 .sidebar-item[hidden] { display: none !important; }
 
-.sidebar-faq {
-  background: #fff7ed;
-  border-radius: 16px;
-  border: 1px solid #ffedd5;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.sidebar-faq[hidden] { display: none; }
-.sidebar-faq summary {
-  padding: 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  list-style: none;
-  user-select: none;
-  transition: background 0.15s;
-  font-size: 15px;
-  font-weight: 700;
-  color: #9a3412;
-}
-.sidebar-faq summary::-webkit-details-marker { display: none; }
-.sidebar-faq summary:hover { background: #ffedd5; }
-.sidebar-faq summary::after {
-  content: '▼';
-  font-size: 10px;
-  color: #9a3412;
-  transition: transform 0.2s ease;
-}
-.sidebar-faq[open] summary::after { transform: rotate(180deg); }
-.sidebar-faq-content { padding: 0 16px 16px; }
-.sidebar-faq-content ul { padding-left: 18px; margin-bottom: 0; }
-.sidebar-faq-content li { font-size: 13px; line-height: 1.5; color: #431407; margin-bottom: 8px; }
-.sidebar-faq-content li:last-child { margin-bottom: 0; }
-.sidebar-faq-content li strong { color: #7c2d12; }
-.sidebar-faq-links {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #ffedd5;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.sidebar-faq-links a {
-  color: #2563eb;
-  text-decoration: underline;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  word-break: break-word;
-}
-.sidebar-faq-links a:hover { color: #1d4ed8; }
-
 /* --- MAIN --- */
 .main { min-width: 0; align-self: start; }
 .tab-pane { display: none; }
@@ -1501,68 +1448,13 @@ max-width:70ch;
         </div>
       </div>
 
-      <details class="sidebar-faq" id="sidebarFaqTips" hidden>
-        <summary>💡 FAQ по Чаевым</summary>
-        <div class="sidebar-faq-content">
-          <ul>
-            <li><strong>Условия:</strong> Только для России. Лицензия должна быть оплачена (пробная не подойдет).</li>
-            <li><strong>Комиссия:</strong> 10%. Клиент может заплатить её сверху (97% так и делают), либо она вычтется из чаевых мастера.</li>
-            <li><strong>Где взять QR:</strong> В разделе «Расчет зарплат» → «Чаевые» → вкладка «QR-код». Скачивается в PNG, PDF или SVG.</li>
-            <li><strong>Печать на чеке:</strong> Работает с Эвотор и ККМ-Сервер (при условии, что мастер подключил чаевые).</li>
-            <li><strong>Уведомление с просьбой оставить отзыв и чаевые:</strong> Отправляется бесплатно через YPLACES или на почту.</li>
-          </ul>
-          <div class="sidebar-faq-links">
-            <a href="https://support.yclients.ru/563--chaevye-dlya-sotrudnikov" target="_blank" rel="noopener" id="faqLink">Чаевые для сотрудников</a>
-            <a href="https://support.yclients.ru/562" target="_blank" rel="noopener" id="faqGuideLink">Инструкция для руководителя</a>
-            <a href="https://wiki.yandex.ru/commercial-department/otdelposoprovozhdenijuklientov/reglament-prodazhi-i-peredachi-platnyx-integracijj/produkt-wahelp-i-bjuti-bot/" target="_blank" rel="noopener" id="faqWikiLink">Чаевые в Вики</a>
-          </div>
-        </div>
-      </details>
+      
 
-      <details class="sidebar-faq" id="sidebarFaqChatbot" hidden>
-        <summary>💡 FAQ по Бьюти Бот</summary>
-        <div class="sidebar-faq-content">
-          <ul>
-            <li><strong>Тестовый период:</strong> 4 дня на настройку и проверку отправки сообщений.</li>
-            <li><strong>Консультация:</strong> ни к чему не обязывает. Клиент может ознакомиться с возможностями интеграции.</li>
-            <li><strong>Финансовые условия:</strong> актуальные тарифы и условия подключения для клиентов YCLIENTS сообщает менеджер интеграции.</li>
-            <li><strong>Возврат клиентов:</strong> Бьюти Бот помогает работать с клиентской базой и возвращать тех, кто давно не записывался.</li>
-            <li><strong>Отзывы:</strong> помогает автоматизировать сбор обратной связи после визита.</li>
-            <li><strong>Нейроадмин:</strong> ИИ-помощник для обработки обращений и части типовых вопросов.</li>
-          </ul>
-          <div class="sidebar-faq-links">
-            <a href="https://wiki.yandex.ru/commercial-department/otdelposoprovozhdenijuklientov/reglament-prodazhi-i-peredachi-platnyx-integracijj/podkljuchenie-chat-botov/" target="_blank" rel="noopener">Подключение Бьюти Бот</a>
-          </div>
-        </div>
-      </details>
+      
 
-      <details class="sidebar-faq" id="sidebarFaqBq" hidden>
-        <summary>💡 FAQ по BQ</summary>
-        <div class="sidebar-faq-content">
-          <ul>
-            <li><strong>Тест:</strong> 3 дня.</li>
-            <li><strong>Скидка:</strong> 50% на первую оплату по промокоду (действует 7 дней).</li>
-            <li><strong>Каскад:</strong> Telegram → MAX → WhatsApp → SMS.</li>
-            <li><strong>Стоимость:</strong> от 890 ₽ (базовый) до 2490 ₽ (Максимум).</li>
-            <li><strong>Оплата:</strong> Один тариф на все филиалы и сотрудников.</li>
-          </ul>
-          <div class="sidebar-faq-links">
-            <a href="https://b24-90vmlo.bitrix24site.ru/crm_form_wnlp5/" target="_blank" rel="noopener">Форма передачи лида BQ</a>
-          </div>
-        </div>
-      </details>
+      
 
-      <details class="sidebar-faq" id="sidebarFaqTbank" hidden>
-        <summary>💡 FAQ по Т-Банку</summary>
-        <div class="sidebar-faq-content">
-          <ul>
-            <li><strong>Бонус:</strong> 10 000 ₽ на продление YCLIENTS после подключения РКО, платежей от 3 000 ₽ и подтверждения банком.</li>
-            <li><strong>Кто подходит:</strong> новые клиенты и бывшие клиенты, которые закрыли счёт и возвращаются в Т-Банк.</li>
-            <li><strong>Кто не подходит:</strong> действующие клиенты с открытым счётом; самозанятые без статуса ИП.</li>
-            <li><strong>Основной банк:</strong> менять не нужно — можно открыть дополнительный расчётный счёт.</li>
-            <li><strong>Начисление:</strong> только после проверки выполнения условий банком и оформления внутреннего запроса.</li>
-          </ul>
-        </div></details>
+      
     </div>
   </aside>
 

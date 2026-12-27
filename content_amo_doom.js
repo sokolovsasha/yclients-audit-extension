@@ -1,4 +1,4 @@
-// content_amo_doom.js — Думгай вместо кнопки Аммы и пустое окно-заглушка DOOM
+// content_amo_doom.js — Думгай вместо кнопки Аммы и DOS-стилизованное окно DOOM
 (function () {
   if (window.__sunaAmoDoomLoaded) return;
   window.__sunaAmoDoomLoaded = true;

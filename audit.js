@@ -519,11 +519,7 @@
     // Теперь мы ищем и .sidebar-item и .sidebar-deal-header
     const items = document.querySelectorAll('.sidebar-item, .sidebar-deal-header');
     const panes = document.querySelectorAll('.tab-pane');
-    const faqTips = document.getElementById('sidebarFaqTips');
-    const faqChatbot = document.getElementById('sidebarFaqChatbot');
-    const faqTbank = document.getElementById('sidebarFaqTbank');
-    const faqBq = document.getElementById('sidebarFaqBq');
-    if (!items.length || !panes.length) return;
+if (!items.length || !panes.length) return;
 
     const sharedRequestForm = document.getElementById('partnerRequestForm');
     const requestSlots = {
@@ -537,17 +533,7 @@
       if (sharedRequestForm && requestSlots[name]) {
         requestSlots[name].appendChild(sharedRequestForm);
       }
-      
-      if (faqTips) faqTips.hidden = name !== 'tips';
-      if (faqChatbot) faqChatbot.hidden = name !== 'chatbot';
-      if (faqTbank) faqTbank.hidden = name !== 'tbank';
-      if (faqBq) faqBq.hidden = name !== 'bq';
-      
-      document.querySelectorAll('.sidebar-faq').forEach(faq => {
-        if (faq.open) faq.open = false;
-      });
-
-      if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function') {
+if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function') {
         window.__syncPricingFromSidebar();
       }
     }
@@ -570,12 +556,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
-
-    if (faqTips) faqTips.hidden = true;
-    if (faqChatbot) faqChatbot.hidden = true;
-    if (faqTbank) faqTbank.hidden = true;
-    if (faqBq) faqBq.hidden = true;
-  })();
+})();
 
   if (yclientsId) {
     document.getElementById('id-value').textContent = yclientsId;
