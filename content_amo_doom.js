@@ -212,12 +212,13 @@
         .caption { font-weight:700; letter-spacing:.08em; color:#dce5ef; }
         .close { width:27px;height:25px;border:0;border-radius:4px;background:transparent;color:#dce5ef;font-size:21px;line-height:20px;cursor:pointer; }
         .close:hover { background:#a52c35;color:white; }
-        .content { flex:1; min-height:0; background:#080a0d; }
+        .content { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:24px; background:#080a0d; text-align:center; }
+        .message { max-width:560px; color:#e8edf5; font:600 18px/1.5 Arial,sans-serif; }
       </style>
       <div class="backdrop">
         <section class="window" role="dialog" aria-label="DOOM">
           <header class="titlebar"><span class="caption">DOOM</span><button class="close" type="button" aria-label="Закрыть">×</button></header>
-          <div class="content"></div>
+          <div class="content"><div class="message">Doom выйдет сразу после релиза чат-бота YCLIENTS</div></div>
         </section>
       </div>`;
     document.documentElement.appendChild(overlayHost);
