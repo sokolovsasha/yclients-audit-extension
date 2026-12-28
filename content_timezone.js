@@ -103,17 +103,27 @@
       .trim();
   }
 
+  // Город филиала неизменен: находим поле один раз и кешируем часовой пояс.
+  let cachedCityDd = null;
+  let cachedCityTz = null;
+
   function getCityDd() {
+    if (cachedCityDd && cachedCityDd.isConnected) return cachedCityDd;
     for (const dt of document.querySelectorAll('dt')) {
       if (dt.textContent.trim() === 'Город') {
         const dd = dt.nextElementSibling;
-        return dd && dd.tagName === 'DD' ? dd : null;
+        if (dd && dd.tagName === 'DD') {
+          cachedCityDd = dd;
+          return cachedCityDd;
+        }
       }
     }
     return null;
   }
 
   function getCityTz() {
+    if (cachedCityTz) return cachedCityTz;
+
     const dd = getCityDd();
     if (!dd) return null;
 
@@ -122,8 +132,12 @@
       if (n.nodeType === 3) cityText += n.textContent;
       else if (n.nodeType === 1 && !n.classList.contains('suna-city-time') && !n.classList.contains('suna-loyalty-time')) cityText += n.textContent;
     }
-    const tz = CITY_TZ[_normCity(cityText.split('(')[0])];
-    return tz || null;
+
+    cityText = cityText.split('(')[0].trim();
+    if (!cityText) return null;
+
+    cachedCityTz = CITY_TZ[_normCity(cityText)] || null;
+    return cachedCityTz;
   }
 
   function formatTime(tz) {
@@ -168,7 +182,9 @@
 
   // Первичная проверка и несколько попыток на случай поздней загрузки интерфейса.
   injectTimeUnderLoyalty();
-  [500, 1000, 2000, 4000].forEach(ms => setTimeout(injectTimeUnderLoyalty, ms));
+  // Повторные попытки синхронизированы с поздней отрисовкой суперпанели;
+  // 5 секунд — интервал её резервного сканирования в content.js.
+  [500, 1000, 2000, 4000, 5000].forEach(ms => setTimeout(injectTimeUnderLoyalty, ms));
 
   // Обновляем время один раз на границе следующей минуты.
   let minuteTimer = null;
@@ -210,7 +226,6 @@
   function isRelevantMutation(record) {
     const target = record.target;
     const loyaltyBlock = document.querySelector('.suna-loyalty-block');
-    const cityDd = getCityDd();
 
     // Не реагируем на изменения внутри собственного элемента времени.
     if (
@@ -219,7 +234,7 @@
       target.closest('.suna-loyalty-time')
     ) return false;
 
-    if (cityDd && (target === cityDd || cityDd.contains(target))) return true;
+    if (cachedCityDd && (target === cachedCityDd || cachedCityDd.contains(target))) return true;
     const changedNodes = [...record.addedNodes, ...record.removedNodes];
     const onlyOwnTimeNodes = changedNodes.length > 0 && changedNodes.every(node =>
       node.nodeType === 1 && node.matches('.suna-loyalty-time')
