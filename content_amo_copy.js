@@ -255,7 +255,7 @@
     const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;min-height:48px;padding:0 12px;gap:8px;';
     const img=document.createElement('img');img.src=AUDIT_ICON_URL;img.alt='';img.width=20;img.height=20;img.style.cssText='width:20px;height:20px;object-fit:contain;margin-left:13px;';
     const open=document.createElement('button');open.type='button';open.textContent='Чек-лист аудита';open.style.cssText='flex:1;text-align:left;border:0;background:transparent;padding:0;font:inherit;font-size:15px;color:#8c9ea8;cursor:pointer;';
-    const expand=document.createElement('button');expand.type='button';expand.textContent='⌄';expand.title='Показать разделы блока 5';expand.style.cssText='border:0;background:transparent;color:#2a8aa0;font-size:22px;padding:4px 8px;cursor:pointer;';
+    const expand=document.createElement('button');expand.type='button';expand.innerHTML='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.82812 0.148438L10 1.32031L5 6.32031L0 1.32031L1.17188 0.148438L5 3.97656L8.82812 0.148438Z" fill="currentColor"/></svg>';expand.title='Показать разделы блока 5';expand.style.cssText='display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#8c9ea8;padding:8px;cursor:pointer;transition:transform 0.18s ease,color 0.15s;';
     const list=document.createElement('div');list.className='suna-audit-panel-list';list.hidden=true;list.style.cssText='padding:4px 12px 12px 44px;border-top:1px solid #e2e8f0;';
     head.append(img,open,expand);block.append(head,list);const inputMap=new Map();
     function saveInput(input){const fields={};if(input.type==='radio'){(inputMap.get(input.name)||[]).forEach(el=>el.checked=el===input);fields[input.name]=input.value;}else fields[input.name]=input.checked;sendAuditPanelMessage({type:'audit-draft-save',id:branchId,fields});}
@@ -264,11 +264,11 @@
       const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;gap:7px;';
       const links=section.links||[[section.title,section.url]];
       links.forEach(([label,makeUrl],index)=>{
-        const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font-family:inherit;font-size:12px;font-weight:600;line-height:1.35;color:#2a8aa0;text-decoration:none;';
+        const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font:inherit;font-size:15px;line-height:1.35;color:#8c9ea8;text-decoration:none;';
         link.addEventListener('click',e=>{e.preventDefault();if(branchId)sendAuditPanelMessage({type:'open-yclients-section',url:link.href},r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS.');});});
         top.appendChild(link);if(index<links.length-1){const sep=document.createElement('span');sep.textContent='·';sep.style.color='#94a3b8';top.appendChild(sep);}
       });
-      const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌄';toggle.title='Показать параметры проверки';toggle.style.cssText='margin-left:auto;border:0;background:transparent;color:#2a8aa0;font-size:20px;padding:2px 6px;cursor:pointer;';
+      const toggle=document.createElement('button');toggle.type='button';toggle.innerHTML='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.82812 0.148438L10 1.32031L5 6.32031L0 1.32031L1.17188 0.148438L5 3.97656L8.82812 0.148438Z" fill="currentColor"/></svg>';toggle.title='Показать параметры проверки';toggle.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:auto;border:0;background:transparent;color:#8c9ea8;padding:7px;cursor:pointer;transition:transform 0.18s ease,color 0.15s;';
       const options=document.createElement('div');options.hidden=true;options.style.cssText='padding:5px 0 2px 2px;';
       section.fields.forEach(([type,name,value,label])=>{
         const item=document.createElement('label');item.style.cssText='display:flex;align-items:flex-start;gap:7px;margin:6px 0;font-family:inherit;font-size:12px;font-weight:400;line-height:1.35;color:#475569;cursor:pointer;';
@@ -276,7 +276,7 @@
         const group=inputMap.get(name)||[];group.push(input);inputMap.set(name,group);input.addEventListener('change',()=>saveInput(input));
         item.append(input,document.createTextNode(label));options.appendChild(item);
       });
-      toggle.addEventListener('click',()=>{options.hidden=!options.hidden;toggle.textContent=options.hidden?'⌄':'⌃';});
+      toggle.addEventListener('click',()=>{options.hidden=!options.hidden;toggle.style.transform=options.hidden?'rotate(0deg)':'rotate(180deg)';toggle.title=options.hidden?'Показать параметры проверки':'Скрыть параметры проверки';});
       top.appendChild(toggle);row.append(top,options);list.appendChild(row);
     });
     function applyDraft(draft){const fields=draft&&draft.fields||{};inputMap.forEach((inputs,name)=>inputs.forEach(input=>{input.checked=input.type==='checkbox'?!!fields[name]:fields[name]===input.value;}));}
@@ -294,7 +294,7 @@
       }
     }else list.textContent='Не найден ID YCLIENTS в сделке.';
     open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(open.dataset.loading)return;open.dataset.loading='1';open.textContent='Загрузка…';sendAuditPanelMessage({type:'open-audit'},r=>{delete open.dataset.loading;open.textContent='Чек-лист аудита';if(!r||!r.ok)alert('Не удалось открыть чек-лист: '+(r&&r.error||'ошибка'));});});
-    expand.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();list.hidden=!list.hidden;expand.textContent=list.hidden?'⌄':'⌃';});
+    expand.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();list.hidden=!list.hidden;expand.style.transform=list.hidden?'rotate(0deg)':'rotate(180deg)';expand.title=list.hidden?'Показать разделы блока 5':'Скрыть разделы блока 5';});
     elements.appendChild(block);
   }
 
