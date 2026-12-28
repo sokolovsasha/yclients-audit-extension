@@ -276,8 +276,19 @@
       }
     }
 
+    let tickTimer = null;
+
+    function scheduleTick() {
+      if (tickTimer !== null) clearTimeout(tickTimer);
+      const delay = 60000 - (Date.now() % 60000);
+      tickTimer = setTimeout(() => {
+        tick();
+        scheduleTick();
+      }, delay);
+    }
+
     tick();
-    setInterval(tick, 10000);
+    scheduleTick();
 
     window.__setSidebarTz = function(newTz) {
       currentTz = newTz;
