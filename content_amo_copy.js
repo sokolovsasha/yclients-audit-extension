@@ -275,8 +275,10 @@
       }
       list.appendChild(row);
     }
-    addUtilityLink('Лицензия',id=>`https://yclients.com/balance/${id}/`);
-    addUtilityLink('Ссылка на оплату',id=>`https://yclients.ru/tariffs/${id}/change/`,true);
+    if(branchId){
+      addUtilityLink('Лицензия',id=>`https://yclients.com/balance/${id}/`);
+      addUtilityLink('Ссылка на оплату',id=>`https://yclients.ru/tariffs/${id}/change/`,true);
+    }
     function saveInput(input){const fields={};if(input.type==='radio'){(inputMap.get(input.name)||[]).forEach(el=>el.checked=el===input);fields[input.name]=input.value;}else fields[input.name]=input.checked;sendAuditPanelMessage({type:'audit-draft-save',id:branchId,fields});}
     AUDIT_PANEL_SECTIONS.forEach(section=>{
       const row=document.createElement('div');row.style.cssText='padding:7px 0;border-bottom:1px solid #edf2f7;';
