@@ -265,7 +265,12 @@
     if (!title) return;
 
     const isModernTitle = title.matches('.page-heading-title-wrapper h2.page-heading__title');
-    const titleRow = title.closest('.page-body__title-row') || title.parentElement;
+    // В новой разметке .page-heading-title — горизонтальный flex-ряд,
+    // поэтому кнопку размещаем после всего ряда внутри блочного .page-heading-content.
+    const modernAnchor = isModernTitle ? title.closest('.page-heading-title') : null;
+    const titleRow = isModernTitle
+      ? modernAnchor
+      : (title.closest('.page-body__title-row') || title.parentElement);
     if (!titleRow) return;
 
     ensureStyles();
@@ -298,13 +303,6 @@
       });
 
       block.appendChild(button);
-    }
-
-    // В новой разметке YCLIENTS родитель заголовка — горизонтальный flex-контейнер.
-    // Резервируем для кнопки отдельную строку, чтобы она не оказывалась справа от заголовка.
-    if (isModernTitle) {
-      block.style.flex = '0 0 100%';
-      block.style.alignSelf = 'flex-start';
     }
 
     // Если YCLIENTS перерисовал заголовок или переместил блок, возвращаем кнопку под заголовок.
