@@ -311,6 +311,7 @@
     }
     if (tasks.id) {
       injectIdYclientsCopy();
+      if (document.querySelector('#suna-audit-cta')) injectAuditCta();
     }
     if (tasks.widgets) {
       injectWidgetsToggle();
