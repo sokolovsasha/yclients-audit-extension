@@ -536,6 +536,15 @@ body{
   font-weight: 700;
   color: var(--text-main);
 }
+.module-audit__section h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.module-audit__section h3 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .module-audit__options {
   display: grid;
   gap: 8px;
@@ -1560,89 +1569,79 @@ max-width:70ch;
             </div>
             <div class="module-audit" id="module-links">
               <section class="module-audit__section">
-                <h3>График работы</h3>
+                <h3><a href="https://yclients.com/work_schedule/[ID]" target="_blank" rel="noopener" data-yclients-link>График работы</a></h3>
+
                 <div class="module-audit__options">
                   <label><input type="radio" name="audit_schedule" value="all"> Настроен у всех сотрудников</label>
                   <label><input type="radio" name="audit_schedule" value="some"> Настроен не у всех сотрудников</label>
                   <label><input type="radio" name="audit_schedule" value="none"> Не настроен</label>
                 </div>
-                <a href="https://yclients.com/work_schedule/[ID]" target="_blank" rel="noopener" data-yclients-link>Открыть график работы</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Аналитика</h3>
+                <h3><a href="https://yclients.com/analytics/report/[ID]" target="_blank" rel="noopener" data-yclients-link>Аналитика</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_analytics_reports"> Клиент формирует отчёты</label>
                   <label><input type="checkbox" name="audit_analytics_export"> Обнаружена выгрузка клиентской базы</label>
                 </div>
-                <div class="module-audit__links">
-                  <a href="https://yclients.com/analytics/report/[ID]" target="_blank" rel="noopener" data-yclients-link>Аналитика</a>
-                  <a href="https://yclients.com/dashboard/export_report/[ID]?start_date=01.01.2000" target="_blank" rel="noopener" data-yclients-link data-bg-tab="true">Отчёты</a>
-                </div>
               </section>
 
               <section class="module-audit__section">
-                <h3>Склад</h3>
+                <h3><a href="https://yclients.com/goods/list/[ID]" target="_blank" rel="noopener" data-yclients-link>Склад</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_stock_goods"> Заведены товары</label>
                   <label><input type="checkbox" name="audit_stock_subscriptions"> Заведены абонементы</label>
                   <label><input type="checkbox" name="audit_stock_certificates"> Заведены сертификаты</label>
                 </div>
-                <a href="https://yclients.com/goods/list/[ID]" target="_blank" rel="noopener" data-yclients-link>Открыть склад</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Журнал записи</h3>
+                <h3><a href="https://yclients.com/timetable/[ID]#main_date=[today]&mode=1" target="_blank" rel="noopener" data-yclients-link>Журнал записи</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_journal_entries"> В журнале есть записи</label>
                   <label><input type="checkbox" name="audit_journal_arrivals"> Администраторы отмечают приход клиентов</label>
                   <label><input type="checkbox" name="audit_journal_payments"> Администраторы проводят оплату визитов через систему</label>
                 </div>
-                <a href="https://yclients.com/timetable/[ID]#main_date=[today]&mode=1" target="_blank" rel="noopener" data-yclients-link>Открыть журнал записи</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Финансы</h3>
+                <h3><a href="https://yclients.com/finances/transactions/list/[ID]?start_date=01.01.2000" target="_blank" rel="noopener" data-yclients-link data-bg-tab="true">Финансы</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_finance_operations"> Фиксируются финансовые операции</label>
                   <label><input type="checkbox" name="audit_finance_cash"> Принимается наличная оплата</label>
                   <label><input type="checkbox" name="audit_finance_cashless"> Принимается безналичная оплата</label>
                 </div>
-                <a href="https://yclients.com/finances/transactions/list/[ID]?start_date=01.01.2000" target="_blank" rel="noopener" data-yclients-link data-bg-tab="true">Открыть финансы</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Лояльность</h3>
+                <h3><a href="https://yclients.com/dashboard/[ID]" target="_blank" rel="noopener" data-yclients-link title="Откроет четыре раздела Лояльности сети филиала">Лояльность</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_loyalty_cards"> Созданы карты лояльности</label>
                   <label><input type="checkbox" name="audit_loyalty_certificates"> Созданы сертификаты</label>
                   <label><input type="checkbox" name="audit_loyalty_subscriptions"> Созданы абонементы</label>
                   <label><input type="checkbox" name="audit_loyalty_transactions"> Есть транзакции по программе лояльности</label>
                 </div>
-                <a href="https://yclients.com/dashboard/[ID]" target="_blank" rel="noopener" data-yclients-link title="Откроет четыре раздела Лояльности сети филиала">Открыть разделы лояльности</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Клиентская база</h3>
+                <h3><a href="https://yclients.ru/clients/[ID]" target="_blank" rel="noopener" data-yclients-link>Клиентская база</a></h3>
                 <div class="module-audit__options">
                   <label><input type="radio" name="audit_client_base" value="small"> Небольшая клиентская база</label>
                   <label><input type="radio" name="audit_client_base" value="medium"> Средняя клиентская база</label>
                   <label><input type="radio" name="audit_client_base" value="large"> Большая клиентская база</label>
                 </div>
-                <a href="https://yclients.ru/clients/[ID]" target="_blank" rel="noopener" data-yclients-link>Открыть клиентскую базу</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Расчёт заработной платы</h3>
+                <h3><a href="https://yclients.com/salary_params/list/[ID]" target="_blank" rel="noopener" data-yclients-link>Расчёт заработной платы</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_salary_rules"> Созданы правила расчёта заработной платы</label>
                   <label><input type="checkbox" name="audit_salary_used"> Правила расчёта используются</label>
                 </div>
-                <a href="https://yclients.com/salary_params/list/[ID]" target="_blank" rel="noopener" data-yclients-link>Открыть настройки расчёта зарплаты</a>
               </section>
 
               <section class="module-audit__section">
-                <h3>Установленные интеграции</h3>
+                <h3><a href="https://yclients.com/appstore/[ID]/applications/installed" target="_blank" rel="noopener" data-yclients-link>Установленные интеграции</a></h3>
                 <div class="module-audit__options">
                   <label><input type="checkbox" name="audit_integration_maps"> Картографические сервисы</label>
                   <label><input type="checkbox" name="audit_integration_bot"> Чат-бот</label>
@@ -1651,7 +1650,6 @@ max-width:70ch;
                   <label><input type="checkbox" name="audit_integration_kkm"> ККМ-Сервер</label>
                   <label><input type="checkbox" name="audit_integration_yookassa"> ЮKassa</label>
                 </div>
-                <a href="https://yclients.com/appstore/[ID]/applications/installed" target="_blank" rel="noopener" data-yclients-link>Открыть установленные интеграции</a>
               </section>
             </div>
             
