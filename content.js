@@ -257,7 +257,7 @@
     if (!clientId) return;
 
     const titleCandidates = Array.from(document.querySelectorAll(
-      '.page-body__title, .page-body__title-row h1, .page-body__title-row [role="heading"], h1'
+      '.page-heading-title-wrapper h2.page-heading__title, .page-body__title, .page-body__title-row h1, .page-body__title-row [role="heading"], h1'
     ));
     const title = titleCandidates.find(element =>
       (element.textContent || '').replace(/\s+/g, ' ').trim().includes('Клиентская база')
