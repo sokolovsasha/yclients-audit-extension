@@ -301,7 +301,7 @@
     const arrowWidth = arrow.getBoundingClientRect().width;
     if (!cardWidth || !arrowWidth) return;
 
-    arrow.style.setProperty('left', Math.max(0, cardWidth - arrowWidth) + 'px', 'important');
+    arrow.style.setProperty('left', Math.max(0, cardWidth) + 'px', 'important');
     arrow.style.setProperty('z-index', '6', 'important');
   }
 
