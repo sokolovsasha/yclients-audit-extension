@@ -244,6 +244,9 @@
     {title:'Установленные интеграции',url:id=>`https://yclients.com/appstore/${id}/applications/installed`,fields:[['checkbox','audit_integration_maps','','Картографические сервисы'],['checkbox','audit_integration_bot','','Чат-бот'],['checkbox','audit_integration_vk','','ВКонтакте'],['checkbox','audit_integration_avito','','Авито'],['checkbox','audit_integration_kkm','','ККМ-Сервер'],['checkbox','audit_integration_yookassa','','ЮKassa']]}
   ];
   function sendAuditPanelMessage(message,callback){chrome.runtime.sendMessage(message,response=>callback&&callback(chrome.runtime.lastError?null:response||null));}
+  let auditPanelBranchId=null;
+  let auditPanelApplyDraft=null;
+  let auditPanelStorageBound=false;
   function injectAuditCta(){
     if(!isDealPage())return;const elements=document.querySelector('#widgets_block .card-widgets__elements');if(!elements)return;
     const branchId=getYclientsBranchId(),existing=document.querySelector('#suna-audit-cta');
@@ -277,8 +280,18 @@
       top.appendChild(toggle);row.append(top,options);list.appendChild(row);
     });
     function applyDraft(draft){const fields=draft&&draft.fields||{};inputMap.forEach((inputs,name)=>inputs.forEach(input=>{input.checked=input.type==='checkbox'?!!fields[name]:fields[name]===input.value;}));}
-    if(branchId){sendAuditPanelMessage({type:'audit-draft-get',id:branchId},r=>{if(r&&r.ok)applyDraft(r.draft);});
-      chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local'||!changes.auditDrafts)return;const bag=changes.auditDrafts.newValue;applyDraft(bag&&bag.drafts&&bag.drafts[branchId]);});
+    if(branchId){
+      auditPanelBranchId=branchId;
+      auditPanelApplyDraft=applyDraft;
+      sendAuditPanelMessage({type:'audit-draft-get',id:branchId},r=>{if(r&&r.ok)applyDraft(r.draft);});
+      if(!auditPanelStorageBound){
+        auditPanelStorageBound=true;
+        chrome.storage.onChanged.addListener((changes,area)=>{
+          if(area!=='local'||!changes.auditDrafts||!auditPanelBranchId||!auditPanelApplyDraft)return;
+          const bag=changes.auditDrafts.newValue;
+          auditPanelApplyDraft(bag&&bag.drafts&&bag.drafts[auditPanelBranchId]);
+        });
+      }
     }else list.textContent='Не найден ID YCLIENTS в сделке.';
     open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(open.dataset.loading)return;open.dataset.loading='1';open.textContent='Загрузка…';sendAuditPanelMessage({type:'open-audit'},r=>{delete open.dataset.loading;open.textContent='Чек-лист аудита';if(!r||!r.ok)alert('Не удалось открыть чек-лист: '+(r&&r.error||'ошибка'));});});
     expand.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();list.hidden=!list.hidden;expand.textContent=list.hidden?'⌄':'⌃';});
