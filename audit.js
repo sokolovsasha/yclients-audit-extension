@@ -1115,149 +1115,63 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
   }
 
   (function initDrafts() {
-    const STORAGE_KEY = 'auditDrafts';
-    const DRAFT_KEY = yclientsId
-      ? String(yclientsId)
-      : (dealParam ? 'deal:' + dealParam : 'unknown');
-
-    let bag = { version: 1, updatedAt: null, drafts: {} };
-    let saveTimer = null;
-
-    function storageGet(key) {
-      return new Promise((resolve) => {
-        try { chrome.storage.local.get(key, (r) => resolve(r ? r[key] : null)); }
-        catch (e) { resolve(null); }
+    const DRAFT_KEY=yclientsId?String(yclientsId):(dealParam?'deal:'+dealParam:'unknown');
+    let saveTimer=null,applyingRemote=false;
+    const dirtyNames=new Set();
+    function send(message){return new Promise(resolve=>{try{chrome.runtime.sendMessage(message,r=>resolve(chrome.runtime.lastError?null:r||null));}catch(_){resolve(null);}});}
+    function collectFields(names){
+      const form=document.getElementById('auditForm'),fields={};if(!form)return fields;
+      Array.from(form.elements).forEach(el=>{
+        if(!el.name||(names&&!names.has(el.name)))return;
+        if(el.type==='checkbox')fields[el.name]=!!el.checked;
+        else if(el.type==='radio'){if(el.checked)fields[el.name]=el.value;}
+        else fields[el.name]=el.value;
+      });return fields;
+    }
+    function applyFields(fields){
+      const form=document.getElementById('auditForm');if(!form||!fields)return;applyingRemote=true;
+      Array.from(form.elements).forEach(el=>{
+        if(!el.name||!Object.prototype.hasOwnProperty.call(fields,el.name))return;
+        const v=fields[el.name];if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else el.value=v==null?'':String(v);
       });
+      const saved=fields.q10_ok||'yes';
+      document.querySelector(`input[name="q10_ok"][value="${saved}"]`)?.dispatchEvent(new Event('change',{bubbles:true}));
+      if(fields.q10_select){const select=document.getElementById('q10_select');if(select){select.value=fields.q10_select;select.dispatchEvent(new Event('change',{bubbles:true}));}}
+      applyingRemote=false;
     }
-
-    function storageSet(obj) {
-      return new Promise((resolve) => {
-        try { chrome.storage.local.set(obj, () => resolve(!chrome.runtime.lastError)); }
-        catch (e) { resolve(false); }
-      });
+    async function saveCurrentDraft(){
+      clearTimeout(saveTimer);saveTimer=null;if(!dirtyNames.size)return;
+      const names=new Set(dirtyNames);dirtyNames.clear();
+      await send({type:'audit-draft-save',id:DRAFT_KEY,fields:collectFields(names),
+        tipsConnectedMasters:tipsConnectedMasters.map(m=>({name:m.name,phone:m.phone||''}))});
     }
-
-    function collectFields() {
-      const form = document.getElementById('auditForm');
-      if (!form) return {};
-      const out = {};
-      Array.from(form.elements).forEach((el) => {
-        if (!el.name) return;
-        if (el.type === 'checkbox') out[el.name] = !!el.checked;
-        else if (el.type === 'radio') {
-          if (el.checked) out[el.name] = el.value;
-        }
-        else out[el.name] = el.value;
-      });
-      return out;
+    function scheduleSave(event){
+      if(applyingRemote)return;const target=event&&event.target;if(target&&target.name){dirtyNames.add(target.name);if(target.name==='q10_ok')dirtyNames.add('q10_select');}
+      clearTimeout(saveTimer);saveTimer=setTimeout(saveCurrentDraft,600);
     }
-
-    function applyFields(fields) {
-      const form = document.getElementById('auditForm');
-      if (!form || !fields) return;
-      Array.from(form.elements).forEach((el) => {
-        if (!el.name || !Object.prototype.hasOwnProperty.call(fields, el.name)) return;
-        const v = fields[el.name];
-        if (el.type === 'checkbox') el.checked = !!v;
-        else if (el.type === 'radio') el.checked = (el.value === v);
-        else el.value = v == null ? '' : String(v);
-      });
+    window.__auditSaveDraft=()=>{
+      const form=document.getElementById('auditForm');if(form)Array.from(form.elements).forEach(el=>{if(el.name)dirtyNames.add(el.name);});
+      return saveCurrentDraft();
+    };
+    const form=document.getElementById('auditForm');
+    if(form){form.addEventListener('input',scheduleSave,true);form.addEventListener('change',scheduleSave,true);
+      window.addEventListener('beforeunload',()=>{if(saveTimer)clearTimeout(saveTimer);window.__auditSaveDraft();});}
+    async function loadDraft(){
+      const r=await send({type:'audit-draft-get',id:DRAFT_KEY}),d=r&&r.ok?r.draft:null;
+      if(d&&d.fields)applyFields(d.fields);
+      if(d&&Array.isArray(d.tipsConnectedMasters)){tipsConnectedMasters.length=0;d.tipsConnectedMasters.forEach(m=>{if(m&&m.name)tipsConnectedMasters.push({name:m.name,phone:m.phone||''});});}
+      if(typeof window.__renderRecordSources==='function')window.__renderRecordSources();
+      if(additionalCommentsParam){const q3=document.querySelector('textarea[name="q3"]');if(q3&&!q3.value.trim()){q3.value=additionalCommentsParam;dirtyNames.add('q3');}}
+      if(implResumeParam){const q4=document.querySelector('textarea[name="q4"]');if(q4&&!q4.value.trim()){q4.value=implResumeParam;dirtyNames.add('q4');}}
+      if(typeof updateDiscountUI==='function')updateDiscountUI();if(dirtyNames.size)saveCurrentDraft();
     }
-
-    async function loadBag() {
-      const stored = await storageGet(STORAGE_KEY);
-      if (stored && typeof stored === 'object' && stored.drafts && typeof stored.drafts === 'object') {
-        bag = stored;
-      } else {
-        bag = { version: 1, updatedAt: null, drafts: {} };
-      }
-      return bag;
-    }
-
-    async function persistBag() {
-      bag.updatedAt = new Date().toISOString();
-      return await storageSet({ [STORAGE_KEY]: bag });
-    }
-
-    async function saveCurrentDraft() {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-      bag.drafts[DRAFT_KEY] = {
-        updatedAt: new Date().toISOString(),
-        id: yclientsId || null,
-        deal: dealParam || null,
-        fields: collectFields(),
-        tipsConnectedMasters: tipsConnectedMasters.map(m => ({ name: m.name, phone: m.phone || '' }))
-      };
-      await persistBag();
-    }
-
-    function scheduleSave() {
-      if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveCurrentDraft, 600);
-    }
-
-    window.__auditSaveDraft = saveCurrentDraft;
-
-    (async function boot() {
-      await loadBag();
-      const d = bag.drafts[DRAFT_KEY];
-      if (d && d.fields) {
-        applyFields(d.fields);
-        const savedRadio = d.fields.q10_ok || 'yes';
-        const radioYes = document.querySelector('input[name="q10_ok"][value="yes"]');
-        const radioNo = document.querySelector('input[name="q10_ok"][value="no"]');
-        if (savedRadio === 'no' && radioNo) {
-          radioNo.checked = true;
-          radioNo.dispatchEvent(new Event('change', { bubbles: true }));
-          if (d.fields.q10_select) {
-            const sel = document.getElementById('q10_select');
-            if (sel) {
-              sel.value = d.fields.q10_select;
-              sel.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-          }
-        } else if (radioYes) {
-          radioYes.checked = true;
-          radioYes.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
-      
-      if (typeof window.__renderRecordSources === 'function') window.__renderRecordSources();
-
-      if (additionalCommentsParam) {
-        const q3 = document.querySelector('textarea[name="q3"]');
-        if (q3 && !q3.value.trim()) {
-          q3.value = additionalCommentsParam;
-          q3.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-      }
-      if (implResumeParam) {
-        const q4 = document.querySelector('textarea[name="q4"]');
-        if (q4 && !q4.value.trim()) {
-          q4.value = implResumeParam;
-          q4.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-      }
-
-      if (typeof updateDiscountUI === 'function') updateDiscountUI();
-      if (d && Array.isArray(d.tipsConnectedMasters)) {
-        tipsConnectedMasters.length = 0;
-        d.tipsConnectedMasters.forEach(m => {
-          if (m && m.name) tipsConnectedMasters.push({ name: m.name, phone: m.phone || '' });
-        });
-      }
-
-      const form = document.getElementById('auditForm');
-      if (form) {
-        form.addEventListener('input', scheduleSave, true);
-        form.addEventListener('change', scheduleSave, true);
-        window.addEventListener('beforeunload', () => {
-          if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-          saveCurrentDraft();
-        });
-      }
-    })();
+    chrome.storage.onChanged.addListener((changes,area)=>{
+      if(area!=='local'||!changes.auditDrafts||applyingRemote)return;
+      const bag=changes.auditDrafts.newValue,d=bag&&bag.drafts&&bag.drafts[DRAFT_KEY];if(!d||!d.fields)return;
+      applyFields(d.fields);
+      if(Array.isArray(d.tipsConnectedMasters)){tipsConnectedMasters.length=0;d.tipsConnectedMasters.forEach(m=>{if(m&&m.name)tipsConnectedMasters.push({name:m.name,phone:m.phone||''});});}
+    });
+    loadDraft();
   })();
 
   const implBtn = document.getElementById('implBtn');
