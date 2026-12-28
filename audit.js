@@ -1128,10 +1128,10 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
         else fields[el.name]=el.value;
       });return fields;
     }
-    function applyFields(fields){
+    function applyFields(fields,preserveDirty=false){
       const form=document.getElementById('auditForm');if(!form||!fields)return;applyingRemote=true;
       Array.from(form.elements).forEach(el=>{
-        if(!el.name||!Object.prototype.hasOwnProperty.call(fields,el.name))return;
+        if(!el.name||(preserveDirty&&dirtyNames.has(el.name))||!Object.prototype.hasOwnProperty.call(fields,el.name))return;
         const v=fields[el.name];if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===v;else el.value=v==null?'':String(v);
       });
       const saved=fields.q10_ok||'yes';
@@ -1168,7 +1168,7 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
     chrome.storage.onChanged.addListener((changes,area)=>{
       if(area!=='local'||!changes.auditDrafts||applyingRemote)return;
       const bag=changes.auditDrafts.newValue,d=bag&&bag.drafts&&bag.drafts[DRAFT_KEY];if(!d||!d.fields)return;
-      applyFields(d.fields);
+      applyFields(d.fields,true);
       if(Array.isArray(d.tipsConnectedMasters)){tipsConnectedMasters.length=0;d.tipsConnectedMasters.forEach(m=>{if(m&&m.name)tipsConnectedMasters.push({name:m.name,phone:m.phone||''});});}
     });
     loadDraft();
