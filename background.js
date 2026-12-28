@@ -367,7 +367,52 @@ chrome.action.onClicked.addListener((tab) => {
   });
 });
 
+const auditDraftQueueTail = Promise.resolve();
+let auditDraftQueue = auditDraftQueueTail;
+function withAuditDraftLock(task) {
+  const run = auditDraftQueue.then(task, task);
+  auditDraftQueue = run.catch(() => {});
+  return run;
+}
+function readAuditDraftBag() {
+  return new Promise(resolve => chrome.storage.local.get('auditDrafts', result => {
+    const bag = result && result.auditDrafts;
+    resolve(bag && typeof bag === 'object' && bag.drafts && typeof bag.drafts === 'object'
+      ? bag : { version: 1, updatedAt: null, drafts: {} });
+  }));
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && msg.type === 'audit-draft-get' && /^\\d+$/.test(String(msg.id || ''))) {
+    (async () => {
+      try { const bag = await withAuditDraftLock(readAuditDraftBag); sendResponse({ok:true,draft:bag.drafts[String(msg.id)]||null}); }
+      catch(error){sendResponse({ok:false,error:error.message});}
+    })(); return true;
+  }
+  if (msg && msg.type === 'audit-draft-save' && /^\\d+$/.test(String(msg.id || '')) && msg.fields && typeof msg.fields === 'object') {
+    (async () => {
+      try {
+        const draft=await withAuditDraftLock(async()=>{
+          const bag=await readAuditDraftBag(),key=String(msg.id),previous=bag.drafts[key]||{};
+          bag.drafts[key]={...previous,id:key,updatedAt:new Date().toISOString(),
+            fields:{...(previous.fields||{}),...msg.fields},
+            ...(Array.isArray(msg.tipsConnectedMasters)?{tipsConnectedMasters:msg.tipsConnectedMasters}:{})};
+          bag.version=1;bag.updatedAt=new Date().toISOString();
+          await chrome.storage.local.set({auditDrafts:bag});return bag.drafts[key];
+        });
+        sendResponse({ok:true,draft});
+      } catch(error){sendResponse({ok:false,error:error.message});}
+    })(); return true;
+  }
+  if (msg && msg.type === 'open-yclients-section' && typeof msg.url === 'string') {
+    try {
+      const url=new URL(msg.url);
+      const allowed=['yclients.ru','yclients.com'].some(host=>url.hostname===host||url.hostname.endsWith('.'+host));
+      if(url.protocol!=='https:'||!allowed)throw new Error('Недопустимый адрес раздела YCLIENTS');
+      chrome.tabs.create({url:url.href,active:false},()=>sendResponse(chrome.runtime.lastError?{ok:false,error:chrome.runtime.lastError.message}:{ok:true}));
+    } catch(error){sendResponse({ok:false,error:error.message});}
+    return true;
+  }
+
   if (msg && msg.action === 'openTabs' && Array.isArray(msg.urls)) {
     msg.urls.forEach((u) => chrome.tabs.create({ url: u, active: false }));
     sendResponse({ ok: true });
