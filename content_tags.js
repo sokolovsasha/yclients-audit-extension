@@ -31,12 +31,48 @@
     document.querySelectorAll('#' + BTN_ID).forEach(b => b.remove());
   }
 
+  function nodeMatchesOrContains(node, selector) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    return node.matches(selector) || !!node.querySelector(selector);
+  }
+
+  function nodeContainsButton(node) {
+    if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+    return node.id === BTN_ID || !!node.querySelector('#' + BTN_ID);
+  }
+
   function startMonitoring() {
     if (monitoringStarted || window.__sunaEddyDisabled) return;
     if (!document.body) return;
 
     monitoringStarted = true;
-    observer = new MutationObserver(() => {
+    observer = new MutationObserver((records) => {
+      let shouldInject = false;
+
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (nodeMatchesOrContains(node, '.ticket-fields__field-tags')) {
+            shouldInject = true;
+            break;
+          }
+        }
+
+        if (!shouldInject) {
+          for (const node of record.removedNodes) {
+            if (nodeContainsButton(node)) {
+              shouldInject = true;
+              break;
+            }
+          }
+        }
+
+        if (shouldInject) break;
+      }
+
+      // Собственная вставка кнопки и прочие изменения внутри страницы
+      // не запускают повторный поиск блока меток.
+      if (!shouldInject) return;
+
       if (mutationTimer !== null) clearTimeout(mutationTimer);
       mutationTimer = setTimeout(() => {
         mutationTimer = null;
