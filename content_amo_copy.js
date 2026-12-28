@@ -286,7 +286,7 @@
       const links=section.links||[[section.title,section.url]];
       links.forEach(([label,makeUrl],index)=>{
         const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font:inherit;font-size:15px;line-height:1.35;color:#8c9ea8;text-decoration:none;';
-        link.addEventListener('click',e=>{e.preventDefault();if(branchId)sendAuditPanelMessage({type:'open-yclients-section',url:link.href},r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS.');});});
+        link.addEventListener('click',e=>{e.preventDefault();if(!branchId)return;const message=section.title==='Лояльность'?{type:'open-network-loyalty',id:branchId}:{type:'open-yclients-section',url:link.href};sendAuditPanelMessage(message,r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS: '+(r&&r.error||'ошибка'));});});
         top.appendChild(link);if(index<links.length-1){const sep=document.createElement('span');sep.textContent='·';sep.style.color='#94a3b8';top.appendChild(sep);}
       });
       const toggle=document.createElement('button');toggle.type='button';toggle.innerHTML='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.82812 0.148438L10 1.32031L5 6.32031L0 1.32031L1.17188 0.148438L5 3.97656L8.82812 0.148438Z" fill="currentColor"/></svg>';toggle.title='Показать параметры проверки';toggle.style.cssText='display:inline-flex;align-items:center;justify-content:center;margin-left:auto;border:0;background:transparent;color:#8c9ea8;padding:7px;cursor:pointer;transition:transform 0.18s ease,color 0.15s;';
