@@ -7,7 +7,6 @@
   const STYLE_ID = 'suna-loyalty-btn-style';
   const BLOCK_CLASS = 'suna-loyalty-block';
   const BTN_CLASS = 'suna-loyalty-btn';
-  const CLIENTS_BLOCK_CLASS = 'suna-clients-records-block';
   const PROMO_BLOCK_CLASS = 'suna-promo-shortcuts';
   const PROMO_ROOT_SELECTOR = '.erp-tariff-choose-payment';
   const PROMO_FOOTER_SELECTOR = '.erp-tariff-choose-payment__footer-terms';
@@ -56,11 +55,6 @@
 
       .suna-panel-link-btn {
         margin: 6px 0 10px 0;
-      }
-
-      .${CLIENTS_BLOCK_CLASS} {
-        margin: 10px 0 16px;
-        max-width: 260px;
       }
 
       .${PROMO_BLOCK_CLASS} {
@@ -252,63 +246,44 @@
   }
 
   // Добавляет кнопку на странице клиентской базы филиала.
-  // Селекторы заголовка допускают небольшие изменения разметки YCLIENTS.
+  // Селекторы заголовка допускают не  // Добавляет фильтр «Клиенты с записями» в штатный список сегментов.
   function injectClientsWithRecordsButton(clientId) {
     if (!clientId) return;
-
-    const titleCandidates = Array.from(document.querySelectorAll(
-      '.page-heading-title-wrapper h2.page-heading__title, .page-body__title, .page-body__title-row h1, .page-body__title-row [role="heading"], h1'
-    ));
-    const title = titleCandidates.find(element =>
-      (element.textContent || '').replace(/\s+/g, ' ').trim().includes('Клиентская база')
-    );
-    if (!title) return;
-
-    const isModernTitle = title.matches('.page-heading-title-wrapper h2.page-heading__title');
-    // В новой разметке .page-heading-title — горизонтальный flex-ряд,
-    // поэтому кнопку размещаем после всего ряда внутри блочного .page-heading-content.
-    const modernAnchor = isModernTitle ? title.closest('.page-heading-title') : null;
-    const titleRow = isModernTitle
-      ? modernAnchor
-      : (title.closest('.page-body__title-row') || title.parentElement);
-    if (!titleRow) return;
-
-    ensureStyles();
-
-    let block = document.querySelector('.' + CLIENTS_BLOCK_CLASS);
-    if (!block) {
-      block = document.createElement('div');
-      block.className = CLIENTS_BLOCK_CLASS;
-
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = BTN_CLASS;
-      button.textContent = 'Клиенты с записями';
-      button.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const currentId = location.pathname.match(/^\/clients\/(\d+)(?:\/|$)/)?.[1];
-        if (!currentId) return;
-
-        const filters = [{
-          operation: 'AND',
-          children: [{
-            id: 'records-availability',
-            state: { value: true }
-          }]
-        }];
-        const targetUrl = `https://yclients.ru/clients/${currentId}/base?filters=${encodeURIComponent(JSON.stringify(filters))}&page=1&pageSize=10`;
-        location.assign(targetUrl);
-      });
-
-      block.appendChild(button);
+    document.querySelectorAll('.' + CLIENTS_BLOCK_CLASS).forEach(block => block.remove());
+    const list = document.querySelector('.clients-segments__list');
+    if (!list) return;
+    const marker = 'data-suna-clients-with-records';
+    if (list.querySelector('[' + marker + ']')) return;
+    const template = list.querySelector('button.selectable-card.clients-segments__card');
+    if (!template) return;
+    const card = template.cloneNode(true);
+    card.setAttribute(marker, 'true');
+    card.type = 'button';
+    card.title = 'Клиенты с записями';
+    card.setAttribute('aria-pressed', 'false');
+    card.style.setProperty('--y-core-card-basic-title-line-clamp', '1');
+    const cardBody = card.querySelector('y-core-card-basic');
+    if (cardBody) {
+      cardBody.setAttribute('title-text', 'Клиенты с записями');
+      cardBody.querySelectorAll('[slot="annotation-info"]').forEach(annotation => annotation.remove());
     }
-
-    // Если YCLIENTS перерисовал заголовок или переместил блок, возвращаем кнопку под заголовок.
-    if (block.parentElement !== titleRow.parentElement || block.previousElementSibling !== titleRow) {
-      titleRow.insertAdjacentElement('afterend', block);
-    }
+    card.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const currentId = location.pathname.match(/^\/clients\/(\d+)(?:\/|$)/)?.[1];
+      if (!currentId) return;
+      const filters = [{
+        operation: 'AND',
+        children: [{
+          id: 'records-availability',
+          state: { value: true }
+        }]
+      }];
+      const targetUrl = 'https://yclients.ru/clients/' + currentId +
+        '/base?filters=' + encodeURIComponent(JSON.stringify(filters)) + '&page=1&pageSize=10';
+      location.assign(targetUrl);
+    });
+    list.appendChild(card);
   }
 
   function findPromoInput(root) {
