@@ -1,0 +1,1029 @@
+[
+    {
+        "level": 0,
+        "element": "DIV",
+        "className": "clients-segments",
+        "buttons": [
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-v-e8295848-s=\"\" data-v-5b43d60a-s=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты с записями",
+                "text": "",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты с записями\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1; outline: 2px solid rgb(42, 157, 143) !important; outline-offset: -2px !important; position: sticky !important; left: 0px !important; z-index: 5 !important; background-color: rgb(255, 255, 255) !important;\" data-suna-clients-with-records=\"true\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectab"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Новые клиенты",
+                "text": "Впервые посетили филиал за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Новые клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Новые клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\"y-core"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Повторные клиенты",
+                "text": "Были ранее и вернулись за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Повторные клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Повторные клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 30 дней",
+                "text": "Последний визит был от 30 до 60 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 30&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 30&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 60 дней",
+                "text": "Последний визит был от 60 до 120 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 90 дней",
+                "text": "Последний визит был от 90 до 180 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 90&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 90&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Заканчивается абонемент",
+                "text": "Осталось 4 дня или 4 посещения",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Заканчивается абонемент\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Заканчивается абонемент\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" "
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты из чат-бота",
+                "text": "Общались в чат-боте, но ранее не посещали филиал",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты из&nbsp;чат-бота\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Клиенты из&nbsp;чат-бота\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посещали недавно",
+                "text": "Последний визит был от 2 до 4 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посещали недавно\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посещали недавно\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 1 раз",
+                "text": "Визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 1&nbsp;раз\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 1&nbsp;раз\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d48"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 2 раза",
+                "text": "Второй визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 2&nbsp;раза\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 2&nbsp;раза\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Скоро день рождения",
+                "text": "День рождения через 5 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Скоро день рождения\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Скоро день рождения\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-loc"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 3 до 15 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annot"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 16 до 60 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"ann"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_backward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_backward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_forward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_forward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            }
+        ]
+    },
+    {
+        "level": 1,
+        "element": "SECTION",
+        "className": "clients-base-page__segments-section",
+        "buttons": [
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-v-e8295848-s=\"\" data-v-5b43d60a-s=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты с записями",
+                "text": "",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты с записями\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1; outline: 2px solid rgb(42, 157, 143) !important; outline-offset: -2px !important; position: sticky !important; left: 0px !important; z-index: 5 !important; background-color: rgb(255, 255, 255) !important;\" data-suna-clients-with-records=\"true\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectab"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Новые клиенты",
+                "text": "Впервые посетили филиал за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Новые клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Новые клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\"y-core"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Повторные клиенты",
+                "text": "Были ранее и вернулись за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Повторные клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Повторные клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 30 дней",
+                "text": "Последний визит был от 30 до 60 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 30&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 30&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 60 дней",
+                "text": "Последний визит был от 60 до 120 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 90 дней",
+                "text": "Последний визит был от 90 до 180 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 90&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 90&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Заканчивается абонемент",
+                "text": "Осталось 4 дня или 4 посещения",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Заканчивается абонемент\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Заканчивается абонемент\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" "
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты из чат-бота",
+                "text": "Общались в чат-боте, но ранее не посещали филиал",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты из&nbsp;чат-бота\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Клиенты из&nbsp;чат-бота\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посещали недавно",
+                "text": "Последний визит был от 2 до 4 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посещали недавно\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посещали недавно\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 1 раз",
+                "text": "Визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 1&nbsp;раз\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 1&nbsp;раз\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d48"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 2 раза",
+                "text": "Второй визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 2&nbsp;раза\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 2&nbsp;раза\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Скоро день рождения",
+                "text": "День рождения через 5 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Скоро день рождения\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Скоро день рождения\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-loc"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 3 до 15 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annot"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 16 до 60 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"ann"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_backward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_backward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_forward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_forward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            }
+        ]
+    },
+    {
+        "level": 2,
+        "element": "DIV",
+        "className": "clients-base-page__main",
+        "buttons": [
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-v-e8295848-s=\"\" data-v-5b43d60a-s=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты с записями",
+                "text": "",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты с записями\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1; outline: 2px solid rgb(42, 157, 143) !important; outline-offset: -2px !important; position: sticky !important; left: 0px !important; z-index: 5 !important; background-color: rgb(255, 255, 255) !important;\" data-suna-clients-with-records=\"true\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectab"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Новые клиенты",
+                "text": "Впервые посетили филиал за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Новые клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Новые клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\"y-core"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Повторные клиенты",
+                "text": "Были ранее и вернулись за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Повторные клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Повторные клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 30 дней",
+                "text": "Последний визит был от 30 до 60 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 30&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 30&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 60 дней",
+                "text": "Последний визит был от 60 до 120 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 90 дней",
+                "text": "Последний визит был от 90 до 180 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 90&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 90&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Заканчивается абонемент",
+                "text": "Осталось 4 дня или 4 посещения",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Заканчивается абонемент\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Заканчивается абонемент\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" "
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты из чат-бота",
+                "text": "Общались в чат-боте, но ранее не посещали филиал",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты из&nbsp;чат-бота\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Клиенты из&nbsp;чат-бота\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посещали недавно",
+                "text": "Последний визит был от 2 до 4 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посещали недавно\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посещали недавно\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 1 раз",
+                "text": "Визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 1&nbsp;раз\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 1&nbsp;раз\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d48"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 2 раза",
+                "text": "Второй визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 2&nbsp;раза\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 2&nbsp;раза\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Скоро день рождения",
+                "text": "День рождения через 5 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Скоро день рождения\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Скоро день рождения\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-loc"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 3 до 15 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annot"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 16 до 60 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"ann"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_backward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_backward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_forward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_forward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-45ac7954=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            }
+        ]
+    },
+    {
+        "level": 3,
+        "element": "DIV",
+        "className": "clients-base-page",
+        "buttons": [
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-v-e8295848-s=\"\" data-v-5b43d60a-s=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты с записями",
+                "text": "",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты с записями\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1; outline: 2px solid rgb(42, 157, 143) !important; outline-offset: -2px !important; position: sticky !important; left: 0px !important; z-index: 5 !important; background-color: rgb(255, 255, 255) !important;\" data-suna-clients-with-records=\"true\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectab"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Новые клиенты",
+                "text": "Впервые посетили филиал за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Новые клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Новые клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\"y-core"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Повторные клиенты",
+                "text": "Были ранее и вернулись за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Повторные клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Повторные клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 30 дней",
+                "text": "Последний визит был от 30 до 60 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 30&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 30&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 60 дней",
+                "text": "Последний визит был от 60 до 120 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 90 дней",
+                "text": "Последний визит был от 90 до 180 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 90&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 90&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Заканчивается абонемент",
+                "text": "Осталось 4 дня или 4 посещения",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Заканчивается абонемент\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Заканчивается абонемент\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" "
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты из чат-бота",
+                "text": "Общались в чат-боте, но ранее не посещали филиал",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты из&nbsp;чат-бота\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Клиенты из&nbsp;чат-бота\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посещали недавно",
+                "text": "Последний визит был от 2 до 4 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посещали недавно\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посещали недавно\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 1 раз",
+                "text": "Визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 1&nbsp;раз\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 1&nbsp;раз\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d48"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 2 раза",
+                "text": "Второй визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 2&nbsp;раза\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 2&nbsp;раза\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Скоро день рождения",
+                "text": "День рождения через 5 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Скоро день рождения\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Скоро день рождения\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-loc"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 3 до 15 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annot"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 16 до 60 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"ann"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_backward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_backward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_forward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_forward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-45ac7954=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-7da3be08=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-7da3be08=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            }
+        ]
+    },
+    {
+        "level": 4,
+        "element": "DIV",
+        "className": "clients-base-app",
+        "buttons": [
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-v-e8295848-s=\"\" data-v-5b43d60a-s=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты с записями",
+                "text": "",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты с записями\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1; outline: 2px solid rgb(42, 157, 143) !important; outline-offset: -2px !important; position: sticky !important; left: 0px !important; z-index: 5 !important; background-color: rgb(255, 255, 255) !important;\" data-suna-clients-with-records=\"true\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectab"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Новые клиенты",
+                "text": "Впервые посетили филиал за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Новые клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Новые клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\"y-core"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Повторные клиенты",
+                "text": "Были ранее и вернулись за последние 30 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Повторные клиенты\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Повторные клиенты\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 30 дней",
+                "text": "Последний визит был от 30 до 60 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 30&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 30&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 60 дней",
+                "text": "Последний визит был от 60 до 120 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не посещали 90 дней",
+                "text": "Последний визит был от 90 до 180 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не посещали 90&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не посещали 90&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Заканчивается абонемент",
+                "text": "Осталось 4 дня или 4 посещения",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Заканчивается абонемент\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Заканчивается абонемент\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" "
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Клиенты из чат-бота",
+                "text": "Общались в чат-боте, но ранее не посещали филиал",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Клиенты из&nbsp;чат-бота\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Клиенты из&nbsp;чат-бота\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посещали недавно",
+                "text": "Последний визит был от 2 до 4 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посещали недавно\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посещали недавно\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-locator=\""
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 1 раз",
+                "text": "Визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 1&nbsp;раз\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 1&nbsp;раз\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d48"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Посетили только 2 раза",
+                "text": "Второй визит был от 25 до 31 дней назад",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Посетили только 2&nbsp;раза\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Посетили только 2&nbsp;раза\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Скоро день рождения",
+                "text": "День рождения через 5 дней",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Скоро день рождения\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Скоро день рождения\" size=\"small\"><!----><!----><!----><div slot=\"annotation-info\"><y-core-text data-v-390d481e=\"\" data-loc"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 3 до 15 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;3&nbsp;до&nbsp;15&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"annot"
+            },
+            {
+                "tag": "BUTTON",
+                "className": "selectable-card clients-segments__card",
+                "aria": null,
+                "title": "Не пришли от 16 до 60 дней",
+                "text": "Посещали ранее, но не пришли и не перезаписались",
+                "html": "<button data-v-390d481e=\"\" data-v-f5146734=\"\" class=\"selectable-card clients-segments__card\" title=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" aria-pressed=\"false\" type=\"button\" style=\"--y-core-card-basic-title-line-clamp: 1;\"><y-core-card-basic data-v-390d481e=\"\" class=\"selectable-card__body\" data-locator=\"y-core-card-basic\" data-yc-component=\"\" alignment=\"center\" title-size=\"small\" title-text=\"Не пришли от&nbsp;16&nbsp;до&nbsp;60&nbsp;дней\" size=\"small\"><!----><!----><!----><div slot=\"ann"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_backward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_backward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-segments__arrow clients-segments__arrow_forward",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-f5146734=\"\" class=\"clients-segments__arrow clients-segments__arrow_forward\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-45ac7954=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"outline-filled\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "clients-table-settings-card__handle",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button class=\"clients-table-settings-card__handle\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-7da3be08=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            },
+            {
+                "tag": "Y-CORE-ICON-BUTTON",
+                "className": "",
+                "aria": null,
+                "title": null,
+                "text": "",
+                "html": "<y-core-icon-button data-v-7da3be08=\"\" data-locator=\"y-core-icon-button\" data-yc-component=\"\" variant=\"text\"><!----></y-core-icon-button>"
+            }
+        ]
+    }
+]
