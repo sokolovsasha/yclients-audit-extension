@@ -249,7 +249,7 @@
   // Селекторы заголовка допускают не  // Добавляет фильтр «Клиенты с записями» в штатный список сегментов.
   function injectClientsWithRecordsButton(clientId) {
     if (!clientId) return;
-    document.querySelectorAll('.' + CLIENTS_BLOCK_CLASS).forEach(block => block.remove());
+    document.querySelectorAll('.suna-clients-records-block').forEach(block => block.remove());
     const list = document.querySelector('.clients-segments__list');
     if (!list) return;
     const marker = 'data-suna-clients-with-records';
