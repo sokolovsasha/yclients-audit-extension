@@ -381,6 +381,91 @@ function readAuditDraftBag() {
       ? bag : { version: 1, updatedAt: null, drafts: {} });
   }));
 }
+
+async function openNetworkLoyaltyTabs(branchId) {
+  const branch = String(branchId || '');
+  if (!/^[0-9]+$/.test(branch) || branch === '0') throw new Error('Некорректный ID YCLIENTS.');
+  let tempTab = null;
+  try {
+    tempTab = await chrome.tabs.create({ url: `https://yclients.com/dashboard/${branch}`, active: false });
+    await new Promise((resolve, reject) => {
+      let finished = false;
+      const cleanup = () => chrome.tabs.onUpdated.removeListener(onUpdated);
+      const timer = setTimeout(() => {
+        if (finished) return;
+        finished = true; cleanup();
+        reject(new Error('Страница филиала не загрузилась за отведённое время.'));
+      }, 25000);
+      const onUpdated = (tabId, changeInfo) => {
+        if (tabId !== tempTab.id || changeInfo.status !== 'complete' || finished) return;
+        finished = true; clearTimeout(timer); cleanup(); resolve();
+      };
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.get(tempTab.id).then(tab => {
+        if (tab.status === 'complete' && !finished) {
+          finished = true; clearTimeout(timer); cleanup(); resolve();
+        }
+      }).catch(error => {
+        if (finished) return;
+        finished = true; clearTimeout(timer); cleanup(); reject(error);
+      });
+    });
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: tempTab.id },
+      func: async () => {
+        const numericIdFromHref = href => {
+          const part = String(href || '').split('/group_settings/')[1] || '';
+          const match = part.match(/^[0-9]+/);
+          return match ? match[0] : null;
+        };
+        const findGroupId = () => {
+          const panel = document.querySelector('.super-panel');
+          const panelLink = panel?.querySelector('a[href*="/group_settings/"]');
+          const fromPanel = numericIdFromHref(panelLink?.getAttribute('href'));
+          if (fromPanel) return fromPanel;
+          const anyLink = document.querySelector('a[href*="/group_settings/"]');
+          const fromLink = numericIdFromHref(anyLink?.getAttribute('href'));
+          if (fromLink) return fromLink;
+          const pathPart = location.pathname.split('/group_settings/')[1] || '';
+          const pathMatch = pathPart.match(/^[0-9]+/);
+          if (pathMatch) return pathMatch[0];
+          if (panel) {
+            const attrs = ['data-group-id', 'data-groupid', 'data-company-id', 'data-companyid', 'data-id'];
+            for (const attr of attrs) {
+              const value = panel.getAttribute(attr);
+              if (/^[0-9]+$/.test(value || '')) return value;
+            }
+          }
+          return null;
+        };
+        const deadline = Date.now() + 20000;
+        while (Date.now() < deadline) {
+          const groupId = findGroupId();
+          if (groupId) return groupId;
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        return null;
+      }
+    });
+    const groupId = results?.[0]?.result;
+    if (!groupId || !/^[0-9]+$/.test(String(groupId))) {
+      throw new Error('Не удалось найти ID головной сети в суперпанели филиала.');
+    }
+    const urls = [
+      `https://yclients.com/group_loyalty_card_types/${groupId}`,
+      `https://yclients.com/group_loyalty_certificate_types/${groupId}`,
+      `https://yclients.com/group_loyalty_abonement_types/${groupId}`,
+      `https://yclients.com/group_loyalty_transactions/${groupId}?start_date=01.01.2000`
+    ];
+    await Promise.all(urls.map(url => chrome.tabs.create({ url, active: false })));
+    return { groupId };
+  } finally {
+    if (tempTab?.id) {
+      try { await chrome.tabs.remove(tempTab.id); } catch (_) {}
+    }
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === 'audit-draft-get' && /^\d+$/.test(String(msg.id || ''))) {
     (async () => {
@@ -403,6 +488,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } catch(error){sendResponse({ok:false,error:error.message});}
     })(); return true;
   }
+
+  if (msg && msg.type === 'open-network-loyalty' && /^[0-9]+$/.test(String(msg.id || '')) && String(msg.id) !== '0') {
+    (async () => {
+      try {
+        const result = await openNetworkLoyaltyTabs(String(msg.id));
+        sendResponse({ ok: true, groupId: result.groupId });
+      } catch (error) {
+        sendResponse({ ok: false, error: error.message || 'Не удалось открыть разделы лояльности.' });
+      }
+    })();
+    return true;
+  }
+
   if (msg && msg.type === 'open-yclients-section' && typeof msg.url === 'string') {
     try {
       const url=new URL(msg.url);
