@@ -382,13 +382,13 @@ function readAuditDraftBag() {
   }));
 }
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg && msg.type === 'audit-draft-get' && /^\\d+$/.test(String(msg.id || ''))) {
+  if (msg && msg.type === 'audit-draft-get' && /^\d+$/.test(String(msg.id || ''))) {
     (async () => {
       try { const bag = await withAuditDraftLock(readAuditDraftBag); sendResponse({ok:true,draft:bag.drafts[String(msg.id)]||null}); }
       catch(error){sendResponse({ok:false,error:error.message});}
     })(); return true;
   }
-  if (msg && msg.type === 'audit-draft-save' && /^\\d+$/.test(String(msg.id || '')) && msg.fields && typeof msg.fields === 'object') {
+  if (msg && msg.type === 'audit-draft-save' && /^\d+$/.test(String(msg.id || '')) && msg.fields && typeof msg.fields === 'object') {
     (async () => {
       try {
         const draft=await withAuditDraftLock(async()=>{
