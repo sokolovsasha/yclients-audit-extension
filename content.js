@@ -245,8 +245,7 @@
     }
   }
 
-  // Добавляет кнопку на странице клиентской базы филиала.
-  // Селекторы заголовка допускают не  // Добавляет фильтр «Клиенты с записями» в штатный список сегментов.
+  // Добавляет бирюзовый фильтр «Клиенты с записями» первым в список сегментов.
   function injectClientsWithRecordsButton(clientId) {
     if (!clientId) return;
     document.querySelectorAll('.suna-clients-records-block').forEach(block => block.remove());
@@ -262,6 +261,8 @@
     card.title = 'Клиенты с записями';
     card.setAttribute('aria-pressed', 'false');
     card.style.setProperty('--y-core-card-basic-title-line-clamp', '1');
+    card.style.setProperty('outline', '2px solid #2a9d8f', 'important');
+    card.style.setProperty('outline-offset', '-2px', 'important');
     const cardBody = card.querySelector('y-core-card-basic');
     if (cardBody) {
       cardBody.setAttribute('title-text', 'Клиенты с записями');
@@ -283,7 +284,7 @@
         '/base?filters=' + encodeURIComponent(JSON.stringify(filters)) + '&page=1&pageSize=10';
       location.assign(targetUrl);
     });
-    list.appendChild(card);
+    list.insertBefore(card, list.firstChild);
   }
 
   function findPromoInput(root) {
