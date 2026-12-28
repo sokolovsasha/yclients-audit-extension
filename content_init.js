@@ -17,19 +17,84 @@
     makeBranchIdClickable();
     injectFillButton();
 
-    sunaMainObserver = new MutationObserver(() => {
+    const noteFieldsSelector =
+      '.ticket-user__custom-field-15 .ticket-user__field-value-text, ' +
+      '[class*="custom-field-15"] [class*="field-value-text"], ' +
+      '.ticket-user__custom-field-23 .ticket-user__field-value-text, ' +
+      '[class*="custom-field-23"] [class*="field-value-text"]';
+    const branchFieldsSelector =
+      '.ticket-user__custom-field-25 .ticket-user__field-value-text, ' +
+      '[class*="custom-field-25"] [class*="field-value-text"]';
+    const leftBlockSelector = '[class*="ticket-left-block"]';
+
+    function nodeMatchesOrContains(node, selector) {
+      if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+      return node.matches(selector) || !!node.querySelector(selector);
+    }
+
+    function closestMatchingElement(node, selector) {
+      const el = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+      if (!el) return null;
+      return el.matches(selector) ? el : el.closest(selector);
+    }
+
+    let pendingLinks = false;
+    let pendingBranchId = false;
+    let pendingFillButton = false;
+
+    sunaMainObserver = new MutationObserver((records) => {
+      for (const record of records) {
+        const noteField = closestMatchingElement(record.target, noteFieldsSelector);
+        if (noteField && !noteField.dataset.linksProcessed) pendingLinks = true;
+
+        if (closestMatchingElement(record.target, branchFieldsSelector)) {
+          pendingBranchId = true;
+        }
+
+        if (!document.getElementById('suna-fill-btn') &&
+            closestMatchingElement(record.target, leftBlockSelector)) {
+          pendingFillButton = true;
+        }
+
+        for (const node of record.addedNodes) {
+          if (!pendingLinks && nodeMatchesOrContains(node, noteFieldsSelector)) {
+            pendingLinks = true;
+          }
+          if (!pendingBranchId && nodeMatchesOrContains(node, branchFieldsSelector)) {
+            pendingBranchId = true;
+          }
+          if (!pendingFillButton && !document.getElementById('suna-fill-btn') &&
+              nodeMatchesOrContains(node, leftBlockSelector)) {
+            pendingFillButton = true;
+          }
+        }
+
+        if (pendingLinks && pendingBranchId && pendingFillButton) break;
+      }
+
+      if (!pendingLinks && !pendingBranchId && !pendingFillButton) return;
+
       clearTimeout(sunaInitTimer);
       sunaInitTimer = setTimeout(() => {
         if (window.__sunaEddyDisabled) return;
-        makeLinksClickable();
-        makeBranchIdClickable();
-        if (!document.getElementById('suna-fill-btn')) {
+
+        const runLinks = pendingLinks;
+        const runBranchId = pendingBranchId;
+        const runFillButton = pendingFillButton;
+        pendingLinks = false;
+        pendingBranchId = false;
+        pendingFillButton = false;
+
+        if (runLinks) makeLinksClickable();
+        if (runBranchId) makeBranchIdClickable();
+        if (runFillButton && !document.getElementById('suna-fill-btn')) {
           const mgr = document.getElementById('suna-card-mgr');
           if (mgr) mgr.remove();
           injectFillButton();
         }
       }, 250);
     });
+
     sunaMainObserver.observe(document.body, { childList: true, subtree: true });
   }
 
