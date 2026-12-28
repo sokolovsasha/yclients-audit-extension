@@ -226,68 +226,62 @@
   }
 
   // ── Кнопка «Чек-лист аудита» ─────────────────────────────────────────────
-  function injectAuditCta() {
-    if (!isDealPage()) return;
-    const elements = document.querySelector('#widgets_block .card-widgets__elements');
-    if (!elements) return;
-    if (document.querySelector('#suna-audit-cta')) return;
-
-    const block = document.createElement('div');
-    block.id = 'suna-audit-cta';
-    block.className = 'card-widgets__widget';
-    block.style.cssText = 'cursor: pointer;';
-
-    const inner = document.createElement('div');
-    inner.className = 'js-widget-caption-block card-widgets__widget__caption title-wrap';
-    inner.style.cssText = 'display: flex; align-items: center; min-height: 48px; padding: 0 16px; transition: background 0.15s;';
-
-    const iconWrap = document.createElement('div');
-    iconWrap.style.cssText = 'display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; margin-left: 13px;';
-    const auditImg = document.createElement('img');
-    auditImg.src = AUDIT_ICON_URL;
-    auditImg.alt = '';
-    auditImg.setAttribute('aria-hidden', 'true');
-    auditImg.width = 20;
-    auditImg.height = 20;
-    auditImg.style.cssText = 'display:block;width:20px;height:20px;object-fit:contain;flex-shrink:0;';
-    iconWrap.appendChild(auditImg);
-
-    const textWrap = document.createElement('span');
-    textWrap.textContent = 'Чек-лист аудита';
-    textWrap.style.cssText = 'flex: 1; font-family: inherit; font-size: 15px; font-weight: 400; color: #8c9ea8; margin-left: 12px;';
-
-    inner.appendChild(iconWrap);
-    inner.appendChild(textWrap);
-    block.appendChild(inner);
-
-    block.addEventListener('mouseenter', () => { inner.style.background = '#f8fafc'; });
-    block.addEventListener('mouseleave', () => { inner.style.background = 'transparent'; });
-
-    block.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (block.dataset.loading) return;
-
-      block.dataset.loading = '1';
-      textWrap.textContent = 'Загрузка…';
-
-      try {
-        chrome.runtime.sendMessage({ type: 'open-audit' }, (resp) => {
-          delete block.dataset.loading;
-          textWrap.textContent = 'Чек-лист аудита';
-
-          if (chrome.runtime.lastError || !resp || !resp.ok) {
-            const msg = (resp && resp.error) || (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'Неизвестная ошибка';
-            alert('Не удалось открыть чек-лист: ' + msg);
-          }
-        });
-      } catch (err) {
-        delete block.dataset.loading;
-        textWrap.textContent = 'Чек-лист аудита';
-        alert('Ошибка: ' + err.message);
-      }
+  function getYclientsBranchId(){
+    for(const field of document.querySelectorAll('.linked-form__field')){
+      const label=field.querySelector('.linked-form__field__label'),input=field.querySelector('input.linked-form__cf'),id=input&&input.value.trim();
+      if(label&&label.textContent.trim().toLowerCase()==='id yclients'&&/^\\d+$/.test(id||'')&&id!=='0')return id;
+    }return null;
+  }
+  const AUDIT_PANEL_SECTIONS=[
+    {title:'График работы',url:id=>`https://yclients.com/work_schedule/${id}`,fields:[['radio','audit_schedule','all','Настроен у всех сотрудников'],['radio','audit_schedule','some','Настроен не у всех сотрудников'],['radio','audit_schedule','none','Не настроен']]},
+    {title:'Аналитика',links:[['Аналитика',id=>`https://yclients.ru/analytics/report/${id}`],['Отчёты',id=>`https://yclients.ru/dashboard/export_report/${id}?start_date=28.11.2020`]],fields:[['checkbox','audit_analytics_reports','','Клиент формирует отчёты'],['checkbox','audit_analytics_export','','Обнаружена выгрузка клиентской базы']]},
+    {title:'Склад',url:id=>`https://yclients.com/goods/list/${id}`,fields:[['checkbox','audit_stock_goods','','Заведены товары'],['checkbox','audit_stock_subscriptions','','Заведены абонементы'],['checkbox','audit_stock_certificates','','Заведены сертификаты']]},
+    {title:'Журнал записи',url:id=>`https://yclients.com/timetable/${id}#main_date=${new Date().toLocaleDateString('ru-RU')}&mode=1`,fields:[['checkbox','audit_journal_entries','','В журнале есть записи'],['checkbox','audit_journal_arrivals','','Отмечают приход клиентов'],['checkbox','audit_journal_payments','','Проводят оплату визитов через систему']]},
+    {title:'Финансы',url:id=>`https://yclients.com/finances/transactions/list/${id}?start_date=01.01.2000`,fields:[['checkbox','audit_finance_operations','','Фиксируются финансовые операции'],['checkbox','audit_finance_cash','','Принимается наличная оплата'],['checkbox','audit_finance_cashless','','Принимается безналичная оплата']]},
+    {title:'Лояльность',url:id=>`https://yclients.com/dashboard/${id}`,fields:[['checkbox','audit_loyalty_cards','','Созданы карты лояльности'],['checkbox','audit_loyalty_certificates','','Созданы сертификаты'],['checkbox','audit_loyalty_subscriptions','','Созданы абонементы'],['checkbox','audit_loyalty_transactions','','Есть транзакции по программе лояльности']]},
+    {title:'Клиентская база',url:id=>`https://yclients.ru/clients/${id}`,fields:[['radio','audit_client_base','small','Небольшая клиентская база'],['radio','audit_client_base','medium','Средняя клиентская база'],['radio','audit_client_base','large','Большая клиентская база']]},
+    {title:'Расчёт заработной платы',url:id=>`https://yclients.com/salary_params/list/${id}`,fields:[['checkbox','audit_salary_rules','','Созданы правила расчёта заработной платы'],['checkbox','audit_salary_used','','Правила расчёта используются']]},
+    {title:'Установленные интеграции',url:id=>`https://yclients.com/appstore/${id}/applications/installed`,fields:[['checkbox','audit_integration_maps','','Картографические сервисы'],['checkbox','audit_integration_bot','','Чат-бот'],['checkbox','audit_integration_vk','','ВКонтакте'],['checkbox','audit_integration_avito','','Авито'],['checkbox','audit_integration_kkm','','ККМ-Сервер'],['checkbox','audit_integration_yookassa','','ЮKassa']]}
+  ];
+  function sendAuditPanelMessage(message,callback){chrome.runtime.sendMessage(message,response=>callback&&callback(chrome.runtime.lastError?null:response||null));}
+  function injectAuditCta(){
+    if(!isDealPage())return;const elements=document.querySelector('#widgets_block .card-widgets__elements');if(!elements)return;
+    const branchId=getYclientsBranchId(),existing=document.querySelector('#suna-audit-cta');
+    if(existing&&existing.dataset.branchId===(branchId||''))return;existing?.remove();
+    const block=document.createElement('div');block.id='suna-audit-cta';block.className='card-widgets__widget';block.dataset.branchId=branchId||'';
+    const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;min-height:48px;padding:0 12px;gap:8px;';
+    const img=document.createElement('img');img.src=AUDIT_ICON_URL;img.alt='';img.width=20;img.height=20;img.style.cssText='width:20px;height:20px;object-fit:contain;margin-left:13px;';
+    const open=document.createElement('button');open.type='button';open.textContent='Чек-лист аудита';open.style.cssText='flex:1;text-align:left;border:0;background:transparent;padding:0;font:inherit;font-size:15px;color:#8c9ea8;cursor:pointer;';
+    const expand=document.createElement('button');expand.type='button';expand.textContent='⌄';expand.title='Показать разделы блока 5';expand.style.cssText='border:0;background:transparent;color:#2a8aa0;font-size:22px;padding:4px 8px;cursor:pointer;';
+    const list=document.createElement('div');list.className='suna-audit-panel-list';list.hidden=true;list.style.cssText='padding:4px 12px 12px 44px;border-top:1px solid #e2e8f0;';
+    head.append(img,open,expand);block.append(head,list);const inputMap=new Map();
+    function saveInput(input){const fields={};if(input.type==='radio'){(inputMap.get(input.name)||[]).forEach(el=>el.checked=el===input);fields[input.name]=input.value;}else fields[input.name]=input.checked;sendAuditPanelMessage({type:'audit-draft-save',id:branchId,fields});}
+    AUDIT_PANEL_SECTIONS.forEach(section=>{
+      const row=document.createElement('div');row.style.cssText='padding:7px 0;border-bottom:1px solid #edf2f7;';
+      const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;gap:7px;';
+      const links=section.links||[[section.title,section.url]];
+      links.forEach(([label,makeUrl],index)=>{
+        const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font:600 12px/1.35 inherit;color:#2a8aa0;text-decoration:none;';
+        link.addEventListener('click',e=>{e.preventDefault();if(branchId)sendAuditPanelMessage({type:'open-yclients-section',url:link.href},r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS.');});});
+        top.appendChild(link);if(index<links.length-1){const sep=document.createElement('span');sep.textContent='·';sep.style.color='#94a3b8';top.appendChild(sep);}
+      });
+      const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌄';toggle.title='Показать параметры проверки';toggle.style.cssText='margin-left:auto;border:0;background:transparent;color:#2a8aa0;font-size:20px;padding:2px 6px;cursor:pointer;';
+      const options=document.createElement('div');options.hidden=true;options.style.cssText='padding:5px 0 2px 2px;';
+      section.fields.forEach(([type,name,value,label])=>{
+        const item=document.createElement('label');item.style.cssText='display:flex;align-items:flex-start;gap:7px;margin:6px 0;font:400 12px/1.35 inherit;color:#475569;cursor:pointer;';
+        const input=document.createElement('input');input.type=type;input.name=name;if(value)input.value=value;input.style.cssText='margin:1px 0 0;accent-color:#2a8aa0;flex:0 0 auto;';
+        const group=inputMap.get(name)||[];group.push(input);inputMap.set(name,group);input.addEventListener('change',()=>saveInput(input));
+        item.append(input,document.createTextNode(label));options.appendChild(item);
+      });
+      toggle.addEventListener('click',()=>{options.hidden=!options.hidden;toggle.textContent=options.hidden?'⌄':'⌃';});
+      top.appendChild(toggle);row.append(top,options);list.appendChild(row);
     });
-
+    function applyDraft(draft){const fields=draft&&draft.fields||{};inputMap.forEach((inputs,name)=>inputs.forEach(input=>{input.checked=input.type==='checkbox'?!!fields[name]:fields[name]===input.value;}));}
+    if(branchId){sendAuditPanelMessage({type:'audit-draft-get',id:branchId},r=>{if(r&&r.ok)applyDraft(r.draft);});
+      chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local'||!changes.auditDrafts)return;const bag=changes.auditDrafts.newValue;applyDraft(bag&&bag.drafts&&bag.drafts[branchId]);});
+    }else list.textContent='Не найден ID YCLIENTS в сделке.';
+    open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(open.dataset.loading)return;open.dataset.loading='1';open.textContent='Загрузка…';sendAuditPanelMessage({type:'open-audit'},r=>{delete open.dataset.loading;open.textContent='Чек-лист аудита';if(!r||!r.ok)alert('Не удалось открыть чек-лист: '+(r&&r.error||'ошибка'));});});
+    expand.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();list.hidden=!list.hidden;expand.textContent=list.hidden?'⌄':'⌃';});
     elements.appendChild(block);
   }
 
