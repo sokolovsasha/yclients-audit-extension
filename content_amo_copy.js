@@ -229,7 +229,7 @@
   function getYclientsBranchId(){
     for(const field of document.querySelectorAll('.linked-form__field')){
       const label=field.querySelector('.linked-form__field__label'),input=field.querySelector('input.linked-form__cf'),id=input&&input.value.trim();
-      if(label&&label.textContent.trim().toLowerCase()==='id yclients'&&/^\\d+$/.test(id||'')&&id!=='0')return id;
+      if(label&&label.textContent.trim().toLowerCase()==='id yclients'&&/^\d+$/.test(id||'')&&id!=='0')return id;
     }return null;
   }
   const AUDIT_PANEL_SECTIONS=[
