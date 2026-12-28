@@ -358,44 +358,45 @@ function _strip(w, list, minPos) {
   return null;
 }
 
+const _PG1 = ['вшись','вши','в'];
+const _PG2 = ['ившись','ывшись','ивши','ывши','ив','ыв'];
+const _REF = ['сь','ся'];
+const _ADJ = ['ими','ыми','ей','ий','ый','ой','ем','им','ым','ом','его','ого','ему','ому','их','ых','ую','юю','ая','яя','ою','ею','ие','ые','ое','ее'].sort((a,b)=>b.length-a.length);
+const _PT1 = ['ем','нн','вш','ющ','щ'].sort((a,b)=>b.length-a.length);
+const _PT2 = ['ивш','ывш','ующ'].sort((a,b)=>b.length-a.length);
+const _V1 = ['ейтесь','уйтесь','ейте','уйте','ла','на','ете','йте','ли','й','л','ем','н','ло','но','ет','ют','ны','ть','ешь','нно'].sort((a,b)=>b.length-a.length);
+const _V2 = ['ила','ыла','ена','ите','или','ыли','ей','уй','ил','ыл','им','ым','ен','ило','ыло','ено','ят','ует','уют','ит','ыт','ены','ить','ыть','ишь','ую','ю'].sort((a,b)=>b.length-a.length);
+const _NOUN = ['иями','ями','ами','ией','ей','ой','ий','й','иям','ям','ием','ем','ам','ом','ие','ье','е','о','у','ах','иях','ях','и','ы','ь','ию','ью','ю','ия','ья','я','а','ев','ов'].sort((a,b)=>b.length-a.length);
+
 function ruStem(word) {
   if (word.length <= 2) return word;
   let w = word;
   const rv = _rvStart(w);
 
-  const PG1 = ['вшись','вши','в'];
-  const PG2 = ['ившись','ывшись','ивши','ывши','ив','ыв'];
   let skip = false;
-  for (const s of PG1) {
+  for (const s of _PG1) {
     if (w.length - s.length >= rv && w.endsWith(s) && /[ая]$/.test(w.slice(0, -s.length))) {
       w = w.slice(0, -s.length); skip = true; break;
     }
   }
-  if (!skip) { const r = _strip(w, PG2, rv); if (r !== null) { w = r; skip = true; } }
+  if (!skip) { const r = _strip(w, _PG2, rv); if (r !== null) { w = r; skip = true; } }
 
   if (!skip) {
-    const ref = _strip(w, ['сь','ся'], rv);
+    const ref = _strip(w, _REF, rv);
     if (ref !== null) w = ref;
-
-    const ADJ  = ['ими','ыми','ей','ий','ый','ой','ем','им','ым','ом','его','ого','ему','ому','их','ых','ую','юю','ая','яя','ою','ею','ие','ые','ое','ее'].sort((a,b)=>b.length-a.length);
-    const PT1  = ['ем','нн','вш','ющ','щ'].sort((a,b)=>b.length-a.length);
-    const PT2  = ['ивш','ывш','ующ'].sort((a,b)=>b.length-a.length);
-    const V1   = ['ейтесь','уйтесь','ейте','уйте','ла','на','ете','йте','ли','й','л','ем','н','ло','но','ет','ют','ны','ть','ешь','нно'].sort((a,b)=>b.length-a.length);
-    const V2   = ['ила','ыла','ена','ите','или','ыли','ей','уй','ил','ыл','им','ым','ен','ило','ыло','ено','ят','ует','уют','ит','ыт','ены','ить','ыть','ишь','ую','ю'].sort((a,b)=>b.length-a.length);
-    const NOUN = ['иями','ями','ами','ией','ей','ой','ий','й','иям','ям','ием','ем','ам','ом','ие','ье','е','о','у','ах','иях','ях','и','ы','ь','ию','ью','ю','ия','ья','я','а','ев','ов'].sort((a,b)=>b.length-a.length);
 
     let found = false;
 
-    for (const a of ADJ) {
+    for (const a of _ADJ) {
       if (w.length - a.length < rv || !w.endsWith(a)) continue;
       const base = w.slice(0, -a.length);
       let matched = false;
-      for (const p of PT1) {
+      for (const p of _PT1) {
         if (base.length - p.length >= rv && base.endsWith(p) && /[ая]$/.test(base.slice(0,-p.length))) {
           w = base.slice(0,-p.length); matched = found = true; break;
         }
       }
-      if (!matched) for (const p of PT2) {
+      if (!matched) for (const p of _PT2) {
         if (base.length - p.length >= rv && base.endsWith(p)) {
           w = base.slice(0,-p.length); matched = found = true; break;
         }
@@ -406,15 +407,15 @@ function ruStem(word) {
 
     if (!found) {
       let verbFound = false;
-      for (const v of V1) {
+      for (const v of _V1) {
         if (w.length - v.length >= rv && w.endsWith(v) && /[ая]$/.test(w.slice(0,-v.length))) {
           w = w.slice(0,-v.length); verbFound = found = true; break;
         }
       }
-      if (!verbFound) { const r = _strip(w, V2, rv); if (r !== null) { w = r; found = true; } }
+      if (!verbFound) { const r = _strip(w, _V2, rv); if (r !== null) { w = r; found = true; } }
     }
 
-    if (!found) { const r = _strip(w, NOUN, rv); if (r !== null) w = r; }
+    if (!found) { const r = _strip(w, _NOUN, rv); if (r !== null) w = r; }
   }
 
   if (w.endsWith('и') && w.length - 1 >= rv) w = w.slice(0,-1);
@@ -428,19 +429,25 @@ function ruStem(word) {
 
   return w || word;
 }
-
 function findMatches(text, words) {
   if (window._sunaBanEnabled === false) return [];
   const lower = text.toLowerCase();
   const matches = [];
 
-  const exclusions = (window._sunaExclusions || []).map(e => e.toLowerCase().trim()).filter(Boolean);
+  const exclusions = new Set((window._sunaExclusions || []).map(e => e.toLowerCase().trim()).filter(Boolean));
 
   const tokenRe = /[а-яёa-z]+/gi;
   let tok;
-  const tokens = [];
+  const tokensByStem = new Map();
   while ((tok = tokenRe.exec(lower)) !== null) {
-    tokens.push({ word: tok[0], pos: tok.index, len: tok[0].length });
+    const word = tok[0];
+    const stem = ruStem(word);
+    let group = tokensByStem.get(stem);
+    if (!group) {
+      group = [];
+      tokensByStem.set(stem, group);
+    }
+    group.push({ word, pos: tok.index, len: word.length });
   }
 
   words.forEach(bw => {
@@ -456,7 +463,7 @@ function findMatches(text, words) {
         const after = lower[pos + phrase.length] || '';
         if (isWB(before) && isWB(after)) {
           const matchedText = lower.slice(pos, pos + phrase.length);
-          if (!exclusions.includes(matchedText)) {
+          if (!exclusions.has(matchedText)) {
             matches.push({ pos, len: phrase.length, bw, text: text.slice(pos, pos + phrase.length) });
           }
         }
@@ -464,11 +471,11 @@ function findMatches(text, words) {
       }
     } else {
       const phraseStem = ruStem(phrase);
-      tokens.forEach(t => {
-        if (ruStem(t.word) === phraseStem) {
-          if (exclusions.includes(t.word)) return;
-          matches.push({ pos: t.pos, len: t.len, bw, text: text.slice(t.pos, t.pos + t.len) });
-        }
+      const stemTokens = tokensByStem.get(phraseStem);
+      if (!stemTokens) return;
+      stemTokens.forEach(t => {
+        if (exclusions.has(t.word)) return;
+        matches.push({ pos: t.pos, len: t.len, bw, text: text.slice(t.pos, t.pos + t.len) });
       });
     }
   });
@@ -480,7 +487,6 @@ function findMatches(text, words) {
   }
   return res;
 }
-
 let _hlMatches = [];
 
 function collectTextNodes(editor) {
@@ -513,12 +519,16 @@ function redraw(editor) {
   const matches = findMatches(combined, allWords);
 
   const hlRanges = [];
+  let textNodeIndex = 0;
   for (const match of matches) {
-    let tn = null;
-    for (const t of textNodes) {
-      if (match.pos >= t.start && match.pos < t.start + t.len) { tn = t; break; }
+    while (
+      textNodeIndex < textNodes.length &&
+      match.pos >= textNodes[textNodeIndex].start + textNodes[textNodeIndex].len
+    ) {
+      textNodeIndex++;
     }
-    if (!tn) continue;
+    const tn = textNodes[textNodeIndex];
+    if (!tn || match.pos < tn.start || match.pos >= tn.start + tn.len) continue;
     try {
       const startOff = match.pos - tn.start;
       const endOff = Math.min(startOff + match.len, tn.len);
