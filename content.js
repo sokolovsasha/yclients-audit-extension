@@ -253,9 +253,7 @@
 
   // Добавляет кнопку на странице клиентской базы филиала.
   // Селекторы заголовка допускают небольшие изменения разметки YCLIENTS.
-  function injectClientsWithRecordsButton() {
-    const idMatch = location.pathname.match(/^\/clients\/(\d+)(?:\/|$)/);
-    const clientId = idMatch?.[1];
+  function injectClientsWithRecordsButton(clientId) {
     if (!clientId) return;
 
     const titleCandidates = Array.from(document.querySelectorAll(
@@ -419,8 +417,7 @@
     }
   }
 
-  function injectTariffPageActions() {
-    const id = getTariffPageId();
+  function injectTariffPageActions(id) {
     if (!id) return;
 
     const paymentBlock = document.querySelector(PROMO_ROOT_SELECTOR);
@@ -537,9 +534,19 @@
     try {
       document.querySelectorAll('.super-panel').forEach(injectButton);
       stylePanelLinks();
-      injectClientsWithRecordsButton();
-      injectPromoCodeButtons();
-      injectTariffPageActions();
+
+      // Маршрутные обработчики запускаются только на своих страницах.
+      // ID извлекается один раз за scan, а не повторно внутри каждого обработчика.
+      const pathname = location.pathname;
+      const clientsId = pathname.match(/^\/clients\/(\d+)(?:\/|$)/)?.[1];
+      if (clientsId) injectClientsWithRecordsButton(clientsId);
+
+      const tariffId = pathname.match(/^\/tariffs\/(\d+)\/change\/?$/)?.[1];
+      if (tariffId) {
+        injectPromoCodeButtons();
+        injectTariffPageActions(tariffId);
+      }
+
       followLicenseEditorLink();
     } finally {
       isScanning = false;
