@@ -261,14 +261,14 @@
       const top=document.createElement('div');top.style.cssText='display:flex;align-items:center;gap:7px;';
       const links=section.links||[[section.title,section.url]];
       links.forEach(([label,makeUrl],index)=>{
-        const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font:600 12px/1.35 inherit;color:#2a8aa0;text-decoration:none;';
+        const link=document.createElement('a');link.href=makeUrl(branchId||'');link.textContent=label;link.style.cssText='font-family:inherit;font-size:12px;font-weight:600;line-height:1.35;color:#2a8aa0;text-decoration:none;';
         link.addEventListener('click',e=>{e.preventDefault();if(branchId)sendAuditPanelMessage({type:'open-yclients-section',url:link.href},r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS.');});});
         top.appendChild(link);if(index<links.length-1){const sep=document.createElement('span');sep.textContent='·';sep.style.color='#94a3b8';top.appendChild(sep);}
       });
       const toggle=document.createElement('button');toggle.type='button';toggle.textContent='⌄';toggle.title='Показать параметры проверки';toggle.style.cssText='margin-left:auto;border:0;background:transparent;color:#2a8aa0;font-size:20px;padding:2px 6px;cursor:pointer;';
       const options=document.createElement('div');options.hidden=true;options.style.cssText='padding:5px 0 2px 2px;';
       section.fields.forEach(([type,name,value,label])=>{
-        const item=document.createElement('label');item.style.cssText='display:flex;align-items:flex-start;gap:7px;margin:6px 0;font:400 12px/1.35 inherit;color:#475569;cursor:pointer;';
+        const item=document.createElement('label');item.style.cssText='display:flex;align-items:flex-start;gap:7px;margin:6px 0;font-family:inherit;font-size:12px;font-weight:400;line-height:1.35;color:#475569;cursor:pointer;';
         const input=document.createElement('input');input.type=type;input.name=name;if(value)input.value=value;input.style.cssText='margin:1px 0 0;accent-color:#2a8aa0;flex:0 0 auto;';
         const group=inputMap.get(name)||[];group.push(input);inputMap.set(name,group);input.addEventListener('change',()=>saveInput(input));
         item.append(input,document.createTextNode(label));options.appendChild(item);
