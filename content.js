@@ -291,6 +291,20 @@
     list.insertBefore(card, list.firstChild);
   }
 
+  // Перемещает штатную левую стрелку прокрутки к правому краю закреплённой карточки.
+  function positionClientsSegmentsBackArrow() {
+    const card = document.querySelector('.clients-segments__list [data-suna-clients-with-records]');
+    const arrow = document.querySelector('.clients-segments__arrow_backward');
+    if (!card || !arrow) return;
+
+    const cardWidth = card.getBoundingClientRect().width;
+    const arrowWidth = arrow.getBoundingClientRect().width;
+    if (!cardWidth || !arrowWidth) return;
+
+    arrow.style.setProperty('left', Math.max(0, cardWidth - arrowWidth) + 'px', 'important');
+    arrow.style.setProperty('z-index', '6', 'important');
+  }
+
   function findPromoInput(root) {
     const inputs = Array.from(root.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'));
     const byMeaning = inputs.find(input => {
@@ -525,7 +539,10 @@
       // ID извлекается один раз за scan, а не повторно внутри каждого обработчика.
       const pathname = location.pathname;
       const clientsId = pathname.match(/^\/clients\/(\d+)(?:\/|$)/)?.[1];
-      if (clientsId) injectClientsWithRecordsButton(clientsId);
+      if (clientsId) {
+        injectClientsWithRecordsButton(clientsId);
+        positionClientsSegmentsBackArrow();
+      }
 
       const tariffId = pathname.match(/^\/tariffs\/(\d+)\/change\/?$/)?.[1];
       if (tariffId) {
