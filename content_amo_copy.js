@@ -258,6 +258,25 @@
     const expand=document.createElement('button');expand.type='button';expand.innerHTML='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.82812 0.148438L10 1.32031L5 6.32031L0 1.32031L1.17188 0.148438L5 3.97656L8.82812 0.148438Z" fill="currentColor"/></svg>';expand.title='Показать разделы блока 5';expand.style.cssText='display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#8c9ea8;padding:8px;cursor:pointer;transition:transform 0.18s ease,color 0.15s;';
     const list=document.createElement('div');list.className='suna-audit-panel-list';list.hidden=true;list.style.cssText='padding:4px 12px 12px 44px;border-top:1px solid #e2e8f0;';
     head.append(img,open,expand);block.append(head,list);const inputMap=new Map();
+    function addUtilityLink(label,makeUrl,withCopy=false){
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #edf2f7;';
+      const link=document.createElement('a');
+      const url=makeUrl(branchId||'');
+      link.href=url;
+      link.textContent=label;
+      link.style.cssText='font:inherit;font-size:15px;line-height:1.35;color:#8c9ea8;text-decoration:none;';
+      link.addEventListener('click',e=>{e.preventDefault();if(branchId)sendAuditPanelMessage({type:'open-yclients-section',url},r=>{if(!r||!r.ok)alert('Не удалось открыть раздел YCLIENTS.');});});
+      row.appendChild(link);
+      if(withCopy){
+        const copy=createCopyButton('Скопировать ссылку на оплату',()=>url);
+        copy.style.cssText='position:static;transform:none;width:24px;height:24px;flex:0 0 24px;color:#94a3b8;';
+        row.appendChild(copy);
+      }
+      list.appendChild(row);
+    }
+    addUtilityLink('Лицензия',id=>`https://yclients.com/balance/${id}/`);
+    addUtilityLink('Ссылка на оплату',id=>`https://yclients.ru/tariffs/${id}/change/`,true);
     function saveInput(input){const fields={};if(input.type==='radio'){(inputMap.get(input.name)||[]).forEach(el=>el.checked=el===input);fields[input.name]=input.value;}else fields[input.name]=input.checked;sendAuditPanelMessage({type:'audit-draft-save',id:branchId,fields});}
     AUDIT_PANEL_SECTIONS.forEach(section=>{
       const row=document.createElement('div');row.style.cssText='padding:7px 0;border-bottom:1px solid #edf2f7;';
