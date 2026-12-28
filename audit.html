@@ -537,12 +537,16 @@ body{
   color: var(--text-main);
 }
 .module-audit__section h3 a {
-  color: inherit;
-  text-decoration: none;
-}
-.module-audit__section h3 a:hover {
   color: var(--accent);
   text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.module-audit__section h3 a:hover,
+.module-audit__section h3 a:focus-visible {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
 }
 
 .module-audit__options {
