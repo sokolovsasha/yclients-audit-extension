@@ -266,6 +266,7 @@
     card.style.setProperty('position', 'sticky', 'important');
     card.style.setProperty('left', '0', 'important');
     card.style.setProperty('z-index', '5', 'important');
+    card.style.setProperty('background-color', '#fff', 'important');
     const cardBody = card.querySelector('y-core-card-basic');
     if (cardBody) {
       cardBody.setAttribute('title-text', 'Клиенты с записями');
