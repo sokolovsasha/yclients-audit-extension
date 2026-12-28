@@ -1136,7 +1136,7 @@ if (name === 'pricing' && typeof window.__syncPricingFromSidebar === 'function')
       });
       const saved=fields.q10_ok||'yes';
       document.querySelector(`input[name="q10_ok"][value="${saved}"]`)?.dispatchEvent(new Event('change',{bubbles:true}));
-      if(fields.q10_select){const select=document.getElementById('q10_select');if(select){select.value=fields.q10_select;select.dispatchEvent(new Event('change',{bubbles:true}));}}
+      if(fields.q10_select&&!(preserveDirty&&dirtyNames.has('q10_select'))){const select=document.getElementById('q10_select');if(select){select.value=fields.q10_select;select.dispatchEvent(new Event('change',{bubbles:true}));}}
       applyingRemote=false;
     }
     async function saveCurrentDraft(){
