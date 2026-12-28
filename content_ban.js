@@ -429,6 +429,16 @@ function ruStem(word) {
 
   return w || word;
 }
+const _phraseStemCache = new WeakMap();
+function getPhraseStem(bw) {
+  let stem = _phraseStemCache.get(bw);
+  if (stem === undefined) {
+    stem = ruStem(bw.phrase);
+    _phraseStemCache.set(bw, stem);
+  }
+  return stem;
+}
+
 function findMatches(text, words) {
   if (window._sunaBanEnabled === false) return [];
   const lower = text.toLowerCase();
@@ -470,7 +480,7 @@ function findMatches(text, words) {
         i = pos + 1;
       }
     } else {
-      const phraseStem = ruStem(phrase);
+      const phraseStem = getPhraseStem(bw);
       const stemTokens = tokensByStem.get(phraseStem);
       if (!stemTokens) return;
       stemTokens.forEach(t => {
