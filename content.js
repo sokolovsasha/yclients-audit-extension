@@ -263,6 +263,9 @@
     card.style.setProperty('--y-core-card-basic-title-line-clamp', '1');
     card.style.setProperty('outline', '2px solid #2a9d8f', 'important');
     card.style.setProperty('outline-offset', '-2px', 'important');
+    card.style.setProperty('position', 'sticky', 'important');
+    card.style.setProperty('left', '0', 'important');
+    card.style.setProperty('z-index', '5', 'important');
     const cardBody = card.querySelector('y-core-card-basic');
     if (cardBody) {
       cardBody.setAttribute('title-text', 'Клиенты с записями');
