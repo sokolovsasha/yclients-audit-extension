@@ -22,6 +22,8 @@
   let wadBytes = null;
   let engineStarted = false;
 
+  canvas.addEventListener('contextmenu', event => event.preventDefault());
+
   function openDatabase() {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, 1);
@@ -157,7 +159,6 @@
       onRuntimeInitialized: () => {
         spinner.hidden = true;
         gameStatus.textContent = 'Движок запущен. Нажмите на игровое поле, чтобы начать.';
-        window.parent.postMessage({ type: 'suna-doom-ready' }, location.origin);
       },
       softExit: code => {
         gameStatus.textContent = 'DOOM завершил работу (' + code + ').';
@@ -177,7 +178,7 @@
   startButton.addEventListener('click', startEngine);
 
   window.addEventListener('message', event => {
-    if (event.source !== window.parent || event.origin !== location.origin) return;
+    if (event.source !== window.parent) return;
     if (event.data?.type === 'suna-doom-pause') {
       window.Module?.pauseMainLoop?.();
       if (document.pointerLockElement) document.exitPointerLock();
