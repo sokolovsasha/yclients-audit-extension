@@ -94,12 +94,11 @@ jobs:
             echo "DOOM1.WAD: not included; select a legally obtained local Shareware WAD on first launch"
             echo "Dwasm GPL-2.0 source archive and COPYING are included in doom/"
           } > extension-package/doom/BUILD-INFO.txt
-          zip -qr yclients-audit-helper-doom-test.zip extension-package
 
       - name: Upload experimental build
         uses: actions/upload-artifact@v4
         with:
           name: yclients-audit-helper-doom-test
-          path: yclients-audit-helper-doom-test.zip
+          path: extension-package/
           if-no-files-found: error
           retention-days: 7
