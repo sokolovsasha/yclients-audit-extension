@@ -149,7 +149,14 @@
         "icon.png",
         "options.html",
         "options.js",
-        "cats/*",
+        "cats/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    },
+    {
+      "resources": [
         "doom/*"
       ],
       "matches": [
