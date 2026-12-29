@@ -22,6 +22,78 @@
   let wadBytes = null;
   let engineStarted = false;
   let gamePaused = false;
+  let soundEnabled = true;
+
+  try {
+    soundEnabled = localStorage.getItem('suna-doom-sound-enabled') !== 'false';
+  } catch (_) {}
+
+  function syncAudioState(context = window.Module?.SDL2?.audioContext) {
+    if (!context) return;
+    const shouldPlay = !gamePaused && soundEnabled;
+    try {
+      const operation = shouldPlay ? context.resume?.() : context.suspend?.();
+      if (operation && typeof operation.catch === 'function') operation.catch(() => {});
+    } catch (_) {}
+  }
+
+  function observeAudioContext() {
+    const module = window.Module;
+    if (!module || module.__sunaAudioContextHooked) return;
+
+    let sdl2 = module.SDL2;
+    const observeSdl2 = value => {
+      if (!value || typeof value !== 'object' || value.__sunaAudioContextHooked) return;
+      try {
+        let audioContext = value.audioContext;
+        Object.defineProperty(value, 'audioContext', {
+          configurable: true,
+          enumerable: true,
+          get: () => audioContext,
+          set: context => {
+            audioContext = context;
+            syncAudioState(context);
+          }
+        });
+        Object.defineProperty(value, '__sunaAudioContextHooked', { value: true });
+        if (audioContext) syncAudioState(audioContext);
+      } catch (_) {}
+    };
+
+    try {
+      Object.defineProperty(module, 'SDL2', {
+        configurable: true,
+        enumerable: true,
+        get: () => sdl2,
+        set: value => {
+          sdl2 = value;
+          observeSdl2(value);
+        }
+      });
+      Object.defineProperty(module, '__sunaAudioContextHooked', { value: true });
+      observeSdl2(sdl2);
+    } catch (_) {}
+  }
+
+  function setGamePaused(paused) {
+    gamePaused = paused;
+    if (paused) {
+      window.Module?.pauseMainLoop?.();
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else {
+      window.Module?.resumeMainLoop?.();
+      canvas.focus();
+    }
+    syncAudioState();
+  }
+
+  function setSoundEnabled(enabled) {
+    soundEnabled = enabled !== false;
+    try {
+      localStorage.setItem('suna-doom-sound-enabled', String(soundEnabled));
+    } catch (_) {}
+    syncAudioState();
+  }
 
   canvas.addEventListener('contextmenu', event => event.preventDefault());
 
@@ -197,11 +269,14 @@
         spinner.hidden = true;
         gameStatus.textContent = 'Движок запущен. Нажмите на игровое поле, чтобы начать.';
         if (gamePaused) setTimeout(() => window.Module.pauseMainLoop?.(), 0);
+        syncAudioState();
       },
       softExit: code => {
         gameStatus.textContent = 'DOOM завершил работу (' + code + ').';
       }
     };
+
+    observeAudioContext();
 
     const script = document.createElement('script');
     script.src = new URL('index.js', location.href).href;
@@ -218,13 +293,11 @@
   window.addEventListener('message', event => {
     if (event.source !== window.parent) return;
     if (event.data?.type === 'suna-doom-pause') {
-      gamePaused = true;
-      window.Module?.pauseMainLoop?.();
-      if (document.pointerLockElement) document.exitPointerLock();
+      setGamePaused(true);
     } else if (event.data?.type === 'suna-doom-resume') {
-      gamePaused = false;
-      window.Module?.resumeMainLoop?.();
-      canvas.focus();
+      setGamePaused(false);
+    } else if (event.data?.type === 'suna-doom-sound') {
+      setSoundEnabled(event.data.enabled);
     }
   });
 
