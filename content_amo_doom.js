@@ -14,6 +14,9 @@
   let healthLoaded = false;
   let overlayHost = null;
   let overlayRoot = null;
+  let overlayFrame = null;
+  let overlayFrameOrigin = null;
+  let overlayVisible = false;
   let avatarNode = null;
   let showAmma = true;
   const originalAvatarState = new WeakMap();
@@ -212,15 +215,13 @@
         .caption { font-weight:700; letter-spacing:.08em; color:#dce5ef; }
         .close { width:27px;height:25px;border:0;border-radius:4px;background:transparent;color:#dce5ef;font-size:21px;line-height:20px;cursor:pointer; }
         .close:hover { background:#a52c35;color:white; }
-        .content { flex:1; min-height:0; display:flex; align-items:flex-start; justify-content:flex-start; padding:24px; background:#080a0d; text-align:left; }
-        .message { max-width:560px; margin:0 auto 0 0; color:#e8edf5; font:16px/1.5 "Courier New",monospace; }
-        .message::after { content:'_'; display:inline-block; margin-left:3px; animation:sunaDoomCursorBlink 1s steps(2, start) infinite; }
-        @keyframes sunaDoomCursorBlink { to { visibility:hidden; } }
+        .content { flex:1; min-height:0; padding:0; overflow:hidden; background:#080a0d; }
+        .game-frame { display:block; width:100%; height:100%; border:0; background:#080a0d; }
       </style>
       <div class="backdrop">
         <section class="window" role="dialog" aria-label="DOOM">
           <header class="titlebar"><span class="caption">DOOM</span><button class="close" type="button" aria-label="Закрыть">×</button></header>
-          <div class="content"><div class="message">Doom выйдет сразу после релиза чат-бота YCLIENTS</div></div>
+          <div class="content"><iframe class="game-frame" title="DOOM Shareware" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div>
         </section>
       </div>`;
     document.documentElement.appendChild(overlayHost);
@@ -228,6 +229,13 @@
     const backdrop = overlayRoot.querySelector('.backdrop');
     const win = overlayRoot.querySelector('.window');
     const titlebar = overlayRoot.querySelector('.titlebar');
+    overlayFrame = overlayRoot.querySelector('.game-frame');
+    overlayFrame.addEventListener('load', () => {
+      const frameUrl = overlayFrame.getAttribute('src');
+      if (!frameUrl) return;
+      overlayFrameOrigin = new URL(frameUrl, location.href).origin;
+      if (overlayVisible) postGameMessage('suna-doom-resume');
+    });
     overlayRoot.querySelector('.close').addEventListener('click', closeOverlay);
     backdrop.addEventListener('mousedown', (event) => {
       if (event.target === backdrop) closeOverlay();
@@ -257,12 +265,25 @@
     titlebar.addEventListener('pointercancel', () => { drag = null; });
   }
 
+  function postGameMessage(type) {
+    if (!overlayFrame?.contentWindow || !overlayFrameOrigin) return;
+    overlayFrame.contentWindow.postMessage({ type }, overlayFrameOrigin);
+  }
+
   function openOverlay() {
     createOverlay();
+    overlayVisible = true;
     overlayHost.style.display = 'block';
+    if (!overlayFrame.getAttribute('src')) {
+      overlayFrame.setAttribute('src', chrome.runtime.getURL('doom/index.html'));
+    } else {
+      postGameMessage('suna-doom-resume');
+    }
   }
 
   function closeOverlay() {
+    overlayVisible = false;
+    postGameMessage('suna-doom-pause');
     if (overlayHost) overlayHost.style.display = 'none';
   }
 
