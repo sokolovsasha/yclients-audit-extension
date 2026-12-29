@@ -192,7 +192,7 @@
       onRuntimeInitialized: () => {
         spinner.hidden = true;
         gameStatus.textContent = 'Движок запущен. Нажмите на игровое поле, чтобы начать.';
-        if (gamePaused) window.Module.pauseMainLoop?.();
+        if (gamePaused) setTimeout(() => window.Module.pauseMainLoop?.(), 0);
       },
       softExit: code => {
         gameStatus.textContent = 'DOOM завершил работу (' + code + ').';
