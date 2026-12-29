@@ -136,6 +136,38 @@
         output.value += args.join(' ') + '\n';
         output.scrollTop = output.scrollHeight;
       },
+      _canLockPointer: true,
+      hideConsole: () => {
+        output.hidden = true;
+        canvas.style.display = 'block';
+        canvas.focus();
+      },
+      showConsole: () => {
+        canvas.style.display = 'none';
+        output.hidden = false;
+        output.style.display = 'block';
+        output.scrollTop = output.scrollHeight;
+        output.focus();
+      },
+      winResized: () => {},
+      captureMouse: () => {
+        const module = window.Module;
+        if (module._canLockPointer && !module._attemptPointerLock()) {
+          module._canLockPointer = false;
+          document.addEventListener('keydown', module._lockPointerOnKey);
+        }
+      },
+      _attemptPointerLock: () => {
+        if (document.pointerLockElement === null) canvas.requestPointerLock();
+        return document.pointerLockElement !== null;
+      },
+      _lockPointerOnKey: event => {
+        const module = window.Module;
+        if (event.key === 'Escape' || module._attemptPointerLock()) {
+          document.removeEventListener('keydown', module._lockPointerOnKey);
+          module._canLockPointer = true;
+        }
+      },
       setStatus: text => {
         gameStatus.textContent = text || 'DOOM';
         const match = text && text.match(/([^(]+)\((\d+(?:\.\d+)?)\/(\d+)\)/);
