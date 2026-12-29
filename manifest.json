@@ -88,7 +88,7 @@
     },
     {
       "matches": [
-        "https://yclients.amocrm.ru/*"
+        "<all_urls>"
       ],
       "js": [
         "content_amo_copy.js",
