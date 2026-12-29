@@ -21,6 +21,7 @@
 
   let wadBytes = null;
   let engineStarted = false;
+  let gamePaused = false;
 
   canvas.addEventListener('contextmenu', event => event.preventDefault());
 
@@ -191,6 +192,7 @@
       onRuntimeInitialized: () => {
         spinner.hidden = true;
         gameStatus.textContent = 'Движок запущен. Нажмите на игровое поле, чтобы начать.';
+        if (gamePaused) window.Module.pauseMainLoop?.();
       },
       softExit: code => {
         gameStatus.textContent = 'DOOM завершил работу (' + code + ').';
@@ -212,9 +214,11 @@
   window.addEventListener('message', event => {
     if (event.source !== window.parent) return;
     if (event.data?.type === 'suna-doom-pause') {
+      gamePaused = true;
       window.Module?.pauseMainLoop?.();
       if (document.pointerLockElement) document.exitPointerLock();
     } else if (event.data?.type === 'suna-doom-resume') {
+      gamePaused = false;
       window.Module?.resumeMainLoop?.();
       canvas.focus();
     }
