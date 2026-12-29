@@ -6,6 +6,9 @@ on:
       - doom-engine-test
     paths:
       - .github/workflows/doom-engine-build.yml
+      - manifest.json
+      - content_amo_doom.js
+      - doom/**
   workflow_dispatch:
 
 permissions:
@@ -16,6 +19,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Check out extension branch
+        uses: actions/checkout@v4
+
       - name: Install native build dependencies
         run: |
           sudo apt-get update
@@ -70,25 +76,30 @@ jobs:
           test -s build_wasm/index.data
           test -s build_wasm/index.wasm
 
-      - name: Prepare artifact (without DOOM IWAD)
+      - name: Package extension with experimental DOOM engine
         run: |
-          mkdir -p dwasm-artifact
-          cp dwasm/build_wasm/index.html dwasm-artifact/
-          cp dwasm/build_wasm/index.js dwasm-artifact/
-          cp dwasm/build_wasm/index.data dwasm-artifact/
-          cp dwasm/build_wasm/index.wasm dwasm-artifact/
-          cp dwasm-source.tar.gz dwasm-artifact/
+          mkdir -p extension-package/doom
+          cp manifest.json audit.html options.html icon.png extension-package/
+          cp ./*.js extension-package/
+          cp README.md ABOUT.md extension-package/
+          cp -R cats extension-package/
+          cp doom/index.html doom/launcher.js doom/launcher.css extension-package/doom/
+          cp dwasm/build_wasm/index.js dwasm/build_wasm/index.data dwasm/build_wasm/index.wasm extension-package/doom/
+          cp dwasm-source.tar.gz extension-package/doom/dwasm-source.tar.gz
+          cp dwasm/COPYING extension-package/doom/Dwasm-COPYING
           {
+            echo "Extension version: $(node -p "require('./manifest.json').version")"
             echo "Dwasm commit: ddf0347a4fc115b11ffb1c5710768b7c47c46698"
             emcc --version
-            echo "DOOM1.WAD: not included"
-            echo "prboomx.wad: generated from pinned Dwasm source; embedded in index.data"
-          } > dwasm-artifact/build-info.txt
+            echo "DOOM1.WAD: not included; select a legally obtained local Shareware WAD on first launch"
+            echo "Dwasm GPL-2.0 source archive and COPYING are included in doom/"
+          } > extension-package/doom/BUILD-INFO.txt
+          zip -qr yclients-audit-helper-doom-test.zip extension-package
 
       - name: Upload experimental build
         uses: actions/upload-artifact@v4
         with:
-          name: dwasm-experimental-build
-          path: dwasm-artifact/
+          name: yclients-audit-helper-doom-test
+          path: yclients-audit-helper-doom-test.zip
           if-no-files-found: error
           retention-days: 7
