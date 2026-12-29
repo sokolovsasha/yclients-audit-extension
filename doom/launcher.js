@@ -140,11 +140,15 @@
       _canLockPointer: true,
       hideConsole: () => {
         output.hidden = true;
+        gameStatus.hidden = true;
+        progress.hidden = true;
+        spinner.hidden = true;
         canvas.style.display = 'block';
         canvas.focus();
       },
       showConsole: () => {
         canvas.style.display = 'none';
+        gameStatus.hidden = false;
         output.hidden = false;
         output.style.display = 'block';
         output.scrollTop = output.scrollHeight;
