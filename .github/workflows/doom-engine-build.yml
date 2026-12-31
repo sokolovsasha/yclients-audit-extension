@@ -1,0 +1,104 @@
+name: DOOM WebAssembly engine build
+
+on:
+  push:
+    branches:
+      - doom-engine-test
+    paths:
+      - .github/workflows/doom-engine-build.yml
+      - manifest.json
+      - content_amo_doom.js
+      - doom/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dwasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out extension branch
+        uses: actions/checkout@v4
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake build-essential libsdl2-dev
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.19
+          actions-cache-folder: emsdk-cache
+
+      - name: Check out pinned Dwasm source
+        env:
+          DWASM_COMMIT: ddf0347a4fc115b11ffb1c5710768b7c47c46698
+        run: |
+          git clone https://github.com/GMH-Code/Dwasm.git dwasm
+          git -C dwasm checkout "$DWASM_COMMIT"
+          git -C dwasm archive --format=tar.gz --output "$GITHUB_WORKSPACE/dwasm-source.tar.gz" "$DWASM_COMMIT"
+
+      - name: Build native PrBoomX support data
+        working-directory: dwasm
+        run: |
+          cmake -S . -B build_native \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_GL=OFF \
+            -DWITH_IMAGE=OFF \
+            -DWITH_MIXER=OFF \
+            -DWITH_NET=OFF \
+            -DWITH_PCRE=OFF \
+            -DWITH_ZLIB=OFF \
+            -DWITH_MAD=OFF \
+            -DWITH_FLUIDSYNTH=OFF \
+            -DWITH_DUMB=OFF \
+            -DWITH_VORBISFILE=OFF \
+            -DWITH_PORTMIDI=OFF \
+            -DWITH_ALSA=OFF
+          cmake --build build_native --parallel 2
+          test -s build_native/prboomx.wad
+          echo "C3946CA57137C974E474ABF8201994DCC00D463D  build_native/prboomx.wad" | sha1sum --check -
+          cp build_native/prboomx.wad wasm/fs/prboomx.wad
+
+      - name: Build browser engine
+        working-directory: dwasm
+        run: |
+          emcc --version
+          emcmake cmake -S . -B build_wasm \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_GL=OFF
+          cmake --build build_wasm --parallel 2
+          test -s build_wasm/index.html
+          test -s build_wasm/index.js
+          test -s build_wasm/index.data
+          test -s build_wasm/index.wasm
+
+      - name: Package extension with experimental DOOM engine
+        run: |
+          mkdir -p extension-package/doom
+          cp manifest.json audit.html options.html icon.png extension-package/
+          cp ./*.js extension-package/
+          cp README.md ABOUT.md extension-package/
+          cp -R cats extension-package/
+          cp doom/index.html doom/launcher.js doom/launcher.css extension-package/doom/
+          cp dwasm/build_wasm/index.js dwasm/build_wasm/index.data dwasm/build_wasm/index.wasm extension-package/doom/
+          cp dwasm-source.tar.gz extension-package/doom/dwasm-source.tar.gz
+          cp dwasm/COPYING extension-package/doom/Dwasm-COPYING
+          {
+            echo "Extension version: $(node -p "require('./manifest.json').version")"
+            echo "Dwasm commit: ddf0347a4fc115b11ffb1c5710768b7c47c46698"
+            emcc --version
+            echo "DOOM1.WAD: not included; select a legally obtained local Shareware WAD on first launch"
+            echo "Dwasm GPL-2.0 source archive and COPYING are included in doom/"
+          } > extension-package/doom/BUILD-INFO.txt
+
+      - name: Upload experimental build
+        uses: actions/upload-artifact@v4
+        with:
+          name: yclients-audit-helper-doom-test
+          path: extension-package/
+          if-no-files-found: error
+          retention-days: 7

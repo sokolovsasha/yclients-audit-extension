@@ -14,8 +14,12 @@
   let healthLoaded = false;
   let overlayHost = null;
   let overlayRoot = null;
+  let overlayFrame = null;
+  let overlayFrameOrigin = null;
+  let overlayVisible = false;
   let avatarNode = null;
   let showAmma = true;
+  let doomSoundEnabled = true;
   const originalAvatarState = new WeakMap();
 
   function dealId() {
@@ -182,15 +186,24 @@
 
   function loadModeSetting() {
     try {
-      chrome.storage.local.get({ showAmma: true }, (result) => {
+      chrome.storage.local.get({ showAmma: true, doomSoundEnabled: true }, (result) => {
         if (chrome.runtime?.lastError) return;
         showAmma = result.showAmma !== false;
+        doomSoundEnabled = result.doomSoundEnabled !== false;
+        updateSoundButton();
         applyMode();
       });
       chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName !== 'local' || !changes.showAmma) return;
-        showAmma = changes.showAmma.newValue !== false;
-        applyMode();
+        if (areaName !== 'local') return;
+        if (changes.showAmma) {
+          showAmma = changes.showAmma.newValue !== false;
+          applyMode();
+        }
+        if (changes.doomSoundEnabled) {
+          doomSoundEnabled = changes.doomSoundEnabled.newValue !== false;
+          updateSoundButton();
+          postGameMessage('suna-doom-sound', { enabled: doomSoundEnabled });
+        }
       });
     } catch (_) {
       showAmma = true;
@@ -207,20 +220,21 @@
       <style>
         * { box-sizing:border-box; }
         .backdrop { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:auto; background:rgba(0,0,0,.24); }
-        .window { position:relative; width:min(760px, calc(100vw - 32px)); height:min(500px, calc(100vh - 32px)); min-width:280px; min-height:180px; display:flex; flex-direction:column; overflow:hidden; resize:both; background:#101318; border:1px solid #46505e; border-radius:9px; box-shadow:0 20px 70px rgba(0,0,0,.55); color:#e8edf5; font:13px/1.4 Arial,sans-serif; }
-        .titlebar { height:38px; flex:0 0 38px; display:flex; align-items:center; justify-content:space-between; padding:0 10px 0 14px; background:linear-gradient(180deg,#303945,#202731); border-bottom:1px solid #46505e; cursor:move; user-select:none; }
-        .caption { font-weight:700; letter-spacing:.08em; color:#dce5ef; }
-        .close { width:27px;height:25px;border:0;border-radius:4px;background:transparent;color:#dce5ef;font-size:21px;line-height:20px;cursor:pointer; }
-        .close:hover { background:#a52c35;color:white; }
-        .content { flex:1; min-height:0; display:flex; align-items:flex-start; justify-content:flex-start; padding:24px; background:#080a0d; text-align:left; }
-        .message { max-width:560px; margin:0 auto 0 0; color:#e8edf5; font:16px/1.5 "Courier New",monospace; }
-        .message::after { content:'_'; display:inline-block; margin-left:3px; animation:sunaDoomCursorBlink 1s steps(2, start) infinite; }
-        @keyframes sunaDoomCursorBlink { to { visibility:hidden; } }
+        .window { position:relative; width:min(760px, calc(100vw - 32px)); height:min(500px, calc(100vh - 32px)); min-width:280px; min-height:180px; display:flex; flex-direction:column; overflow:hidden; resize:both; background:#c0c0c0; border:2px outset #dfdfdf; border-radius:0; box-shadow:0 18px 55px rgba(0,0,0,.55); color:#000; font:13px/1.2 Tahoma,"MS Sans Serif",Arial,sans-serif; }
+        .titlebar { height:30px; flex:0 0 30px; display:flex; align-items:center; justify-content:space-between; padding:3px 4px 3px 7px; background:#000080; border-bottom:1px solid #fff; cursor:move; user-select:none; }
+        .caption { font:700 13px/1 Tahoma,"MS Sans Serif",Arial,sans-serif; letter-spacing:0; color:#fff; }
+        .title-actions { display:flex; align-items:center; gap:3px; }
+        .window-button { width:24px; height:22px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; border-radius:0; background:#c0c0c0; color:#000; font:700 16px/1 Arial,sans-serif; cursor:pointer; }
+        .window-button:active { border-top:2px solid #404040; border-left:2px solid #404040; border-right:2px solid #fff; border-bottom:2px solid #fff; padding:1px 0 0 1px; }
+        .sound-toggle svg { width:15px; height:15px; display:block; }
+        .close { font:700 17px/1 Arial,sans-serif; }
+        .content { flex:1; min-height:0; padding:0; overflow:hidden; background:#080a0d; }
+        .game-frame { display:block; width:100%; height:100%; border:0; background:#080a0d; }
       </style>
       <div class="backdrop">
         <section class="window" role="dialog" aria-label="DOOM">
-          <header class="titlebar"><span class="caption">DOOM</span><button class="close" type="button" aria-label="Закрыть">×</button></header>
-          <div class="content"><div class="message">Doom выйдет сразу после релиза чат-бота YCLIENTS</div></div>
+          <header class="titlebar"><span class="caption">DOOM - Shareware</span><div class="title-actions"><button class="window-button sound-toggle" type="button" aria-label="Выключить звук" title="Выключить звук"></button><button class="window-button close" type="button" aria-label="Закрыть" title="Закрыть">×</button></div></header>
+          <div class="content"><iframe class="game-frame" title="DOOM Shareware" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div>
         </section>
       </div>`;
     document.documentElement.appendChild(overlayHost);
@@ -228,7 +242,18 @@
     const backdrop = overlayRoot.querySelector('.backdrop');
     const win = overlayRoot.querySelector('.window');
     const titlebar = overlayRoot.querySelector('.titlebar');
+    overlayFrame = overlayRoot.querySelector('.game-frame');
+    overlayFrame.addEventListener('load', () => {
+      const frameUrl = overlayFrame.getAttribute('src');
+      if (!frameUrl) return;
+      overlayFrameOrigin = new URL(frameUrl, location.href).origin;
+      postGameMessage('suna-doom-sound', { enabled: doomSoundEnabled });
+      if (overlayVisible) postGameMessage('suna-doom-resume');
+      else postGameMessage('suna-doom-pause');
+    });
     overlayRoot.querySelector('.close').addEventListener('click', closeOverlay);
+    overlayRoot.querySelector('.sound-toggle').addEventListener('click', toggleDoomSound);
+    updateSoundButton();
     backdrop.addEventListener('mousedown', (event) => {
       if (event.target === backdrop) closeOverlay();
     });
@@ -257,12 +282,44 @@
     titlebar.addEventListener('pointercancel', () => { drag = null; });
   }
 
+  function updateSoundButton() {
+    const button = overlayRoot?.querySelector('.sound-toggle');
+    if (!button) return;
+    button.setAttribute('aria-label', doomSoundEnabled ? 'Выключить звук' : 'Включить звук');
+    button.title = doomSoundEnabled ? 'Выключить звук' : 'Включить звук';
+    button.innerHTML = doomSoundEnabled
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
+  function toggleDoomSound() {
+    doomSoundEnabled = !doomSoundEnabled;
+    updateSoundButton();
+    try {
+      chrome.storage.local.set({ doomSoundEnabled });
+    } catch (_) {}
+    postGameMessage('suna-doom-sound', { enabled: doomSoundEnabled });
+  }
+
+  function postGameMessage(type, payload = {}) {
+    if (!overlayFrame?.contentWindow || !overlayFrameOrigin) return;
+    overlayFrame.contentWindow.postMessage({ type, ...payload }, overlayFrameOrigin);
+  }
+
   function openOverlay() {
     createOverlay();
+    overlayVisible = true;
     overlayHost.style.display = 'block';
+    if (!overlayFrame.getAttribute('src')) {
+      overlayFrame.setAttribute('src', chrome.runtime.getURL('doom/index.html'));
+    } else {
+      postGameMessage('suna-doom-resume');
+    }
   }
 
   function closeOverlay() {
+    overlayVisible = false;
+    postGameMessage('suna-doom-pause');
     if (overlayHost) overlayHost.style.display = 'none';
   }
 

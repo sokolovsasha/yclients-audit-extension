@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DOOM Shareware</title>
+  <link rel="stylesheet" href="launcher.css">
+  <script src="launcher.js" defer></script>
+</head>
+<body>
+  <main id="setup" class="setup">
+    <div class="brand">DOOM</div>
+    <p class="subtitle">KNEE-DEEP IN THE DEAD · SHAREWARE</p>
+    <p id="status" class="status">Проверяю сохранённый файл DOOM1.WAD…</p>
+    <label class="file-label" for="wad-file">Выбрать DOOM1.WAD</label>
+    <input id="wad-file" type="file" accept=".wad,application/octet-stream">
+    <p class="hint">Подойдёт оригинальный Shareware WAD. Файл проверяется локально и сохраняется только в этом браузере.</p>
+    <button id="start" type="button" disabled>Запустить DOOM</button>
+    <p id="error" class="error" role="alert"></p>
+  </main>
+  <section id="game" class="game" hidden>
+    <div id="spinner" class="spinner"></div>
+    <p id="game-status" class="game-status">Загрузка DOOM…</p>
+    <progress id="progress" max="100" value="0" hidden></progress>
+    <textarea id="output" readonly hidden></textarea>
+    <canvas id="canvas" tabindex="-1"></canvas>
+  </section>
+</body>
+</html>

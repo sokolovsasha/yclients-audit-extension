@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YCLIENTS Audit Helper",
-  "version": "3.9.3",
+  "version": "3.9.4",
   "description": "Чек-лист аудита для AMO CRM + быстрые ссылки, банворды и хоткеи",
   "permissions": [
     "activeTab",
@@ -88,7 +88,7 @@
     },
     {
       "matches": [
-        "https://yclients.amocrm.ru/*"
+        "<all_urls>"
       ],
       "js": [
         "content_amo_copy.js",
@@ -154,9 +154,17 @@
       "matches": [
         "<all_urls>"
       ]
+    },
+    {
+      "resources": [
+        "doom/*"
+      ],
+      "matches": [
+        "https://yclients.amocrm.ru/*"
+      ]
     }
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }
 }
